@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% set page_title = '404 · Kernel panic — ' ~ data.name %}
+
+{% block body_class %}page-panic{% endblock %}
+{% block sb_path %}/dev/null{% endblock %}
+
+{% block content %}
+<section class="panic layer" data-layer="0" data-path="/dev/null">
+    <pre class="panic-log" aria-hidden="true">[    0.000404] Kernel panic - not syncing: VFS: Unable to mount page
+[    0.000404] CPU: 0 PID: 404 Comm: visitor Not tainted
+[    0.000404] Call Trace:
+[    0.000404]  lookup_route+0x1f/0x404
+[    0.000404]  serve_page+0x2a/0x404
+[    0.000404] ---[ end Kernel panic ]---</pre>
+    <h1>404 — nothing is mounted here.</h1>
+    <p>The page you asked for isn't in this filesystem. The rest of the stack is fine.</p>
+    <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ url_for('home') }}">{{ icon('arrow-left') }} Reboot to ~</a>
+        <a class="btn btn-ghost" href="{{ url_for('home') }}#userspace">See the projects</a>
+        <button class="btn btn-ghost" type="button" data-open-shell>{{ icon('terminal') }} Open the shell</button>
+    </div>
+</section>
+{% endblock %}

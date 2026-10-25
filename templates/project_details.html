@@ -1,59 +1,80 @@
 {% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% set page_title = project.name ~ ' · ' ~ project.type ~ ' — ' ~ data.name %}
+{% set page_description = project.mission ~ ' ' ~ project.description %}
+
+{% block body_class %}page-man{% endblock %}
+{% block sb_path %}/usr/projects/{{ project.id }}{% endblock %}
 
 {% block content %}
-<div class="output-section">
-    <div style="margin-bottom: 2rem;">
-        <span class="command-prompt">Reshekumar@portfolio:~$</span>
-        <span class="command-text">man {{ project.name | replace(" ", "-") | lower }}</span>
+<article class="man layer layer-1" data-layer="1" data-path="/usr/projects/{{ project.id }}">
+    <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="{{ url_for('home') }}#userspace">{{ icon('arrow-left') }} /usr/projects</a>
+        <span class="dim">/ {{ project.id }}</span>
+    </nav>
+
+    <p class="layer-cmd"><span class="ps1">{{ data.handle }}@portfolio:~$</span> man {{ project.id }}</p>
+
+    <header class="man-head">
+        <span class="man-rule">{{ project.id | upper }}(1)<span>Portfolio Manual</span>{{ project.id | upper }}(1)</span>
+        <div class="proc-meta">
+            <span class="pid">PID {{ pid }}</span>
+            <span class="state"><i></i>{{ project.status | replace('[', '') | replace(']', '') }}</span>
+        </div>
+        <h1>{{ project.name }}</h1>
+        <p class="proc-type">{{ project.type }}</p>
+    </header>
+
+    <section class="man-sec">
+        <h2>Synopsis</h2>
+        <p class="man-mission">{{ project.mission }}</p>
+    </section>
+
+    <section class="man-sec">
+        <h2>Description</h2>
+        <p>{{ project.description }}</p>
+    </section>
+
+    <section class="man-sec">
+        <h2>Architecture</h2>
+        <p>{{ project.details.architecture }}</p>
+        <div class="pipe" role="list" aria-label="Tech stack pipeline" style="--n: {{ project.tech_stack | length }}">
+            {% for tech in project.tech_stack %}
+            <span class="pipe-node" role="listitem" style="--i: {{ loop.index0 }}">{{ tech }}</span>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="man-sec">
+        <h2>Features</h2>
+        <ul class="journal">
+            {% for feature in project.details.features %}
+            <li><span class="ok">[  OK  ]</span> {{ feature }}</li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <section class="man-sec">
+        <h2>Bugs &amp; challenges</h2>
+        <ul class="journal">
+            <li class="warn-line"><span class="warn">[ WARN ]</span> {{ project.details.challenges }}</li>
+        </ul>
+    </section>
+
+    <nav class="man-pager" aria-label="More projects">
+        <a class="pager-card" href="{{ url_for('project_details', project_id=prev_project.id) }}">
+            <span class="dim">{{ icon('arrow-left') }} previous process</span>
+            <b>{{ prev_project.name }}</b>
+        </a>
+        <a class="pager-card next" href="{{ url_for('project_details', project_id=next_project.id) }}">
+            <span class="dim">next process {{ icon('arrow-right') }}</span>
+            <b>{{ next_project.name }}</b>
+        </a>
+    </nav>
+
+    <div class="man-foot">
+        <a class="btn btn-ghost" href="{{ url_for('home') }}#userspace">{{ icon('arrow-left') }} All processes</a>
+        <a class="btn btn-primary" href="{{ url_for('home') }}#hardware">Get in touch {{ icon('arrow-right') }}</a>
     </div>
-
-    <div class="command-output">
-
-        <div class="detail-section">
-            <span class="section-title">NAME</span>
-            <div class="section-content">{{ project.name }} - {{ project.type }}</div>
-        </div>
-
-        <div class="detail-section">
-            <span class="section-title">SYNOPSIS</span>
-            <div class="section-content">
-                <div><span class="label">Mission:</span> {{ project.mission }}</div>
-                <div style="margin-top: 0.25rem;"><span class="label">Status:</span> <span class="status-badge">{{
-                        project.status }}</span></div>
-            </div>
-        </div>
-
-        <div class="detail-section">
-            <span class="section-title">DESCRIPTION</span>
-            <div class="section-content">{{ project.description }}</div>
-        </div>
-
-        <div class="detail-section">
-            <span class="section-title">ARCHITECTURE</span>
-            <div class="section-content">{{ project.details.architecture }}</div>
-        </div>
-
-        <div class="detail-section">
-            <span class="section-title">FEATURES</span>
-            <div class="section-content">
-                <ul class="feature-list">
-                    {% for feature in project.details.features %}
-                    <li>{{ feature }}</li>
-                    {% endfor %}
-                </ul>
-            </div>
-        </div>
-
-        <div class="detail-section">
-            <span class="section-title">CHALLENGES</span>
-            <div class="section-content">{{ project.details.challenges }}</div>
-        </div>
-
-        <div class="action-area">
-            <a href="{{ url_for('projects') }}" data-command="./run_projects.sh" class="back-btn">
-                <i class="fas fa-arrow-left"></i> Back to Projects List
-            </a>
-        </div>
-    </div>
-</div>
+</article>
 {% endblock %}

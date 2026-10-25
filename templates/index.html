@@ -1,117 +1,257 @@
 {% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+
+{% block body_class %}page-home{% endblock %}
+
+{% block gauge %}
+<nav class="gauge" aria-label="Layers of the stack">
+    <div class="gauge-track"><div class="gauge-fill" id="gauge-fill"></div></div>
+    <ol>
+        {% for layer in layers %}
+        <li>
+            <a href="#{{ layer.id }}" data-layer-link="{{ layer.n }}">
+                <span class="g-n">{{ '%02d' % layer.n }}</span>
+                <span class="g-name">{{ layer.name }}</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ol>
+</nav>
+{% endblock %}
 
 {% block content %}
-<div class="output-section" id="type-container" style="visibility: hidden;">
+{% set skill_total = data.skills.values() | map('length') | sum %}
 
-    <!-- Header Info -->
-    <div style="margin-bottom: 2rem;">
-        <div>Last login: <span id="login-time"></span> on ttys000</div>
-        <div style="margin-top: 0.5rem;">
-            <span class="command-prompt">Reshekumar@portfolio:~$</span>
-            <span class="command-text">./init_dashboard.sh</span>
+<!-- LAYER 0 · SHELL -->
+<section id="shell" class="layer layer-0" data-layer="0" data-path="~" aria-labelledby="hero-name">
+    <div class="hero">
+        <div class="hero-text">
+            <p class="hero-login">Last login: <span id="login-time">today</span> on ttys000</p>
+            <p class="prompt-line">
+                <span class="ps1">{{ data.handle }}@portfolio:~$</span>
+                <span class="typed" data-typed>whoami</span><span class="caret" aria-hidden="true"></span>
+            </p>
+            <h1 class="hero-name" id="hero-name">{{ data.name }}</h1>
+            <p class="hero-tagline">
+                {% for part in data.tagline.split('|') %}<span>{{ part.strip() }}</span>{% endfor %}
+            </p>
+            <p class="hero-motto">{{ data.motto }}</p>
+            <div class="hero-actions">
+                <a class="btn btn-primary" href="#userspace">Descend the stack {{ icon('arrow-down') }}</a>
+                <button class="btn btn-ghost" type="button" data-open-shell>{{ icon('terminal') }} Open the shell</button>
+            </div>
+            <ul class="hero-facts">
+                <li><b>{{ data.projects | length }}</b> processes running</li>
+                <li><b>{{ skill_total }}</b> kernel modules loaded</li>
+                <li><b>{{ layers | length }}</b> layers to explore</li>
+            </ul>
         </div>
-        <div style="color: var(--accent-cyan); font-weight: bold; font-size: 1.5rem; margin-top: 0.5rem;"
-            class="glow-cyan">
-            {{ data.name }}
-        </div>
-        <div style="color: var(--dim-text);">
-            {{ data.tagline }}
+
+        <div class="stack-map" aria-label="Map of the stack">
+            <p class="stack-caption">software ↓ hardware</p>
+            <ol class="slabs">
+                {% for layer in layers %}
+                <li class="slab slab-{{ layer.n }}" style="--i: {{ layer.n }}">
+                    <a href="#{{ layer.id }}">
+                        <span class="slab-n">L{{ layer.n }}</span>
+                        <span class="slab-name">{{ layer.name }}</span>
+                        <span class="slab-path">{{ layer.path }}</span>
+                    </a>
+                </li>
+                {% endfor %}
+            </ol>
         </div>
     </div>
+    <a class="scroll-cue" href="#userspace" aria-label="Scroll to the first layer"><span>scroll to descend</span>{{ icon('arrow-down') }}</a>
+</section>
 
-    <!-- Dashboard Grid -->
-    <div class="dashboard-grid">
-        <!-- System Info -->
-        <div class="stat-card">
-            <span class="stat-label">System Kernel</span>
-            <span class="stat-value" style="font-size: 1.1rem;">Linux 5.15.0-generic</span>
-            <div style="margin-top: auto; color: var(--accent-green); font-size: 0.8rem;">
-                <i class="fas fa-check-circle"></i> ONLINE
+<!-- LAYER 1 · USERSPACE -->
+<section id="userspace" class="layer layer-1" data-layer="1" data-path="/usr/projects" aria-labelledby="h-userspace">
+    <header class="layer-head reveal">
+        <span class="layer-tag">Layer 01 · Userspace</span>
+        <h2 id="h-userspace">What I've shipped</h2>
+        <p class="layer-cmd"><span class="ps1">$</span> ps aux --sort=-impact</p>
+    </header>
+
+    <p class="top-line reveal">Tasks: <b>{{ data.projects | length }}</b> total, <b>{{ data.projects | length }}</b> running · <span class="dim">hover a process to inspect it, or open its man page</span></p>
+
+    <div class="procs">
+        {% for project in data.projects %}
+        {% set pid = 1000 + loop.index0 * 24 %}
+        <article class="proc reveal" id="proc-{{ project.id }}" style="--d: {{ loop.index0 }}">
+            <div class="proc-meta">
+                <span class="pid">PID {{ pid }}</span>
+                <span class="state"><i></i>{{ project.status | replace('[', '') | replace(']', '') }}</span>
+            </div>
+            <h3><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h3>
+            <p class="proc-type">{{ project.type }}</p>
+            <p class="proc-mission">{{ project.mission }}</p>
+            <p class="proc-desc">{{ project.description }}</p>
+            <ul class="tags" aria-label="Tech stack">
+                {% for tech in project.tech_stack %}<li>{{ tech }}</li>{% endfor %}
+            </ul>
+            <div class="proc-actions">
+                <a class="link" href="{{ url_for('project_details', project_id=project.id) }}">man {{ project.id }} {{ icon('arrow-right') }}</a>
+                <a class="link dim" href="#svc-{{ project.id }}">trace the service {{ icon('arrow-down') }}</a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    <a class="next-layer reveal" href="#services"><span>Next · Layer 02</span> How they're built {{ icon('arrow-down') }}</a>
+</section>
+
+<!-- LAYER 2 · SERVICES -->
+<section id="services" class="layer layer-2" data-layer="2" data-path="/srv" aria-labelledby="h-services">
+    <header class="layer-head reveal">
+        <span class="layer-tag">Layer 02 · Services</span>
+        <h2 id="h-services">How they're built</h2>
+        <p class="layer-cmd"><span class="ps1">$</span> systemctl status --all</p>
+    </header>
+
+    <div class="units">
+        {% for project in data.projects %}
+        <article class="unit reveal" id="svc-{{ project.id }}">
+            <h3 class="unit-head"><i class="unit-dot"></i>{{ project.id }}.service <span class="dim">— {{ project.name }}</span></h3>
+            <dl class="unit-status">
+                <dt>Loaded</dt><dd>loaded (/srv/{{ project.id }}.service; enabled)</dd>
+                <dt>Active</dt><dd class="ok">active (running)</dd>
+                <dt>Arch</dt><dd>{{ project.details.architecture }}</dd>
+            </dl>
+            <div class="pipe" role="list" aria-label="Tech stack pipeline" style="--n: {{ project.tech_stack | length }}">
+                {% for tech in project.tech_stack %}
+                <span class="pipe-node" role="listitem" style="--i: {{ loop.index0 }}">{{ tech }}</span>
+                {% endfor %}
+            </div>
+            <ul class="journal">
+                {% for feature in project.details.features %}
+                <li><span class="ok">[  OK  ]</span> {{ feature }}</li>
+                {% endfor %}
+                <li class="warn-line"><span class="warn">[ WARN ]</span> {{ project.details.challenges }}</li>
+            </ul>
+            <a class="link" href="{{ url_for('project_details', project_id=project.id) }}">Read the full man page {{ icon('arrow-right') }}</a>
+        </article>
+        {% endfor %}
+    </div>
+
+    <a class="next-layer reveal" href="#kernel"><span>Next · Layer 03</span> What powers them {{ icon('arrow-down') }}</a>
+</section>
+
+<!-- LAYER 3 · KERNEL -->
+<section id="kernel" class="layer layer-3" data-layer="3" data-path="/kernel/modules" aria-labelledby="h-kernel">
+    <header class="layer-head reveal">
+        <span class="layer-tag">Layer 03 · Kernel</span>
+        <h2 id="h-kernel">Loaded modules</h2>
+        <p class="layer-cmd"><span class="ps1">$</span> lsmod | sort -k2 -rn</p>
+    </header>
+
+    <div class="mod-groups">
+        {% for category, skills in data.skills.items() %}
+        <div class="mod-group reveal">
+            <h3>{{ category }}/</h3>
+            <table class="lsmod">
+                <thead>
+                    <tr><th scope="col">Module</th><th scope="col">Size</th><th scope="col">Used by</th></tr>
+                </thead>
+                <tbody>
+                    {% for skill in skills | sort(attribute='level', reverse=True) %}
+                    <tr>
+                        <th scope="row">{{ skill.name }}</th>
+                        <td><span class="meter" style="--v: {{ skill.level }}"><i></i></span><span class="num">{{ skill.level }}</span></td>
+                        <td class="used-by">
+                            {% for project in skill_usage[skill.name] %}<a href="#proc-{{ project.id }}">{{ project.id }}</a>{% else %}<span class="dim">builtin</span>{% endfor %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endfor %}
+    </div>
+
+    <p class="summary-line reveal">{{ data.skills | length }} directories mounted, {{ skill_total }} modules active. <span class="dim">“Used by” links each module to the projects that run it.</span></p>
+
+    <a class="next-layer reveal" href="#bios"><span>Next · Layer 04</span> Who's behind it {{ icon('arrow-down') }}</a>
+</section>
+
+<!-- LAYER 4 · FIRMWARE -->
+<section id="bios" class="layer layer-4" data-layer="4" data-path="/bios" aria-labelledby="h-bios">
+    <header class="layer-head reveal">
+        <span class="layer-tag">Layer 04 · Firmware</span>
+        <h2 id="h-bios">Who's behind it</h2>
+        <p class="layer-cmd"><span class="ps1">$</span> fetch_profile --verbose</p>
+    </header>
+
+    <div class="bios-screen reveal">
+        <div class="bios-title">PortfolioOS Setup Utility · {{ data.profile.title }}</div>
+        <div class="bios-body">
+            <dl class="bios-specs">
+                {% for key, value in data.profile.specs %}
+                <div><dt>{{ key }}</dt><dd>[ {{ value }} ]</dd></div>
+                {% endfor %}
+                <div><dt>Uptime</dt><dd>{{ data.profile.uptime }}</dd></div>
+                <div><dt>Status</dt><dd class="blink-soft">{{ data.profile.status }}</dd></div>
+            </dl>
+            <div class="bios-help">
+                <h3>Item Help</h3>
+                <p>{{ data.about }}</p>
+            </div>
+        </div>
+        <div class="bios-foot"><span>↑↓ Move</span><span>Enter Select</span><span>F10 Save &amp; Exit</span></div>
+    </div>
+
+    <div class="statements">
+        {% for label, text in data.profile.statements %}
+        <article class="statement reveal" style="--d: {{ loop.index0 }}">
+            <h3>&gt; {{ label }}</h3>
+            <p>{{ text }}</p>
+        </article>
+        {% endfor %}
+    </div>
+
+    <a class="next-layer reveal" href="#hardware"><span>Next · Layer 05</span> Plug in {{ icon('arrow-down') }}</a>
+</section>
+
+<!-- LAYER 5 · HARDWARE -->
+<section id="hardware" class="layer layer-5" data-layer="5" data-path="/dev" aria-labelledby="h-hardware">
+    <canvas id="pcb" class="pcb" aria-hidden="true"></canvas>
+    <div class="hw-inner">
+        <header class="layer-head reveal">
+            <span class="layer-tag">Layer 05 · Hardware</span>
+            <h2 id="h-hardware">Plug in</h2>
+            <p class="layer-cmd"><span class="ps1">$</span> ./open_comm_channel.sh --secure</p>
+        </header>
+
+        <p class="hw-lede reveal">You've reached the bottom of the stack. If what you saw up there is useful to you, there are two ports open.</p>
+
+        <div class="ports">
+            <div class="port reveal" data-port="email">
+                <span class="port-label">PORT 0 · SMTP</span>
+                {{ icon('mail', 'port-icon') }}
+                <h3>Direct message</h3>
+                <p class="port-value">{{ data.contact.email }}</p>
+                <div class="port-actions">
+                    <a class="btn btn-primary" href="mailto:{{ data.contact.email }}">Send transmission</a>
+                    <button class="btn btn-ghost" type="button" data-copy="{{ data.contact.email }}">{{ icon('copy') }} Copy</button>
+                </div>
+                <span class="pins" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <div class="port reveal" data-port="linkedin">
+                <span class="port-label">PORT 1 · NET</span>
+                {{ icon('linkedin', 'port-icon') }}
+                <h3>Professional net</h3>
+                <p class="port-value">{{ data.contact.linkedin_label }}</p>
+                <div class="port-actions">
+                    <a class="btn btn-primary" href="{{ data.contact.linkedin }}" target="_blank" rel="noopener">Connect {{ icon('external') }}</a>
+                </div>
+                <span class="pins" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
             </div>
         </div>
 
-        <!-- Uptime -->
-        <div class="stat-card">
-            <span class="stat-label">Session Uptime</span>
-            <span class="stat-value" id="session-time">00:00:12</span>
-            <div style="margin-top: auto; color: var(--accent-yellow); font-size: 0.8rem;">
-                <i class="fas fa-bolt"></i> ACTIVE
-            </div>
-        </div>
-
-        <!-- Project Stats -->
-        <div class="stat-card">
-            <span class="stat-label">Projects Deployed</span>
-            <span class="stat-value">{{ data.projects|length }}</span>
-            <div style="margin-top: auto; color: var(--accent-cyan); font-size: 0.8rem;">
-                <a href="{{ url_for('projects') }}" style="color: inherit; border: none;">[ VIEW ALL ]</a>
-            </div>
-        </div>
+        <footer class="site-foot">
+            <a class="btn btn-ghost" href="#shell">{{ icon('arrow-up') }} Surface to the shell</a>
+            <p class="dim">© <span id="year">2026</span> {{ data.name }} · Flask, frozen to static, served by Firebase · <button class="linklike" type="button" data-open-shell>there's more in the shell</button></p>
+        </footer>
     </div>
-
-    <!-- Available Commands -->
-    <div style="margin-top: 1rem;">
-        <div style="color: var(--accent-green); margin-bottom: 0.5rem;">
-            > Available Commands:
-        </div>
-        <table class="command-table">
-            <thead>
-                <tr>
-                    <th>Command</th>
-                    <th>Description</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><span style="color: var(--accent-yellow);">cat about_me.txt</span></td>
-                    <td>Displays profile information and background.</td>
-                    <td><a href="{{ url_for('about') }}" class="cmd-link" data-command="cat about_me.txt">[ EXECUTE
-                            ]</a></td>
-                </tr>
-                <tr>
-                    <td><span style="color: var(--accent-yellow);">ls -la /skills/</span></td>
-                    <td>Lists technical skills and proficiency.</td>
-                    <td><a href="{{ url_for('skills') }}" class="cmd-link" data-command="ls -la /skills/">[ EXECUTE
-                            ]</a></td>
-                </tr>
-                <tr>
-                    <td><span style="color: var(--accent-yellow);">./run_projects.sh</span></td>
-                    <td>Executes project deployment logs.</td>
-                    <td><a href="{{ url_for('projects') }}" class="cmd-link" data-command="./run_projects.sh">[ EXECUTE
-                            ]</a></td>
-                </tr>
-                <tr>
-                    <td><span style="color: var(--accent-yellow);">exit</span></td>
-                    <td>Terminates session and opens contact info.</td>
-                    <td><a href="{{ url_for('contact') }}" class="cmd-link" data-command="exit">[ EXECUTE ]</a></td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <div
-        style="margin-top: 2rem; border-left: 3px solid var(--accent-green); padding-left: 1rem; color: var(--dim-text); font-style: italic;">
-        Tip: You can navigate by clicking the command links above, using the sidebar, or typing commands in the input
-        bar below.
-    </div>
-
-</div>
-
-<script>
-    // Simple session timer
-    let seconds = 0;
-    setInterval(() => {
-        seconds++;
-        const date = new Date(0);
-        date.setSeconds(seconds);
-        const timeString = date.toISOString().substr(11, 8);
-        document.getElementById('session-time').innerText = timeString;
-    }, 1000);
-</script>
-
-<script>
-    const now = new Date();
-    document.getElementById('login-time').innerText = now.toString().split(' GMT')[0];
-</script>
+</section>
 {% endblock %}

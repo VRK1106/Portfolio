@@ -3,8 +3,28 @@
 
 portfolio_data = {
     "name": "Reshekumar V",
+    "handle": "reshekumar",
     "tagline": "Python Backend Engineer | Cloud-Native | Hardware Enthusiast",
-    "about": "I am a passionate software engineer bridgeing the gap between software and hardware. With a strong foundation in backend development and a keen interest in low-level systems, I build scalable, efficient, and robust solutions.",
+    "motto": "Bridging high-level logic with low-level performance.",
+    "about": "I am a passionate software engineer bridging the gap between software and hardware. With a strong foundation in backend development and a keen interest in low-level systems, I build scalable, efficient, and robust solutions.",
+    "profile": {
+        "title": "SYSTEM ARCHITECT",
+        "specs": [
+            ["OS", "Linux (Ubuntu/WSL)"],
+            ["Role", "Backend & Cloud-Native Engineer"],
+            ["Shell", "Zsh / Bash"],
+            ["Lang", "Python, Java"],
+            ["Core", "Docker, Kubernetes"],
+            ["Hardware", "Raspberry Pi, sensors"]
+        ],
+        "uptime": "19 Years",
+        "status": "Building scalable infrastructure",
+        "statements": [
+            ["IDENTITY_VERIFIED", "I am a Backend Engineer who refuses to ignore the hardware. While others treat the server as a black box, I optimize for what's inside it."],
+            ["MISSION", "Bridging the gap between high-level Python logic and low-level system performance. Whether orchestrating containers with Kubernetes or engineering efficient data structures for real-time processing, I build systems that are not just functional, but efficient."],
+            ["CURRENT_OBJECTIVE", "Leveraging Linux environments to deploy scalable, containerized solutions (Docker) that solve real-world data problems."]
+        ]
+    },
     "skills": {
         "Backend/Databases": [{"name": "Python", "level": 95}, {"name": "FastAPI", "level": 90}, {"name": "SQL", "level": 85}, {"name": "MongoDB", "level": 80}],
         "DevOps": [{"name": "Docker", "level": 90}, {"name": "Kubernetes", "level": 85}, {"name": "Linux", "level": 88}, {"name": "CI/CD", "level": 82}],
@@ -90,6 +110,8 @@ portfolio_data = {
     ],
     "contact": {
         "linkedin": "https://tinyurl.com/Reshekumar",
+        "linkedin_label": "linkedin.com/in/reshekumar",
         "email": "vrk1711@gmail.com"
-    }
+    },
+    "site_url": "https://vrk1711-portfolio.web.app"
 }
