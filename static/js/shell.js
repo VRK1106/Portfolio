@@ -290,9 +290,15 @@
                     `<span class="hl">Processes</span>: ${D.projects.length} running`,
                     `<span class="hl">Modules</span>: ${modules} loaded`,
                 ];
+                // Narrow terminals can't fit the art beside the info, so it goes on top instead.
+                const narrow = out.clientWidth < 520;
                 const rows = Math.max(art.length, info.length);
                 const lines = [];
-                for (let i = 0; i < rows; i++) lines.push(`<span class="c-green">${esc(pad(art[i] || '', 18))}</span>${info[i] || ''}`);
+                if (narrow) {
+                    lines.push(`<span class="c-green">${art.slice(0, 5).map(esc).join('\n')}</span>`, ...info);
+                } else {
+                    for (let i = 0; i < rows; i++) lines.push(`<span class="c-green">${esc(pad(art[i] || '', 18))}</span>${info[i] || ''}`);
+                }
                 print(lines.join('\n'));
                 print('<span style="color:#ff5f56">███</span><span style="color:#ffbd2e">███</span><span style="color:#27c93f">███</span><span class="c-cyan">███</span><span class="c-violet">███</span><span class="c-copper">███</span>');
                 P.unlock('neofetch');
@@ -511,6 +517,7 @@
     function open(command) {
         if (!panel.classList.contains('open')) {
             lastFocus = document.activeElement;
+            panel.classList.remove('closing');
             panel.hidden = false;
             requestAnimationFrame(() => panel.classList.add('open'));
             document.body.classList.add('shell-open');
@@ -535,9 +542,13 @@
     function close() {
         if (!panel.classList.contains('open')) return;
         panel.classList.remove('open');
+        panel.classList.add('closing');
         document.body.classList.remove('shell-open');
         document.querySelectorAll('[data-open-shell]').forEach(b => b.setAttribute('aria-expanded', 'false'));
-        setTimeout(() => { if (!panel.classList.contains('open')) panel.hidden = true; }, 300);
+        setTimeout(() => {
+            panel.classList.remove('closing');
+            if (!panel.classList.contains('open')) panel.hidden = true;
+        }, 300);
         if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
     }
 

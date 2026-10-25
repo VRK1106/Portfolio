@@ -23,6 +23,8 @@ Each section is a layer of the stack:
 * **Two ways to explore:** scroll the page, or press <kbd>`</kbd> / <kbd>Ctrl</kbd>+<kbd>K</kbd> for a real shell. The page is mounted as a virtual filesystem, so `cd /srv` scrolls to Services and `cat campity.md` prints the project.
 * **A shell that helps:** `help`, tab completion, ↑/↓ history, and "did you mean" suggestions.
 * **Secrets:** hidden commands and easter eggs, tracked by the `secrets x/8` counter. Tux drops hints.
+* **The descent:** a glowing current runs down the layer navigation as you scroll, and each layer's background is a live scene of what it is: drifting commands, process waveforms, a service mesh, a hex dump of the project data, a blueprint scan, and a circuit board that reacts to the pointer.
+* **Feedback on every action:** cards tilt and light up under the pointer, buttons pull toward the cursor and ripple on click, headings decode into place, and the 3D stack follows the pointer and spreads apart as you descend. Press <kbd>j</kbd> / <kbd>k</kbd> to hop between layers.
 * **Man pages per project** (`/project/<id>/`) with prev/next navigation (← → keys).
 * **Fast and accessible:** a ~1s skippable boot on the first visit only, `prefers-reduced-motion` support, all content in the HTML, no frameworks.
 * **SEO-ready:** meta and Open Graph tags, a preview image, JSON-LD, `sitemap.xml`, `robots.txt`, and a themed 404.

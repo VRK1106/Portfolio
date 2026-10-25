@@ -1,14 +1,19 @@
 {% extends 'base.html' %}
 {% from '_icons.html' import icon %}
+{% macro mount(n) -%}
+<div class="mount reveal" aria-hidden="true">
+    <span class="mount-addr">0x{{ '%04X' % (n * 1024) }}</span><span class="mount-line"></span><span>mount {{ layers[n].path }}</span><span class="ok">[ OK ]</span>
+</div>
+{%- endmacro %}
 
 {% block body_class %}page-home{% endblock %}
 
 {% block gauge %}
 <nav class="gauge" aria-label="Layers of the stack">
-    <div class="gauge-track"><div class="gauge-fill" id="gauge-fill"></div></div>
+    <div class="wire" aria-hidden="true"><div class="wire-fill"></div><div class="wire-head"></div></div>
     <ol>
         {% for layer in layers %}
-        <li>
+        <li style="--pos: {{ layer.n / (layers | length - 1) }}">
             <a href="#{{ layer.id }}" data-layer-link="{{ layer.n }}">
                 <span class="g-n">{{ '%02d' % layer.n }}</span>
                 <span class="g-name">{{ layer.name }}</span>
@@ -47,7 +52,7 @@
             </ul>
         </div>
 
-        <div class="stack-map" aria-label="Map of the stack">
+        <div class="stack-map" aria-label="Map of the stack" id="stack-map">
             <p class="stack-caption">software ↓ hardware</p>
             <ol class="slabs">
                 {% for layer in layers %}
@@ -67,6 +72,7 @@
 
 <!-- LAYER 1 · USERSPACE -->
 <section id="userspace" class="layer layer-1" data-layer="1" data-path="/usr/projects" aria-labelledby="h-userspace">
+    {{ mount(1) }}
     <header class="layer-head reveal">
         <span class="layer-tag">Layer 01 · Userspace</span>
         <h2 id="h-userspace">What I've shipped</h2>
@@ -78,12 +84,12 @@
     <div class="procs">
         {% for project in data.projects %}
         {% set pid = 1000 + loop.index0 * 24 %}
-        <article class="proc reveal" id="proc-{{ project.id }}" style="--d: {{ loop.index0 }}">
+        <article class="proc reveal" id="proc-{{ project.id }}" style="--d: {{ loop.index0 }}" data-href="{{ url_for('project_details', project_id=project.id) }}" data-cursor="open">
             <div class="proc-meta">
                 <span class="pid">PID {{ pid }}</span>
                 <span class="state"><i></i>{{ project.status | replace('[', '') | replace(']', '') }}</span>
             </div>
-            <h3><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h3>
+            <h3 style="view-transition-name: title-{{ project.id }}"><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h3>
             <p class="proc-type">{{ project.type }}</p>
             <p class="proc-mission">{{ project.mission }}</p>
             <p class="proc-desc">{{ project.description }}</p>
@@ -103,6 +109,7 @@
 
 <!-- LAYER 2 · SERVICES -->
 <section id="services" class="layer layer-2" data-layer="2" data-path="/srv" aria-labelledby="h-services">
+    {{ mount(2) }}
     <header class="layer-head reveal">
         <span class="layer-tag">Layer 02 · Services</span>
         <h2 id="h-services">How they're built</h2>
@@ -139,6 +146,7 @@
 
 <!-- LAYER 3 · KERNEL -->
 <section id="kernel" class="layer layer-3" data-layer="3" data-path="/kernel/modules" aria-labelledby="h-kernel">
+    {{ mount(3) }}
     <header class="layer-head reveal">
         <span class="layer-tag">Layer 03 · Kernel</span>
         <h2 id="h-kernel">Loaded modules</h2>
@@ -176,6 +184,7 @@
 
 <!-- LAYER 4 · FIRMWARE -->
 <section id="bios" class="layer layer-4" data-layer="4" data-path="/bios" aria-labelledby="h-bios">
+    {{ mount(4) }}
     <header class="layer-head reveal">
         <span class="layer-tag">Layer 04 · Firmware</span>
         <h2 id="h-bios">Who's behind it</h2>
@@ -216,6 +225,7 @@
 <section id="hardware" class="layer layer-5" data-layer="5" data-path="/dev" aria-labelledby="h-hardware">
     <canvas id="pcb" class="pcb" aria-hidden="true"></canvas>
     <div class="hw-inner">
+        {{ mount(5) }}
         <header class="layer-head reveal">
             <span class="layer-tag">Layer 05 · Hardware</span>
             <h2 id="h-hardware">Plug in</h2>

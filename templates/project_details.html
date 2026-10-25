@@ -21,7 +21,7 @@
             <span class="pid">PID {{ pid }}</span>
             <span class="state"><i></i>{{ project.status | replace('[', '') | replace(']', '') }}</span>
         </div>
-        <h1>{{ project.name }}</h1>
+        <h1 style="view-transition-name: title-{{ project.id }}">{{ project.name }}</h1>
         <p class="proc-type">{{ project.type }}</p>
     </header>
 
