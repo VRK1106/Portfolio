@@ -67,3 +67,15 @@ node_modules/
 
 # dataconnect generated files
 .dataconnect
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Generated static site (built by freeze.py / CI)
+build/
+
+# Local logs
+server.log
