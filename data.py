@@ -68,6 +68,24 @@ portfolio_data = {
                 ],
                 "challenges": "Optimizing DataFrame operations for large transaction volumes without a traditional database."
             }
+        },
+        {
+            "id": "tokenwatch",
+            "name": "TokenWatch",
+            "type": "AI Developer Tool",
+            "status": "[DEPLOYED]",
+            "mission": "Silently monitor and estimate AI token consumption in real-time.",
+            "tech_stack": ["React 18", "TypeScript", "Tailwind CSS", "Vite/Rollup", "Electron"],
+            "description": "A dual-platform AI token usage tracker functioning as both a Browser Extension (Chrome/Brave MV3) and a Desktop Application (Electron).",
+            "details": {
+                "architecture": "Shared architecture built with a unified codebase utilizing React 18, Vite/Rollup for both the extension and desktop app.",
+                "features": [
+                    "Real-time tracking via Mutation Observers",
+                    "Floating badge for usage display",
+                    "Usage Limits, Analytics & threshold alerts"
+                ],
+                "challenges": "Offloading heavy tracking logic like js-tiktoken to a background worker for optimal performance."
+            }
         }
     ],
     "contact": {
