@@ -1,45 +1,35 @@
 # Deploying Portfolio to Firebase Hosting
 
-Your portfolio has been converted to a static website in the `build/` folder, ready for Firebase Hosting.
+The site is built into static files in `build/` by `freeze.py`, and Firebase Hosting serves that folder
+(see `firebase.json`). `build/` is generated, so it is not committed to git.
 
 ## Prerequisites
-Node.js is installed (v24.11.1 detected).
+- Python 3.10+ with `pip install -r requirements.txt`
+- Node.js with the Firebase CLI: `npm install -g firebase-tools`
 
-## Deployment Steps
+## Deploy
 
-1.  **Install Firebase CLI** (if not already installed):
-    ```powershell
-    npm install -g firebase-tools
-    ```
-
-2.  **Login to Firebase**:
+1. **Log in** (once, or when the session expires):
     ```powershell
     firebase login
     ```
-    *   This will open your browser to authenticate with your Google account.
 
-3.  **Initialize Project**:
-    ```powershell
-    firebase init hosting
-    ```
-    *   **Select Project**: Choose "Use an existing project" (if you created one on Firebase Console) or "Create a new project".
-    *   **Public Directory**: Type `build` and press Enter.
-    *   **Configure as single-page app?**: Type `No` (since we pre-generated pages structure).
-    *   **Set up automatic builds and deploys with GitHub?**: `No` (unless you want that).
-    *   **File Overwrite Warning**: If it asks to overwrite `build/index.html` or `404.html`, type `No`.
-
-4.  **Deploy**:
-    ```powershell
-    firebase deploy
-    ```
-
-## Future Updates
-Whenever you change the code (HTML/CSS/Python data):
-1.  Run the freeze script:
+2. **Build the static site:**
     ```powershell
     python freeze.py
     ```
-2.  Deploy again:
+
+3. **Deploy:**
     ```powershell
-    firebase deploy
+    firebase deploy --only hosting
     ```
+
+## Updating content
+1. Edit `data.py` (projects, skills, profile, contact) or the templates/styles.
+2. Preview locally with `python app.py` (http://localhost:8080).
+3. Run steps 2–3 above.
+
+## Notes
+- Static asset URLs carry a content hash (`style.css?v=…`), so visitors get new CSS/JS right after a deploy.
+- The old section URLs (`/about/`, `/skills/`, `/projects/`, `/contact/`) are generated as small pages that forward to the matching section of the one-page site, so existing links keep working.
+- Firebase keeps a release history: Console → Hosting → release history lets you roll back a deploy.

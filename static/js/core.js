@@ -17,7 +17,8 @@
     const local = storage('localStorage');
     const session = storage('sessionStorage');
 
-    const firstVisit = !session.get('booted') && !reduceMotion;
+    // Deep links (#section) skip the boot so visitors land straight on what they asked for.
+    const firstVisit = !session.get('booted') && !reduceMotion && !location.hash;
     if (firstVisit) root.classList.add('booting');
 
     /* ---------- Secrets ---------- */

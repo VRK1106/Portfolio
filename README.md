@@ -1,4 +1,4 @@
-# 👨‍💻 terminal-portfolio
+# 👨‍💻 Descend the Stack — terminal portfolio
 
 > "Bridging high-level logic with low-level performance."
 
@@ -6,36 +6,47 @@
 
 ## 🖥️ System Overview
 
-Welcome to the source code of my personal portfolio. This project abandons standard graphical interfaces in favor of a **command-line inspired experience**, reflecting my background in **Computer Engineering**, **Linux Systems**, and **Backend Logic**.
+My portfolio is a computer you scroll through, top to bottom — from the shell down to the silicon.
+Each section is a layer of the stack:
 
-Instead of navigating a traditional menu, visitors interact with a simulated shell environment—executing commands to fetch projects, skills, and contact protocols.
+| Layer | Path | What's there |
+|---|---|---|
+| 0 · Shell | `~` | Intro, plus an isometric map of the whole stack |
+| 1 · Userspace | `/usr/projects` | Projects as running processes |
+| 2 · Services | `/srv` | How each project is built, as `systemctl status` units with an animated stack pipeline |
+| 3 · Kernel | `/kernel/modules` | Skills as `lsmod`, linked to the projects that use them |
+| 4 · Firmware | `/bios` | About me, as a BIOS setup screen |
+| 5 · Hardware | `/dev` | Contact ports over an interactive circuit board |
 
 ## 🚀 Key Features
 
-* **Interactive CLI:** A JavaScript-driven shell that parses user commands (e.g., `./contact.sh`, `cat about.txt`).
-* **Hybrid Navigation:** Includes clickable "menu commands" for non-technical visitors (GUI fallback).
-* **Dynamic ASCII Art:** Features custom-rendered ASCII graphics (Tux) that adapt to screen size.
-* **System-Log Aesthetics:** Redirects and loading screens mimic server boot sequences (`STDOUT` style logging).
-* **Optimized Performance:** Built with vanilla JS and CSS to ensure minimal latency.
+* **Two ways to explore:** scroll the page, or press <kbd>`</kbd> / <kbd>Ctrl</kbd>+<kbd>K</kbd> for a real shell. The page is mounted as a virtual filesystem, so `cd /srv` scrolls to Services and `cat campity.md` prints the project.
+* **A shell that helps:** `help`, tab completion, ↑/↓ history, and "did you mean" suggestions.
+* **Secrets:** hidden commands and easter eggs, tracked by the `secrets x/8` counter. Tux drops hints.
+* **Man pages per project** (`/project/<id>/`) with prev/next navigation (← → keys).
+* **Fast and accessible:** a ~1s skippable boot on the first visit only, `prefers-reduced-motion` support, all content in the HTML, no frameworks.
+* **SEO-ready:** meta and Open Graph tags, a preview image, JSON-LD, `sitemap.xml`, `robots.txt`, and a themed 404.
 
 ## 🛠️ Tech Stack
 
-* **Frontend:** HTML5, CSS3 (Flexbox/Grid), JavaScript (ES6+)
-* **Styling:** Custom CSS (No external frameworks for raw performance)
-* **Typography:** Fira Code / Ubuntu Mono
-* **Assets:** CSS-rendered ASCII art
+* **Content:** `data.py` (one place for everything shown on the site and in the shell)
+* **Templates:** Flask + Jinja, frozen to static HTML with Frozen-Flask
+* **Frontend:** vanilla JS (`static/js/core.js`, `static/js/shell.js`), hand-written CSS, inline SVG icons
+* **Typography:** Fira Code + Space Grotesk
+* **Hosting:** Firebase Hosting
 
 ## ⚡ Quick Start
 
-To deploy this system locally on your machine:
-
 ```bash
-# 1. Clone the repository
-git clone https://github.com/Reshekumar16/Portfolio.git
-
-# 2. Navigate to the directory
+git clone https://github.com/VRK1106/Portfolio.git
 cd Portfolio
+pip install -r requirements.txt
 
-# 3. Launch the interface
-# Open index.html in your preferred browser.
+python app.py        # live dev server on http://localhost:8080
+python freeze.py     # build the static site into build/
 ```
+
+Edit `data.py` to change any content. After changing the name or tagline, regenerate the link-preview image with
+`pip install -r requirements-dev.txt && python tools/make_og_image.py`.
+
+See [DEPLOY.md](DEPLOY.md) for publishing.

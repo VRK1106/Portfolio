@@ -67,6 +67,15 @@ def project_details(project_id):
     )
 
 
+# The old site had one page per section; keep those links working by forwarding to the layer.
+LEGACY_PAGES = {"about": "bios", "skills": "kernel", "projects": "userspace", "contact": "hardware"}
+
+
+@app.route('/<any(about, skills, projects, contact):page>/')
+def legacy_page(page):
+    return render_template('redirect.html', target=url_for('home') + '#' + LEGACY_PAGES[page])
+
+
 @app.route('/404.html')
 def not_found_page():
     return render_template('404.html')
