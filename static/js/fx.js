@@ -1,20 +1,19 @@
-/* fx.js — motion and atmosphere: one animation loop drives the descent wire, the layer-aware
-   background scene, the PCB board, the cursor, card tilt, magnetic buttons and text effects.
+/* fx.js — motion and interaction: one animation loop drives the cursor, the bubbles and snow on
+   every click, magnetic buttons, text effects, the hero name's letter physics, the pinned
+   specimen gallery, the swinging crew badge and the message in a bottle.
    Everything here is decoration; the page works without it. */
 
 (function () {
     const P = window.Portfolio;
     const root = document.documentElement;
     const reduce = P.reduceMotion;
-    const finePointer = window.matchMedia('(pointer: fine)').matches;
+    const fine = P.finePointer;
     const $ = (sel, ctx = document) => ctx.querySelector(sel);
     const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
     const lerp = (a, b, t) => a + (b - a) * t;
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-    const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const debounce = (fn, ms) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
-
-    const COLORS = ['#39ff88', '#58c4ff', '#ffb547', '#c792ff', '#8fa4ff', '#e8a35c'];
+    const cssVar = (name) => getComputedStyle(root).getPropertyValue(name).trim();
 
     /* ---------- One animation loop for everything ---------- */
     const tasks = new Set();
@@ -22,7 +21,9 @@
 
     function loop(now) {
         raf = 0;
-        tasks.forEach(fn => fn(now));
+        tasks.forEach(fn => {
+            try { fn(now); } catch (err) { tasks.delete(fn); console.error(err); }
+        });
         if (tasks.size && !document.hidden) raf = requestAnimationFrame(loop);
     }
 
@@ -36,480 +37,180 @@
         if (!document.hidden && tasks.size && !raf) raf = requestAnimationFrame(loop);
     });
 
-    const pointer = { x: innerWidth / 2, y: innerHeight / 2, sx: innerWidth / 2, sy: innerHeight / 2, moved: false };
+    const pointer = { x: innerWidth / 2, y: innerHeight / 2, sx: innerWidth / 2, sy: innerHeight / 2, vx: 0, vy: 0, moved: false, inside: false };
     window.addEventListener('pointermove', e => {
+        pointer.vx = e.clientX - pointer.x;
+        pointer.vy = e.clientY - pointer.y;
         pointer.x = e.clientX;
         pointer.y = e.clientY;
         pointer.moved = true;
+        pointer.inside = true;
     }, { passive: true });
+    root.addEventListener('pointerleave', () => { pointer.inside = false; });
 
-    // Scroll position, plus a smoothed copy that animations follow so motion never stutters.
-    const scroll = { y: scrollY, smooth: scrollY, max: 1 };
-    const measure = () => { scroll.max = Math.max(1, root.scrollHeight - innerHeight); };
-    measure();
-    window.addEventListener('resize', debounce(measure, 120));
-    window.addEventListener('load', measure);
+    // Scroll position and velocity (px per frame, smoothed) for scroll-reactive motion.
+    const scroll = { y: scrollY, last: scrollY, v: 0 };
 
     onFrame(() => {
         scroll.y = scrollY;
-        scroll.smooth = reduce ? scroll.y : lerp(scroll.smooth, scroll.y, 0.14);
-        pointer.sx = lerp(pointer.sx, pointer.x, 0.12);
-        pointer.sy = lerp(pointer.sy, pointer.y, 0.12);
+        scroll.v = lerp(scroll.v, scroll.y - scroll.last, 0.18);
+        scroll.last = scroll.y;
+        pointer.sx = lerp(pointer.sx, pointer.x, 0.14);
+        pointer.sy = lerp(pointer.sy, pointer.y, 0.14);
     });
 
-    /* ---------- Descent wire: the layer navigation fills as you scroll ---------- */
-    function initWire() {
-        const nav = $('.gauge');
-        const depth = $('#sb-depth');
-        const items = nav ? $$('li', nav) : [];
-        const sections = items.map(li => document.getElementById(li.querySelector('a').getAttribute('href').slice(1)));
-        let stops = items.map((_, i) => i / Math.max(1, items.length - 1));
-
-        // Each node sits where its layer actually starts, so the current reaches it exactly on arrival.
-        const place = () => {
-            measure();
-            stops = sections.map(s => (s ? clamp(s.offsetTop / scroll.max, 0, 1) : 0));
-            items.forEach((li, i) => li.style.setProperty('--pos', stops[i].toFixed(4)));
-        };
-        if (nav) {
-            place();
-            window.addEventListener('resize', debounce(place, 150));
-            window.addEventListener('load', place);
-        }
-
-        let lastDepth = -1;
-        onFrame(() => {
-            const p = clamp(scroll.smooth / scroll.max, 0, 1);
-            if (nav) {
-                nav.style.setProperty('--p', p.toFixed(4));
-                items.forEach((li, i) => {
-                    const passed = p >= stops[i] - 0.003;
-                    if (li.classList.contains('passed') !== passed) li.classList.toggle('passed', passed);
-                });
-            }
-            const d = Math.round(p * 100);
-            if (depth && d !== lastDepth) { depth.textContent = d; lastDepth = d; }
-        });
+    // Run `fn` only while `el` is on screen.
+    function whileVisible(el, fn, margin = '100px') {
+        let off = null;
+        const io = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting && !off) off = onFrame(fn);
+            else if (!entry.isIntersecting && off) { off(); off = null; }
+        }, { rootMargin: margin });
+        io.observe(el);
     }
 
-    /* ---------- Layer-aware background scene ---------- */
-    function initScene() {
-        const canvas = $('#scene');
-        if (!canvas || !canvas.getContext) return;
-        const ctx = canvas.getContext('2d');
-        const small = innerWidth < 760;
-        let w = 0, h = 0, dpr = 1;
-        const weights = [0, 0, 0, 0, 0, 0];
-        const sections = $$('.layer[data-layer]');
+    // scenes.js keeps `surfaceY` up to date: the water line's position on screen (−Infinity when
+    // the whole screen is underwater).
+    const fx = { onFrame, pointer, scroll, whileVisible, lerp, clamp, cssVar, surfaceY: -Infinity, burst: () => {} };
+    P.fx = fx;
+    const underwater = (y) => y > fx.surfaceY;
 
-        const site = () => (P.site && P.site.data && P.site.data.projects ? P.site.data : null);
-
-        // Layer 0: real commands and tech names drift upward at three depths.
-        let words = [];
-        function makeWords() {
-            const d = site();
-            const pool = ['ls -la', 'cd /srv', 'docker ps', 'kubectl get pods', 'git push', 'make build', 'ssh edge-01', 'htop', 'tail -f app.log', 'pip install', 'curl -I', 'systemctl status', 'grep -r TODO', 'chmod +x', 'uname -a'];
-            if (d) {
-                d.projects.forEach(p => pool.push(p.name, ...p.tech_stack));
-                Object.values(d.skills).flat().forEach(s => pool.push(s.name));
-            }
-            words = Array.from({ length: small ? 22 : 44 }, () => ({
-                text: pool[Math.floor(Math.random() * pool.length)],
-                x: Math.random() * w,
-                y: Math.random() * h,
-                z: 0.25 + Math.random() * 0.75,
-                hue: Math.random() < 0.75 ? COLORS[0] : COLORS[1],
-            }));
-        }
-        function drawWords(t, a) {
-            ctx.textBaseline = 'middle';
-            words.forEach(word => {
-                if (!reduce) word.y -= 0.12 + word.z * 0.3;
-                const y = ((word.y - scroll.smooth * 0.25 * word.z) % (h + 60) + h + 60) % (h + 60) - 30;
-                const x = word.x + (pointer.sx - w / 2) * 0.02 * word.z;
-                ctx.font = `${Math.round(10 + word.z * 9)}px "Fira Code", monospace`;
-                ctx.globalAlpha = a * word.z * word.z * 0.2;
-                ctx.fillStyle = word.hue;
-                ctx.fillText(word.text, x, y);
-            });
-            ctx.globalAlpha = 1;
-        }
-
-        // Layer 1: process load as slow oscilloscope traces.
-        function drawWaves(t, a) {
-            const lines = small ? 4 : 6;
-            ctx.lineWidth = 1.2;
-            for (let i = 0; i < lines; i++) {
-                const base = h * (0.2 + (0.6 * i) / (lines - 1));
-                const amp = 14 + i * 5;
-                ctx.strokeStyle = COLORS[1];
-                ctx.globalAlpha = a * (0.1 + (i % 3) * 0.05);
-                ctx.beginPath();
-                for (let x = 0; x <= w; x += 12) {
-                    const k = x * 0.006;
-                    const y = base
-                        + Math.sin(k * (1 + i * 0.3) + t * 0.0006 * (1 + i * 0.2) + i) * amp
-                        + Math.sin(k * 3.1 - t * 0.0011 + i * 2) * amp * 0.35;
-                    x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-                }
-                ctx.stroke();
-            }
-            ctx.globalAlpha = 1;
-        }
-
-        // Layer 2: a service mesh; packets hop between nearby nodes, and the mesh leans toward you.
-        let nodes = [], packets = [];
-        function makeNodes() {
-            nodes = Array.from({ length: small ? 18 : 34 }, () => ({
-                x: Math.random() * w, y: Math.random() * h,
-                vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25,
-            }));
-            packets = [];
-        }
-        function drawMesh(t, a) {
-            const reach = small ? 140 : 180;
-            nodes.forEach(n => {
-                if (!reduce) {
-                    n.x += n.vx; n.y += n.vy;
-                    if (n.x < 0 || n.x > w) n.vx *= -1;
-                    if (n.y < 0 || n.y > h) n.vy *= -1;
-                    const dx = pointer.sx - n.x, dy = pointer.sy - n.y, dist = Math.hypot(dx, dy);
-                    if (dist < 200) { n.x += dx * 0.002; n.y += dy * 0.002; }
-                }
-            });
-            ctx.strokeStyle = COLORS[2];
-            for (let i = 0; i < nodes.length; i++) {
-                for (let j = i + 1; j < nodes.length; j++) {
-                    const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
-                    if (d < reach) {
-                        ctx.globalAlpha = a * (1 - d / reach) * 0.28;
-                        ctx.beginPath();
-                        ctx.moveTo(nodes[i].x, nodes[i].y);
-                        ctx.lineTo(nodes[j].x, nodes[j].y);
-                        ctx.stroke();
-                        if (!reduce && Math.random() < 0.0009) packets.push({ a: nodes[i], b: nodes[j], t: 0 });
-                    }
-                }
-            }
-            ctx.fillStyle = COLORS[2];
-            nodes.forEach(n => {
-                ctx.globalAlpha = a * 0.5;
-                ctx.beginPath();
-                ctx.arc(n.x, n.y, 2, 0, Math.PI * 2);
-                ctx.fill();
-            });
-            packets = packets.filter(pk => (pk.t += 0.018) < 1);
-            ctx.fillStyle = '#ffe1a8';
-            packets.forEach(pk => {
-                ctx.globalAlpha = a * 0.9;
-                ctx.beginPath();
-                ctx.arc(lerp(pk.a.x, pk.b.x, pk.t), lerp(pk.a.y, pk.b.y, pk.t), 2.4, 0, Math.PI * 2);
-                ctx.fill();
-            });
-            ctx.globalAlpha = 1;
-        }
-
-        // Layer 3: a memory hex dump made of the actual project data.
-        let dump = [];
-        function makeDump() {
-            const d = site();
-            const text = d ? d.projects.map(p => `${p.name} ${p.mission} ${p.tech_stack.join(' ')}`).join(' ') : 'PortfolioOS kernel memory';
-            const bytes = Array.from(new TextEncoder().encode(text));
-            dump = [];
-            for (let i = 0; i < bytes.length; i += 16) {
-                const row = bytes.slice(i, i + 16);
-                const hex = row.map(b => b.toString(16).padStart(2, '0')).join(' ').padEnd(47);
-                const ascii = row.map(b => (b >= 32 && b < 127 ? String.fromCharCode(b) : '.')).join('');
-                dump.push(`0x7ffd${(0x3a00 + i).toString(16)}  ${hex}  |${ascii}|`);
-            }
-        }
-        function drawDump(t, a) {
-            const lh = 19;
-            ctx.font = '12px "Fira Code", monospace';
-            ctx.textBaseline = 'top';
-            const blocks = w > 1300 ? [w * 0.04, w * 0.56] : [w * 0.05];
-            const hot = Math.floor(t / 1200) % Math.max(1, dump.length);
-            blocks.forEach((bx, b) => {
-                const offset = (reduce ? 0 : t * 0.012) + scroll.smooth * 0.18 + b * 7 * lh;
-                const first = Math.floor(offset / lh);
-                for (let r = -1; r < h / lh + 1; r++) {
-                    const idx = ((first + r) % dump.length + dump.length) % dump.length;
-                    const y = r * lh - (offset % lh);
-                    ctx.globalAlpha = a * (idx === hot ? 0.24 : 0.075);
-                    ctx.fillStyle = idx === hot ? '#e7d4ff' : COLORS[3];
-                    ctx.fillText(dump[idx], bx, y);
-                }
-            });
-            ctx.globalAlpha = 1;
-        }
-
-        // Layer 4: a blueprint grid under a slow scanning beam, with POST codes blinking at junctions.
-        let posts = [];
-        function makePosts() {
-            posts = Array.from({ length: 14 }, () => ({
-                x: Math.floor(Math.random() * (w / 40)) * 40, y: Math.floor(Math.random() * (h / 40)) * 40,
-                code: '0x' + Math.floor(Math.random() * 255).toString(16).toUpperCase().padStart(2, '0'),
-                phase: Math.random() * Math.PI * 2,
-            }));
-        }
-        function drawBlueprint(t, a) {
-            const off = (scroll.smooth * 0.1) % 40;
-            ctx.lineWidth = 1;
-            for (let x = 0; x <= w; x += 40) {
-                ctx.strokeStyle = COLORS[4];
-                ctx.globalAlpha = a * (x % 200 === 0 ? 0.12 : 0.05);
-                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-            }
-            for (let y = -off; y <= h; y += 40) {
-                ctx.globalAlpha = a * 0.05;
-                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-            }
-            const beam = ((reduce ? 0.4 : (t % 7000) / 7000)) * (h + 200) - 100;
-            const grad = ctx.createLinearGradient(0, beam - 120, 0, beam + 30);
-            grad.addColorStop(0, 'rgba(143,164,255,0)');
-            grad.addColorStop(0.8, 'rgba(143,164,255,0.1)');
-            grad.addColorStop(0.86, 'rgba(190,205,255,0.22)');
-            grad.addColorStop(1, 'rgba(143,164,255,0)');
-            ctx.globalAlpha = a;
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, beam - 120, w, 150);
-            ctx.font = '11px "Fira Code", monospace';
-            ctx.fillStyle = COLORS[4];
-            posts.forEach(pt => {
-                ctx.globalAlpha = a * (0.15 + 0.25 * (0.5 + 0.5 * Math.sin(t * 0.0015 + pt.phase)));
-                ctx.fillText(pt.code, pt.x + 4, pt.y - off + 4);
-            });
-            ctx.globalAlpha = 1;
-        }
-
-        const painters = [drawWords, drawWaves, drawMesh, drawDump, drawBlueprint, null];
-
-        function build() {
-            dpr = Math.min(devicePixelRatio || 1, 1.5);
-            w = innerWidth;
-            h = innerHeight;
-            canvas.width = w * dpr;
-            canvas.height = h * dpr;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            makeWords(); makeNodes(); makeDump(); makePosts();
-        }
-        build();
-        window.addEventListener('resize', debounce(build, 200));
-        document.addEventListener('portfolio:ready', makeWords);
-        document.addEventListener('DOMContentLoaded', () => { makeWords(); makeDump(); });
-
-        // Each layer's scene fades in with how much of the screen that layer fills.
-        onFrame(t => {
-            sections.forEach(s => {
-                const n = Number(s.dataset.layer);
-                const r = s.getBoundingClientRect();
-                const cover = clamp((Math.min(r.bottom, h) - Math.max(r.top, 0)) / h, 0, 1);
-                weights[n] = lerp(weights[n], cover, reduce ? 1 : 0.08);
-            });
-            ctx.clearRect(0, 0, w, h);
-            weights.forEach((wt, n) => { if (wt > 0.01 && painters[n]) painters[n](t, wt); });
-        });
-    }
-
-    /* ---------- PCB board (Layer 5) ---------- */
-    function initPCB() {
-        const canvas = $('#pcb');
-        if (!canvas || !canvas.getContext) return;
-        const ctx = canvas.getContext('2d');
-        const board = document.createElement('canvas');
-        const bctx = board.getContext('2d');
-        const GRID = 26;
-        const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
-        let w = 0, h = 0, dpr = 1, traces = [], pulses = [], visible = false, lastSpawn = 0;
-
-        function makeTrace() {
-            let x = Math.round(Math.random() * w / GRID) * GRID;
-            let y = Math.round(Math.random() * h / GRID) * GRID;
-            let dir = Math.floor(Math.random() * 4) * 2;
-            const pts = [[x, y]];
-            const segs = 2 + Math.floor(Math.random() * 4);
-            for (let s = 0; s < segs; s++) {
-                const len = (2 + Math.floor(Math.random() * 6)) * GRID;
-                const [dx, dy] = DIRS[dir];
-                x += dx * len;
-                y += dy * len;
-                pts.push([x, y]);
-                dir = (dir + (Math.random() < .5 ? 1 : 7)) % 8; // 45° bends, like real routing
-            }
-            const lengths = [0];
-            for (let p = 1; p < pts.length; p++) {
-                lengths.push(lengths[p - 1] + Math.hypot(pts[p][0] - pts[p - 1][0], pts[p][1] - pts[p - 1][1]));
-            }
-            return { pts, lengths, total: lengths[lengths.length - 1] };
-        }
-
-        function pointAt(trace, dist) {
-            const { pts, lengths } = trace;
-            for (let p = 1; p < pts.length; p++) {
-                if (dist <= lengths[p]) {
-                    const t = (dist - lengths[p - 1]) / (lengths[p] - lengths[p - 1] || 1);
-                    return [pts[p - 1][0] + (pts[p][0] - pts[p - 1][0]) * t, pts[p - 1][1] + (pts[p][1] - pts[p - 1][1]) * t];
-                }
-            }
-            return pts[pts.length - 1];
-        }
-
-        function build() {
-            dpr = Math.min(window.devicePixelRatio || 1, 2);
-            w = canvas.clientWidth;
-            h = canvas.clientHeight;
-            [canvas, board].forEach(c => { c.width = w * dpr; c.height = h * dpr; });
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            traces = Array.from({ length: Math.max(24, Math.round(w * h / 16000)) }, makeTrace);
-
-            bctx.clearRect(0, 0, w, h);
-            bctx.lineCap = 'round';
-            bctx.lineJoin = 'round';
-            traces.forEach(t => {
-                bctx.strokeStyle = 'rgba(232, 163, 92, 0.22)';
-                bctx.lineWidth = 2;
-                bctx.beginPath();
-                t.pts.forEach(([x, y], i) => (i ? bctx.lineTo(x, y) : bctx.moveTo(x, y)));
-                bctx.stroke();
-                [t.pts[0], t.pts[t.pts.length - 1]].forEach(([x, y]) => {
-                    bctx.fillStyle = '#06281b';
-                    bctx.strokeStyle = 'rgba(232, 163, 92, 0.5)';
-                    bctx.lineWidth = 1.5;
-                    bctx.beginPath();
-                    bctx.arc(x, y, 3.5, 0, Math.PI * 2);
-                    bctx.fill();
-                    bctx.stroke();
-                });
-            });
-            draw();
-        }
-
-        const spawn = (trace) => pulses.push({
-            trace: trace || traces[Math.floor(Math.random() * traces.length)], d: 0, speed: 1.6 + Math.random() * 2.2,
-        });
-
-        function draw() {
-            ctx.clearRect(0, 0, w, h);
-            ctx.drawImage(board, 0, 0, w, h);
-            pulses.forEach(p => {
-                ctx.lineWidth = 2;
-                for (let k = 0; k < 6; k++) {
-                    const a = pointAt(p.trace, Math.max(0, p.d - (k + 1) * 46 / 6));
-                    const b = pointAt(p.trace, Math.max(0, p.d - k * 46 / 6));
-                    ctx.strokeStyle = `rgba(255, 200, 130, ${0.9 - k * 0.15})`;
-                    ctx.beginPath();
-                    ctx.moveTo(a[0], a[1]);
-                    ctx.lineTo(b[0], b[1]);
-                    ctx.stroke();
-                }
-                const [x, y] = pointAt(p.trace, p.d);
-                ctx.fillStyle = '#ffe3b8';
-                ctx.shadowColor = '#e8a35c';
-                ctx.shadowBlur = 12;
-                ctx.beginPath();
-                ctx.arc(x, y, 2.4, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.shadowBlur = 0;
-            });
-        }
-
-        // Pulses fire from the trace nearest the pointer, so the board reacts to you.
-        canvas.parentElement.addEventListener('pointermove', e => {
-            if (reduce || !visible || pulses.length > 34) return;
-            const r = canvas.getBoundingClientRect();
-            const mx = e.clientX - r.left, my = e.clientY - r.top;
-            let best = null, bestDist = 90;
-            traces.forEach(t => {
-                const dist = Math.hypot(t.pts[0][0] - mx, t.pts[0][1] - my);
-                if (dist < bestDist) { best = t; bestDist = dist; }
-            });
-            if (best && !pulses.some(p => p.trace === best)) spawn(best);
-        });
-
-        window.addEventListener('resize', debounce(build, 200));
-        build();
-        if (reduce) return;
-
-        new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(canvas);
-        onFrame(now => {
-            if (!visible) return;
-            if (now - lastSpawn > 260 && pulses.length < 26) { spawn(); lastSpawn = now; }
-            pulses.forEach(p => { p.d += p.speed; });
-            pulses = pulses.filter(p => p.d < p.trace.total + 50);
-            draw();
-        });
-    }
-
-    /* ---------- Cursor ---------- */
+    /* ---------- Cursor ring with contextual labels ---------- */
     function initCursor() {
-        if (!finePointer || reduce) return;
-        const el = document.createElement('div');
-        el.className = 'cursor hidden';
-        el.setAttribute('aria-hidden', 'true');
-        el.innerHTML = '<div class="cursor-ring"><span class="cursor-label"></span></div><div class="cursor-dot"></div>';
-        document.body.appendChild(el);
-        const ring = $('.cursor-ring', el), dot = $('.cursor-dot', el), label = $('.cursor-label', el);
+        const el = $('#cursor');
+        if (!el || !fine) return;
+        const ring = $('.cursor-ring', el);
+        const label = $('#cursor-label');
         root.classList.add('has-cursor');
-        let rx = pointer.x, ry = pointer.y;
+        el.classList.add('hidden');
+        window.addEventListener('pointermove', () => el.classList.remove('hidden'), { once: true });
+        let x = pointer.x, y = pointer.y;
+
+        onFrame(() => {
+            x = reduce ? pointer.x : lerp(x, pointer.x, 0.22);
+            y = reduce ? pointer.y : lerp(y, pointer.y, 0.22);
+            ring.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        });
 
         document.addEventListener('pointerover', e => {
-            const t = e.target;
-            const inShell = t.closest('.term');
-            const tagged = t.closest('[data-cursor]');
-            const hot = t.closest('a, button, [data-href], input, label, .slab, .pipe-node, .lsmod tbody tr');
-            el.classList.toggle('in-shell', !!inShell);
-            el.classList.toggle('hover', !!hot && !inShell);
-            el.classList.toggle('label', !!tagged && !inShell && !t.closest('a, button'));
-            label.textContent = tagged ? tagged.dataset.cursor : '';
+            const target = e.target.closest('a, button, [data-href], [data-cursor], input, label');
+            const named = e.target.closest('[data-cursor]');
+            const text = named ? named.dataset.cursor : '';
+            el.classList.toggle('hover', !!text);
+            el.classList.toggle('link', !text && !!target && !target.matches('input'));
+            el.classList.toggle('hidden', !!e.target.closest('input, .shell-out, textarea'));
+            if (text) label.textContent = text;
         });
         document.addEventListener('pointerdown', () => el.classList.add('down'));
         document.addEventListener('pointerup', () => el.classList.remove('down'));
-        document.addEventListener('pointerleave', () => el.classList.add('hidden'));
-        window.addEventListener('pointermove', () => el.classList.remove('hidden'), { passive: true });
-
-        onFrame(() => {
-            rx = lerp(rx, pointer.x, 0.2);
-            ry = lerp(ry, pointer.y, 0.2);
-            dot.style.transform = `translate3d(${pointer.x}px, ${pointer.y}px, 0)`;
-            ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
-        });
+        root.addEventListener('pointerleave', () => el.classList.add('hidden'));
+        root.addEventListener('pointerenter', () => el.classList.remove('hidden'));
     }
 
-    /* ---------- Cards tilt toward the pointer, with a spotlight ---------- */
-    function initTilt() {
-        const cards = $$('.proc, .unit, .mod-group, .statement, .port, .pager-card');
-        cards.forEach(card => {
-            card.addEventListener('pointermove', e => {
-                const r = card.getBoundingClientRect();
-                card.style.setProperty('--mx', `${e.clientX - r.left}px`);
-                card.style.setProperty('--my', `${e.clientY - r.top}px`);
-            });
-        });
-        if (!finePointer || reduce) return;
+    /* ---------- Particles: bubbles underwater, snow above it, splashes at the surface ---------- */
+    const parts = [];
+    let pctx = null, pcanvas = null, partsOff = null;
 
-        const state = new Map();
-        cards.forEach(card => {
-            const s = { x: 0, y: 0, tx: 0, ty: 0, lift: 0, tl: 0 };
-            state.set(card, s);
-            card.addEventListener('pointermove', e => {
-                const r = card.getBoundingClientRect();
-                s.tx = ((e.clientY - r.top) / r.height - 0.5) * -6;
-                s.ty = ((e.clientX - r.left) / r.width - 0.5) * 8;
-                s.tl = 1;
-            });
-            card.addEventListener('pointerleave', () => { s.tx = 0; s.ty = 0; s.tl = 0; });
+    function spawn(p) {
+        if (!pctx || parts.length > 400) return;
+        parts.push(p);
+        if (!partsOff) partsOff = onFrame(drawParts);
+    }
+
+    // kind: 'bubble' | 'snow' | 'drop' | 'confetti'; every burst also sends out a ring.
+    function burst(x, y, kind = 'bubble', count = 10, power = 1) {
+        if (reduce || !pctx) return;
+        const ice = cssVar('--ice') || '#9ff0ff';
+        for (let i = 0; i < count; i++) {
+            const a = (Math.PI * 2 * i) / count + Math.random() * 0.6;
+            const speed = (1 + Math.random() * 3) * power;
+            if (kind === 'bubble') {
+                spawn({ kind, x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed - 1, r: 2 + Math.random() * 5 * power, life: 1, decay: 0.008 + Math.random() * 0.01, wob: Math.random() * 6, color: ice });
+            } else if (kind === 'snow') {
+                spawn({ kind, x, y, vx: Math.cos(a) * speed * 1.4, vy: Math.sin(a) * speed * 1.4 - 1.5, r: 1.5 + Math.random() * 2.5, life: 1, decay: 0.01 + Math.random() * 0.01, wob: Math.random() * 6, color: '#ffffff' });
+            } else if (kind === 'drop') {
+                spawn({ kind, x: x + (Math.random() - 0.5) * 30, y, vx: (Math.random() - 0.5) * 6 * power, vy: -(3 + Math.random() * 6) * power, r: 1.5 + Math.random() * 2.5, life: 1, decay: 0.015, color: ice });
+            } else if (kind === 'confetti') {
+                const colors = ['#ffb02e', '#9ff0ff', '#6dffb0', '#b69cff', '#ff7a8a'];
+                spawn({ kind, x, y, vx: Math.cos(a) * speed * 2.5, vy: Math.sin(a) * speed * 2.5 - 3, r: 3 + Math.random() * 3, life: 1, decay: 0.008, rot: Math.random() * 6, color: colors[i % colors.length] });
+            }
+        }
+        spawn({ kind: 'ring', x, y, r: 4, life: 1, decay: 0.045, color: kind === 'snow' ? '#ffffff' : ice });
+    }
+    fx.burst = burst;
+
+    function drawParts(now) {
+        const w = pcanvas.width / pcanvas._dpr, h = pcanvas.height / pcanvas._dpr;
+        pctx.clearRect(0, 0, w, h);
+        for (let i = parts.length - 1; i >= 0; i--) {
+            const p = parts[i];
+            p.life -= p.decay;
+            if (p.life <= 0 || p.y < -40 || p.y > h + 40) { parts.splice(i, 1); continue; }
+            pctx.globalAlpha = Math.min(1, p.life * 1.4);
+            if (p.kind === 'ring') {
+                p.r += 2.4;
+                pctx.strokeStyle = p.color;
+                pctx.lineWidth = 1.5;
+                pctx.beginPath(); pctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); pctx.stroke();
+            } else if (p.kind === 'bubble') {
+                p.vx *= 0.93; p.vy = p.vy * 0.95 - 0.06;
+                p.x += p.vx + Math.sin(now / 200 + p.wob) * 0.4; p.y += p.vy;
+                pctx.strokeStyle = p.color;
+                pctx.lineWidth = 1.2;
+                pctx.beginPath(); pctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); pctx.stroke();
+                pctx.fillStyle = 'rgba(255,255,255,.55)';
+                pctx.beginPath(); pctx.arc(p.x - p.r * 0.35, p.y - p.r * 0.35, p.r * 0.25, 0, Math.PI * 2); pctx.fill();
+            } else if (p.kind === 'snow') {
+                p.vx *= 0.94; p.vy = p.vy * 0.94 + 0.05;
+                p.x += p.vx + Math.sin(now / 300 + p.wob) * 0.5; p.y += p.vy;
+                pctx.fillStyle = p.color;
+                pctx.beginPath(); pctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); pctx.fill();
+            } else if (p.kind === 'drop') {
+                p.vy += 0.35; p.x += p.vx; p.y += p.vy;
+                pctx.fillStyle = p.color;
+                pctx.beginPath(); pctx.ellipse(p.x, p.y, p.r * 0.7, p.r * 1.3, Math.atan2(p.vy, p.vx) + Math.PI / 2, 0, Math.PI * 2); pctx.fill();
+            } else if (p.kind === 'confetti') {
+                p.vx *= 0.97; p.vy = p.vy * 0.97 + 0.18; p.x += p.vx; p.y += p.vy; p.rot += 0.2;
+                pctx.save(); pctx.translate(p.x, p.y); pctx.rotate(p.rot);
+                pctx.fillStyle = p.color; pctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
+                pctx.restore();
+            }
+        }
+        pctx.globalAlpha = 1;
+        if (!parts.length) { partsOff(); partsOff = null; pctx.clearRect(0, 0, w, h); }
+    }
+
+    function initParticles() {
+        pcanvas = $('#fx-layer');
+        if (!pcanvas || reduce) return;
+        pctx = pcanvas.getContext('2d');
+        const size = () => {
+            const dpr = Math.min(devicePixelRatio || 1, 2);
+            pcanvas._dpr = dpr;
+            pcanvas.width = innerWidth * dpr;
+            pcanvas.height = innerHeight * dpr;
+            pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        size();
+        window.addEventListener('resize', debounce(size, 150));
+
+        // Every click: bubbles under the water, a puff of snow above it.
+        document.addEventListener('pointerdown', e => {
+            if (e.button > 0 || e.target.closest('.term, input, .tux-body, .badge, #hero-name')) return;
+            const big = !!e.target.closest('a, button, [data-href]');
+            burst(e.clientX, e.clientY, underwater(e.clientY) ? 'bubble' : 'snow', big ? 12 : 7, big ? 1.2 : 0.8);
         });
 
-        onFrame(() => {
-            state.forEach((s, card) => {
-                if (Math.abs(s.x - s.tx) + Math.abs(s.y - s.ty) + Math.abs(s.lift - s.tl) < 0.01) return;
-                s.x = lerp(s.x, s.tx, 0.12);
-                s.y = lerp(s.y, s.ty, 0.12);
-                s.lift = lerp(s.lift, s.tl, 0.12);
-                card.style.transform = `perspective(1100px) rotateX(${s.x.toFixed(2)}deg) rotateY(${s.y.toFixed(2)}deg) translateZ(${(s.lift * 10).toFixed(1)}px)`;
-            });
-        });
+        // A trail of bubbles behind a fast-moving pointer underwater.
+        let last = 0;
+        window.addEventListener('pointermove', e => {
+            if (!fine || e.pointerType !== 'mouse') return;
+            const now = performance.now();
+            const speed = Math.hypot(pointer.vx, pointer.vy);
+            if (speed < 9 || now - last < 45 || !underwater(e.clientY)) return;
+            last = now;
+            spawn({ kind: 'bubble', x: e.clientX, y: e.clientY, vx: -pointer.vx * 0.05, vy: -0.5, r: 1.5 + Math.random() * 3, life: 0.9, decay: 0.012, wob: Math.random() * 6, color: cssVar('--ice') });
+        }, { passive: true });
     }
 
     /* ---------- Buttons: magnetic pull, press ripple ---------- */
@@ -522,162 +223,391 @@
             ripple.className = 'ripple';
             ripple.style.left = `${e.clientX - r.left}px`;
             ripple.style.top = `${e.clientY - r.top}px`;
+            ripple.style.setProperty('--s', Math.ceil(Math.max(r.width, r.height) / 4));
             btn.appendChild(ripple);
-            setTimeout(() => ripple.remove(), 650);
+            setTimeout(() => ripple.remove(), 700);
         });
 
-        if (!finePointer || reduce) return;
-        $$('.btn, .sb-shell, .sb-secrets, .next-layer').forEach(el => {
-            const strength = el.classList.contains('next-layer') ? 0.06 : 0.28;
+        if (reduce || !fine) return;
+        $$('.magnetic, .controls .ice-chip').forEach(el => {
             el.addEventListener('pointermove', e => {
                 const r = el.getBoundingClientRect();
-                const dx = (e.clientX - (r.left + r.width / 2)) * strength;
-                const dy = (e.clientY - (r.top + r.height / 2)) * strength;
-                el.style.translate = `${clamp(dx, -10, 10).toFixed(1)}px ${clamp(dy, -8, 8).toFixed(1)}px`;
+                const dx = e.clientX - (r.left + r.width / 2);
+                const dy = e.clientY - (r.top + r.height / 2);
+                el.style.translate = `${dx * 0.22}px ${dy * 0.32}px`;
             });
             el.addEventListener('pointerleave', () => { el.style.translate = ''; });
         });
     }
 
-    /* ---------- Text: decode headings, split the hero name ---------- */
-    const GLYPHS = '!<>-_\\/[]{}=+*^?#01$%&';
+    /* ---------- Text ---------- */
+    // Wrap each word of [data-split] headings so they can rise out of a mask, keeping inner markup.
+    function splitWords(el) {
+        let index = 0;
+        const walk = (node) => {
+            Array.from(node.childNodes).forEach(child => {
+                if (child.nodeType === Node.TEXT_NODE) {
+                    const frag = document.createDocumentFragment();
+                    child.textContent.split(/(\s+)/).forEach(part => {
+                        if (!part) return;
+                        if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(' ')); return; }
+                        const outer = document.createElement('span');
+                        outer.className = 'split-w';
+                        outer.setAttribute('aria-hidden', 'true');
+                        outer.style.setProperty('--w', index++);
+                        const inner = document.createElement('span');
+                        inner.textContent = part;
+                        outer.appendChild(inner);
+                        frag.appendChild(outer);
+                    });
+                    child.replaceWith(frag);
+                } else if (child.nodeType === Node.ELEMENT_NODE) {
+                    walk(child);
+                }
+            });
+        };
+        el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
+        walk(el);
+    }
 
-    function scramble(el, duration = 900) {
-        if (reduce || el.dataset.scrambled) return;
-        el.dataset.scrambled = '1';
-        const final = el.textContent;
-        el.setAttribute('aria-label', final);
-        const chars = [...final].map((c, i) => ({ c, end: 0.25 + (i / final.length) * 0.6 + Math.random() * 0.15 }));
-        const t0 = performance.now();
-        const off = onFrame(now => {
-            const p = (now - t0) / duration;
-            if (p >= 1) { el.textContent = final; off(); return; }
-            el.innerHTML = chars.map(({ c, end }) => (c === ' ' || p >= end
-                ? esc(c)
-                : `<span class="glyph">${esc(GLYPHS[Math.floor(Math.random() * GLYPHS.length)])}</span>`)).join('');
+    // Split about text into words that light up as you scroll past.
+    function initScrub() {
+        $$('[data-scrub]').forEach(el => {
+            const text = el.textContent.trim();
+            el.setAttribute('aria-label', text);
+            el.innerHTML = text.split(/\s+/).map(w => `<span class="sw" aria-hidden="true">${w.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</span>`).join(' ');
+            if (reduce) return;
+            const spans = $$('.sw', el);
+            let lit = -1;
+            whileVisible(el, () => {
+                const r = el.getBoundingClientRect();
+                const start = innerHeight * 0.85;
+                const end = innerHeight * 0.35;
+                const t = clamp((start - r.top) / (start - end + r.height * 0.6), 0, 1);
+                const n = Math.round(t * spans.length);
+                if (n === lit) return;
+                lit = n;
+                spans.forEach((s, i) => s.classList.toggle('lit', i < n));
+            }, '0px');
         });
     }
 
-    function initText() {
-        const heads = $$('.layer-head h2');
-        if ('IntersectionObserver' in window) {
-            const io = new IntersectionObserver(entries => entries.forEach(entry => {
-                if (entry.isIntersecting) { scramble(entry.target); io.unobserve(entry.target); }
-            }), { threshold: 0.6 });
-            heads.forEach(h => io.observe(h));
-        }
+    /* Hero name: every letter is a spring. The pointer pushes letters away (they lean and grow a
+       little), a click scatters them, and they always settle back where they belong. Rest
+       positions come from offsetLeft/Top, which transforms don't affect, so nothing drifts. */
+    function initHeroName() {
+        const name = $('#hero-name');
+        if (!name) return;
+        const letters = $$('.ch i', name);
+        if (!letters.length || reduce) return;
 
-        const name = $('.hero-name');
-        if (name) {
-            const text = name.textContent.trim();
-            name.setAttribute('aria-label', text);
-            const last = text.length - 1;
-            name.innerHTML = [...text].map((c, i) => (c === ' '
-                ? '<span class="sp" aria-hidden="true"> </span>'
-                : `<span class="ch" aria-hidden="true" style="--ci:${i};--t:${(i / last).toFixed(3)}">${esc(c)}</span>`)).join('');
-            name.classList.add('split');
-        }
+        const st = letters.map(() => ({ x: 0, y: 0, r: 0, s: 1, vx: 0, vy: 0, vr: 0, vs: 0, cx: 0, cy: 0, hot: false }));
+        let size = 100;
 
-        // The status-bar path decodes whenever you change layer.
-        const path = $('#sb-path');
-        document.addEventListener('layerchange', () => {
-            if (!path) return;
-            delete path.dataset.scrambled;
-            scramble(path, 500);
+        const measure = () => {
+            size = parseFloat(getComputedStyle(name).fontSize) || 100;
+            letters.forEach((el, i) => {
+                const ch = el.parentElement;
+                st[i].cx = ch.offsetLeft + ch.offsetWidth / 2;
+                st[i].cy = ch.offsetTop + ch.offsetHeight / 2;
+            });
+        };
+        measure();
+        window.addEventListener('resize', debounce(measure, 120));
+        if (document.fonts) document.fonts.ready.then(measure);
+
+        whileVisible(name, () => {
+            const box = name.getBoundingClientRect();
+            const radius = size * 1.25;
+            letters.forEach((el, i) => {
+                const s = st[i];
+                let tx = 0, ty = 0, tr = 0, ts = 1, f = 0;
+                if (pointer.inside && pointer.moved) {
+                    const dx = pointer.x - (box.left + s.cx);
+                    const dy = pointer.y - (box.top + s.cy);
+                    const d = Math.hypot(dx, dy) || 1;
+                    f = Math.max(0, 1 - d / radius);
+                    const push = f * f * size * 0.32;
+                    tx = (-dx / d) * push;
+                    ty = (-dy / d) * push;
+                    tr = (dx > 0 ? -1 : 1) * f * f * 16;
+                    ts = 1 + f * 0.12;
+                }
+                s.vx = (s.vx + (tx - s.x) * 0.14) * 0.76;
+                s.vy = (s.vy + (ty - s.y) * 0.14) * 0.76;
+                s.vr = (s.vr + (tr - s.r) * 0.12) * 0.78;
+                s.vs = (s.vs + (ts - s.s) * 0.16) * 0.72;
+                s.x += s.vx; s.y += s.vy; s.r += s.vr; s.s += s.vs;
+                el.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0) rotate(${s.r.toFixed(2)}deg) scale(${s.s.toFixed(3)})`;
+                const hot = f > 0.45;
+                if (hot !== s.hot) { s.hot = hot; el.classList.toggle('hot', hot); }
+            });
+        }, '0px');
+
+        // Click (or tap): the letters scatter like startled penguins, then waddle home.
+        let scatters = 0;
+        name.addEventListener('click', e => {
+            st.forEach(s => {
+                s.vx += (Math.random() - 0.5) * size * 0.9;
+                s.vy -= Math.random() * size * 0.7 + size * 0.1;
+                s.vr += (Math.random() - 0.5) * 120;
+            });
+            burst(e.clientX, e.clientY, underwater(e.clientY) ? 'bubble' : 'snow', 18, 1.4);
+            scatters++;
+            if (scatters === 1) setTimeout(() => P.tuxSay("Hey! Those letters were in order. They'll find their way back."), 300);
+            if (scatters === 4) setTimeout(() => P.tuxSay('You really like doing that, huh?'), 300);
         });
     }
 
-    function countUp() {
-        $$('.hero-facts b').forEach((b, i) => {
-            const target = Number(b.textContent);
-            if (reduce || !target) return;
-            const t0 = performance.now() + 900 + i * 120;
-            b.textContent = '0';
+    // Role rotator: each phrase decodes into the next.
+    function initRotator() {
+        const el = $('#rotator');
+        if (!el) return;
+        let words;
+        try { words = JSON.parse(el.dataset.words); } catch (e) { return; }
+        if (!words || words.length < 2 || reduce) return;
+        const glyphs = 'abcdefghijklmnopqrstuvwxyz<>/_-=+*';
+        let index = 0;
+
+        const decode = (to) => {
+            const from = el.textContent;
+            const len = Math.max(from.length, to.length);
+            const t0 = performance.now();
             const off = onFrame(now => {
-                const p = clamp((now - t0) / 900, 0, 1);
-                b.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
-                if (p >= 1) off();
+                const t = Math.min(1, (now - t0) / 700);
+                let out = '';
+                for (let i = 0; i < len; i++) {
+                    const reveal = t * len * 1.2 - i * 0.35;
+                    if (reveal >= 1) out += to[i] || '';
+                    else if (reveal > 0) out += to[i] === ' ' ? ' ' : glyphs[Math.floor(Math.random() * glyphs.length)];
+                    else out += from[i] || '';
+                }
+                el.textContent = out;
+                if (t >= 1) { el.textContent = to; off(); }
+            });
+        };
+
+        const start = () => setInterval(() => {
+            if (document.hidden) return;
+            index = (index + 1) % words.length;
+            decode(words[index]);
+        }, 2800);
+        if (root.classList.contains('ready')) start();
+        else document.addEventListener('portfolio:ready', start, { once: true });
+    }
+
+    // Numbers count up when they come into view.
+    function initCounters() {
+        const els = $$('[data-count]');
+        if (!els.length || reduce || !('IntersectionObserver' in window)) return;
+        const run = (el) => {
+            const target = Number(el.dataset.count);
+            const t0 = performance.now();
+            const off = onFrame(now => {
+                const t = Math.min(1, (now - t0) / 1400);
+                el.textContent = Math.round(target * (1 - Math.pow(1 - t, 4)));
+                if (t >= 1) off();
+            });
+        };
+        const io = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                io.unobserve(entry.target);
+                run(entry.target);
+            });
+        }, { threshold: 0.6 });
+        els.forEach(el => { el.textContent = '0'; io.observe(el); });
+    }
+
+    /* ---------- Work: pinned; vertical scroll slides the specimens sideways, and they bob ---------- */
+    function initWork() {
+        const pin = $('#work-pin');
+        const track = $('#work-track');
+        if (!pin || !track) return;
+        const indexEl = $('#work-index');
+        const bar = $('#work-bar');
+        const projects = $$('.specimen.project', track);
+        const floats = $$('.specimen-float', track);
+        let distance = 0, x = 0, enabled = false;
+
+        const canPin = () => !reduce && innerWidth >= 900 && innerHeight >= 560;
+
+        function layout() {
+            const want = canPin();
+            pin.classList.toggle('is-pinned', want);
+            enabled = want;
+            if (!want) {
+                pin.style.height = '';
+                track.style.transform = '';
+            } else {
+                const pad = parseFloat(getComputedStyle(track.parentElement).paddingLeft) || 0;
+                distance = Math.max(0, track.scrollWidth - innerWidth + pad * 2);
+                pin.style.height = `${innerHeight + distance}px`;
+            }
+            document.dispatchEvent(new Event('portfolio:layout'));
+        }
+
+        layout();
+        window.addEventListener('resize', debounce(layout, 150));
+        window.addEventListener('load', layout);
+        if (document.fonts) document.fonts.ready.then(layout);
+
+        whileVisible(pin, (now) => {
+            if (!reduce) {
+                floats.forEach((f, i) => {
+                    const y = Math.sin(now / 900 + i * 1.7) * 7;
+                    const r = Math.sin(now / 1300 + i * 2.1) * 0.7;
+                    f.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) rotate(${r.toFixed(2)}deg)`;
+                });
+            }
+            if (!enabled) return;
+            const p = distance ? clamp(-pin.getBoundingClientRect().top / distance, 0, 1) : 0;
+            x = lerp(x, -p * distance, 0.18);
+            track.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+            if (bar) bar.style.setProperty('--p', p.toFixed(3));
+            if (indexEl) indexEl.textContent = String(Math.min(projects.length, Math.round(p * (projects.length - 1)) + 1)).padStart(2, '0');
+        });
+
+        // Keyboard users tabbing into an off-screen specimen get scrolled to it.
+        track.addEventListener('focusin', e => {
+            if (!enabled) return;
+            const card = e.target.closest('.specimen');
+            if (!card) return;
+            const target = clamp(card.offsetLeft - innerWidth * 0.2, 0, distance);
+            window.scrollTo(0, pin.getBoundingClientRect().top + scrollY + target);
+        });
+    }
+
+    /* ---------- About: the crew badge hangs on a lanyard; grab it, swing it, throw it ---------- */
+    function initBadge() {
+        const stage = $('#badge-stage');
+        const badge = $('#badge');
+        const path = $('#lanyard-path');
+        if (!stage || !badge || !path) return;
+
+        const anchor = { x: 0, y: -60 };
+        const rope = 200;
+        let p = { x: 0, y: 0 }, pp = { x: 0, y: 0 };
+        let w = 290, dragging = false, grab = { x: 0, y: 0 }, rot = 0;
+
+        const reset = () => {
+            w = badge.offsetWidth;
+            anchor.x = stage.clientWidth / 2;
+            p = { x: anchor.x, y: anchor.y + rope };
+            pp = { ...p };
+        };
+
+        const draw = () => {
+            const dx = p.x - anchor.x, dy = p.y - anchor.y;
+            const d = Math.hypot(dx, dy) || 1;
+            const target = Math.atan2(-dx, dy) * 180 / Math.PI + (p.x - pp.x) * -1.5;
+            rot = lerp(rot, clamp(target, -75, 75), 0.3);
+            badge.style.transform = `translate3d(${(p.x - w / 2).toFixed(1)}px, ${p.y.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+            badge.style.setProperty('--sheen', `${(50 + rot * 2.5).toFixed(1)}%`);
+            // The strap sags when the badge is pushed toward the anchor.
+            const slack = Math.max(0, rope - d);
+            const cx = (anchor.x + p.x) / 2 + slack * 0.2;
+            const cy = (anchor.y + p.y) / 2 + slack * 0.6;
+            path.setAttribute('d', `M${anchor.x.toFixed(1)} ${anchor.y} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${p.x.toFixed(1)} ${(p.y + 8).toFixed(1)}`);
+        };
+
+        reset();
+        draw();
+        window.addEventListener('resize', debounce(() => { reset(); draw(); }, 150));
+        if (reduce) return;
+
+        badge.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            badge.setPointerCapture(e.pointerId);
+            const r = stage.getBoundingClientRect();
+            grab = { x: e.clientX - r.left - p.x, y: e.clientY - r.top - p.y };
+            dragging = true;
+        });
+        badge.addEventListener('pointermove', e => {
+            if (!dragging) return;
+            const r = stage.getBoundingClientRect();
+            pp = { ...p };
+            p = { x: e.clientX - r.left - grab.x, y: e.clientY - r.top - grab.y };
+        });
+        const release = () => {
+            if (!dragging) return;
+            dragging = false;
+            if (Math.hypot(p.x - pp.x, p.y - pp.y) > 30) P.tuxSay('Careful! That badge has root access.');
+        };
+        badge.addEventListener('pointerup', release);
+        badge.addEventListener('pointercancel', release);
+
+        whileVisible(stage, (now) => {
+            if (!dragging) {
+                const vx = (p.x - pp.x) * 0.985 + Math.sin(now / 1400) * 0.02;
+                const vy = (p.y - pp.y) * 0.985 + 0.55;
+                pp = { ...p };
+                p = { x: p.x + vx, y: p.y + vy };
+            }
+            // Keep the badge on its strap (it can stretch a little while you pull it).
+            const dx = p.x - anchor.x, dy = p.y - anchor.y;
+            const d = Math.hypot(dx, dy) || 1;
+            const max = dragging ? rope * 1.5 : rope;
+            if (d > max) { p.x = anchor.x + dx / d * max; p.y = anchor.y + dy / d * max; }
+            draw();
+        });
+    }
+
+    /* ---------- Contact: the message in a bottle floats up to the surface, then opens mail ---------- */
+    function initBottle() {
+        const btn = $('#bottle');
+        if (!btn) return;
+        const email = btn.dataset.email;
+        let sending = false;
+
+        btn.addEventListener('click', () => {
+            P.openMail(email, 'Hello from the bottom of your stack');
+            if (reduce || sending) return;
+            sending = true;
+            const art = $('.bottle-art', btn);
+            const r = art.getBoundingClientRect();
+            const ghost = art.cloneNode(true);
+            ghost.classList.add('bottle-flight');
+            Object.assign(ghost.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, animation: 'none' });
+            document.body.appendChild(ghost);
+            btn.classList.add('sent');
+            P.tuxSay('Got it! Sending it up to the surface…', 3000);
+
+            const t0 = performance.now();
+            const rise = r.top + r.height + 40;
+            let lastBubble = 0;
+            const off = onFrame(now => {
+                const t = Math.min(1, (now - t0) / 1700);
+                const e = t * t * (3 - 2 * t);
+                const y = -rise * e;
+                const x = Math.sin(t * 9) * 18 * (1 - t);
+                ghost.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${(Math.sin(t * 7) * 18).toFixed(1)}deg) scale(${(1 - t * 0.35).toFixed(3)})`;
+                if (now - lastBubble > 60) {
+                    lastBubble = now;
+                    burst(r.left + r.width / 2 + x, r.top + r.height + y, 'bubble', 3, 0.6);
+                }
+                if (t >= 1) {
+                    off();
+                    ghost.remove();
+                    setTimeout(() => { btn.classList.remove('sent'); sending = false; }, 800);
+                }
             });
         });
     }
 
-    /* ---------- Hero stack: follows the pointer, spreads apart as you scroll ---------- */
-    function initStack() {
-        const slabs = $('.slabs');
-        const hero = $('#shell');
-        if (!slabs || !hero || reduce) return;
-        let tx = 0, tz = 0, spread = 0;
-        onFrame(() => {
-            const r = hero.getBoundingClientRect();
-            if (r.bottom < 0) return;
-            const targetSpread = clamp(-r.top / (r.height * 0.7), 0, 1);
-            tx = lerp(tx, ((pointer.sy / innerHeight) - 0.5) * -10, 0.08);
-            tz = lerp(tz, ((pointer.sx / innerWidth) - 0.5) * 14 + targetSpread * 18, 0.08);
-            spread = lerp(spread, targetSpread, 0.1);
-            slabs.style.setProperty('--tx', tx.toFixed(2));
-            slabs.style.setProperty('--tz', tz.toFixed(2));
-            slabs.style.setProperty('--spread', spread.toFixed(3));
-            hero.style.setProperty('--gx', `${pointer.sx}px`);
-            hero.style.setProperty('--gy', `${pointer.sy - r.top}px`);
-        });
-    }
+    // Splitting happens now, before core.js observes the headings.
+    $$('[data-split]').forEach(splitWords);
+    initScrub();
 
-    /* ---------- Layer change: a refresh line sweeps the screen ---------- */
-    function initSweep() {
-        const sweep = $('#sweep');
-        if (!sweep || reduce) return;
-        document.addEventListener('layerchange', () => {
-            sweep.classList.remove('run');
-            void sweep.offsetWidth;
-            sweep.classList.add('run');
-        });
-    }
-
-    /* ---------- BIOS rows: a selection cursor walks the menu until you take over ---------- */
-    function initBios() {
-        const rows = $$('.bios-specs div');
-        const screen = $('.bios-screen');
-        if (!rows.length || !screen || reduce) return;
-        let i = 0, hovering = false;
-        screen.addEventListener('pointerenter', () => { hovering = true; rows.forEach(r => r.classList.remove('sel')); });
-        screen.addEventListener('pointerleave', () => { hovering = false; });
-        setInterval(() => {
-            if (hovering || screen.getBoundingClientRect().bottom < 0) return;
-            rows.forEach(r => r.classList.remove('sel'));
-            rows[i++ % rows.length].classList.add('sel');
-        }, 1400);
-    }
-
-    /* ---------- Tux: eyes follow the pointer ---------- */
-    function initTuxEyes() {
-        const pupils = $('#tux-pupils');
-        const tux = $('#tux-body');
-        if (!pupils || !tux || reduce) return;
-        let ex = 0, ey = 0;
-        onFrame(() => {
-            const r = tux.getBoundingClientRect();
-            const dx = pointer.x - (r.left + r.width / 2);
-            const dy = pointer.y - (r.top + r.height * 0.3);
-            const d = Math.hypot(dx, dy) || 1;
-            const k = Math.min(1, d / 260);
-            ex = lerp(ex, (dx / d) * 3 * k, 0.15);
-            ey = lerp(ey, (dy / d) * 3.2 * k, 0.15);
-            pupils.setAttribute('transform', `translate(${ex.toFixed(2)} ${ey.toFixed(2)})`);
-        });
-    }
-
-    initWire();
-    initScene();
-    initPCB();
-    initCursor();
-    initTilt();
-    initButtons();
-    initText();
-    initStack();
-    initSweep();
-    initBios();
-    initTuxEyes();
-
-    if (root.classList.contains('ready')) countUp();
-    else document.addEventListener('portfolio:ready', countUp, { once: true });
+    document.addEventListener('DOMContentLoaded', () => {
+        initCursor();
+        initParticles();
+        initButtons();
+        initHeroName();
+        initRotator();
+        initCounters();
+        initWork();
+        initBadge();
+        initBottle();
+    });
 })();

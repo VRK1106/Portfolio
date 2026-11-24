@@ -1,267 +1,296 @@
 {% extends 'base.html' %}
-{% from '_icons.html' import icon %}
-{% macro mount(n) -%}
-<div class="mount reveal" aria-hidden="true">
-    <span class="mount-addr">0x{{ '%04X' % (n * 1024) }}</span><span class="mount-line"></span><span>mount {{ layers[n].path }}</span><span class="ok">[ OK ]</span>
-</div>
+{% from '_icons.html' import icon, group_icon %}
+{% from '_tux.html' import tux %}
+{% macro status(project) -%}
+{{ project.status | replace('[', '') | replace(']', '') | title }}
+{%- endmacro %}
+{% macro depth_tag(layer) -%}
+<p class="depth-tag"><b>{{ '−' if layer.depth else '' }}{{ '{:,}'.format(layer.depth) }} m</b><span>{{ layer.zone }}</span><span class="depth-n">0{{ layer.n }} · {{ layer.name | title }}</span></p>
 {%- endmacro %}
 
 {% block body_class %}page-home{% endblock %}
 
-{% block gauge %}
-<nav class="gauge" aria-label="Layers of the stack">
-    <div class="wire" aria-hidden="true"><div class="wire-fill"></div><div class="wire-head"></div></div>
-    <ol>
-        {% for layer in layers %}
-        <li style="--pos: {{ layer.n / (layers | length - 1) }}">
-            <a href="#{{ layer.id }}" data-layer-link="{{ layer.n }}">
-                <span class="g-n">{{ '%02d' % layer.n }}</span>
-                <span class="g-name">{{ layer.name }}</span>
-            </a>
-        </li>
-        {% endfor %}
-    </ol>
-</nav>
-{% endblock %}
-
 {% block content %}
 {% set skill_total = data.skills.values() | map('length') | sum %}
+{% set spec = dict(data.profile.specs) %}
+{# Each skill group sits a little deeper inside the twilight zone. #}
+{% set zone_depths = [1000, 1600, 2300, 3100, 3600, 3900] %}
 
-<!-- LAYER 0 · SHELL -->
-<section id="shell" class="layer layer-0" data-layer="0" data-path="~" aria-labelledby="hero-name">
+<!-- 00 · THE SURFACE -->
+<section id="home" class="layer home" data-layer="0" data-path="~" aria-labelledby="hero-name">
     <div class="hero">
-        <div class="hero-text">
-            <p class="hero-login">Last login: <span id="login-time">today</span> on ttys000</p>
-            <p class="prompt-line">
-                <span class="ps1">{{ data.handle }}@portfolio:~$</span>
-                <span class="typed" data-typed>whoami</span><span class="caret" aria-hidden="true"></span>
-            </p>
-            <h1 class="hero-name" id="hero-name">{{ data.name }}</h1>
-            <p class="hero-tagline">
-                {% for part in data.tagline.split('|') %}<span>{{ part.strip() }}</span>{% endfor %}
-            </p>
-            <p class="hero-motto">{{ data.motto }}</p>
-            <div class="hero-actions">
-                <a class="btn btn-primary" href="#userspace">Descend the stack {{ icon('arrow-down') }}</a>
-                <button class="btn btn-ghost" type="button" data-open-shell>{{ icon('terminal') }} Open the shell</button>
+        <div class="wrap hero-grid">
+            <div class="hero-copy">
+                <p class="hero-kicker ice-chip enter" style="--e: 0"><span class="pulse"></span>{{ data.profile.status }}</p>
+                <h1 class="hero-name" id="hero-name" aria-label="{{ data.name }}">
+                    {%- for word in data.name.split(' ') %}
+                    <span class="hn-word" aria-hidden="true">{% set outer = loop.index0 %}{% for ch in word %}<span class="ch" style="--i: {{ outer * 8 + loop.index0 }}"><i>{{ ch }}</i></span>{% endfor %}</span>
+                    {%- endfor %}
+                </h1>
+                <p class="hero-role enter" style="--e: 2">
+                    <span class="dim">I'm a</span>
+                    <span class="rotator" id="rotator" data-words="{{ data.roles | tojson | forceescape }}">{{ data.roles[0] }}</span>
+                </p>
+                <p class="hero-motto enter" style="--e: 3">{{ data.motto }}</p>
+                <div class="hero-actions enter" style="--e: 4">
+                    <a class="btn btn-beak magnetic" href="#work" data-cursor="dive">Dive in {{ icon('arrow-down') }}</a>
+                    <a class="btn magnetic" href="#contact" data-cursor="say hi">Send a message</a>
+                    <button class="btn btn-ghost magnetic" type="button" data-open-shell data-cursor="shell">{{ icon('terminal') }} Open the shell</button>
+                </div>
             </div>
-            <ul class="hero-facts">
-                <li><b>{{ data.projects | length }}</b> processes running</li>
-                <li><b>{{ skill_total }}</b> kernel modules loaded</li>
-                <li><b>{{ layers | length }}</b> layers to explore</li>
-            </ul>
+
+            <div class="hero-stage enter" style="--e: 2" aria-hidden="true">
+                <svg class="floe" id="floe" viewBox="0 0 400 160" preserveAspectRatio="none">
+                    <defs>
+                        <linearGradient id="floe-top" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#ffffff" />
+                            <stop offset="1" stop-color="#bfe8fb" />
+                        </linearGradient>
+                        <linearGradient id="floe-face" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#8fd6f2" />
+                            <stop offset="1" stop-color="#3f9fcb" />
+                        </linearGradient>
+                        <linearGradient id="floe-under" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="rgba(150,220,245,.45)" />
+                            <stop offset="1" stop-color="rgba(150,220,245,0)" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M18 100 L46 156 L140 160 L262 158 L352 148 L388 100 Z" fill="url(#floe-under)" />
+                    <path d="M18 100 L30 70 L374 74 L388 100 Z" fill="url(#floe-face)" />
+                    <path d="M30 70 L58 44 L112 30 L170 22 L236 25 L298 33 L344 48 L374 74 Z" fill="url(#floe-top)" />
+                    <path d="M112 30 L170 22 L150 52 L96 60 Z M236 25 L298 33 L270 58 Z" fill="#fff" opacity=".7" />
+                    <path d="M60 80 L74 92 M150 78 L156 94 M290 80 L300 90" stroke="#e8f8ff" stroke-width="2" opacity=".6" />
+                </svg>
+            </div>
         </div>
 
-        <div class="stack-map" aria-label="Map of the stack" id="stack-map">
-            <p class="stack-caption">software ↓ hardware</p>
-            <ol class="slabs">
-                {% for layer in layers %}
-                <li class="slab slab-{{ layer.n }}" style="--i: {{ layer.n }}">
-                    <a href="#{{ layer.id }}">
-                        <span class="slab-n">L{{ layer.n }}</span>
-                        <span class="slab-name">{{ layer.name }}</span>
-                        <span class="slab-path">{{ layer.path }}</span>
-                    </a>
-                </li>
-                {% endfor %}
-            </ol>
+        <div class="wrap hero-foot enter" style="--e: 6">
+            <a class="scroll-cue" href="#work" aria-label="Dive to my work"><span class="cue-bubbles"><i></i><i></i><i></i></span>scroll to dive</a>
+            <p class="hero-hint">Psst — <b>drag Tux</b> and throw him. Developers: press <kbd>`</kbd> for a real shell.</p>
         </div>
     </div>
-    <a class="scroll-cue" href="#userspace" aria-label="Scroll to the first layer"><span>scroll to descend</span>{{ icon('arrow-down') }}</a>
-</section>
 
-<!-- LAYER 1 · USERSPACE -->
-<section id="userspace" class="layer layer-1" data-layer="1" data-path="/usr/projects" aria-labelledby="h-userspace">
-    {{ mount(1) }}
-    <header class="layer-head reveal">
-        <span class="layer-tag">Layer 01 · Userspace</span>
-        <h2 id="h-userspace">What I've shipped</h2>
-        <p class="layer-cmd"><span class="ps1">$</span> ps aux --sort=-impact</p>
-    </header>
-
-    <p class="top-line reveal">Tasks: <b>{{ data.projects | length }}</b> total, <b>{{ data.projects | length }}</b> running · <span class="dim">hover a process to inspect it, or open its man page</span></p>
-
-    <div class="procs">
-        {% for project in data.projects %}
-        {% set pid = 1000 + loop.index0 * 24 %}
-        <article class="proc reveal" id="proc-{{ project.id }}" style="--d: {{ loop.index0 }}" data-href="{{ url_for('project_details', project_id=project.id) }}" data-cursor="open">
-            <div class="proc-meta">
-                <span class="pid">PID {{ pid }}</span>
-                <span class="state"><i></i>{{ project.status | replace('[', '') | replace(']', '') }}</span>
+    <div class="wrap guide-wrap">
+        <article class="guide reveal" aria-labelledby="guide-title">
+            <header class="guide-head">
+                <p class="kicker">// tl;dr for recruiters</p>
+                <p class="guide-no">Field guide · entry No. 001</p>
+            </header>
+            <div class="guide-body">
+                <div class="guide-figure">
+                    <div class="guide-sketch">{{ tux('guide') }}</div>
+                    <p class="guide-stamp">Observed<br>in the wild</p>
+                </div>
+                <div class="guide-main">
+                    <h2 id="guide-title" class="guide-name">{{ data.name }}</h2>
+                    <p class="guide-species">{{ data.species }}</p>
+                    <dl class="guide-facts">
+                        <div class="reveal" style="--d: 0"><dt>Role</dt><dd>{{ spec.get('Role', data.tagline.split('|')[0].strip()) }}</dd></div>
+                        <div class="reveal" style="--d: 1"><dt>Diet</dt><dd>{{ top_skills | map(attribute='name') | join(', ') }}</dd></div>
+                        <div class="reveal" style="--d: 2"><dt>Habitat</dt><dd>{{ spec.get('OS', 'Linux') }}</dd></div>
+                        <div class="reveal" style="--d: 3"><dt>Sightings</dt><dd>{% for p in data.projects %}<a href="{{ url_for('project_details', project_id=p.id) }}">{{ p.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</dd></div>
+                        <div class="reveal" style="--d: 4"><dt>Behaviour</dt><dd>{{ data.profile.status }}</dd></div>
+                    </dl>
+                </div>
             </div>
-            <h3 style="view-transition-name: title-{{ project.id }}"><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h3>
-            <p class="proc-type">{{ project.type }}</p>
-            <p class="proc-mission">{{ project.mission }}</p>
-            <p class="proc-desc">{{ project.description }}</p>
-            <ul class="tags" aria-label="Tech stack">
-                {% for tech in project.tech_stack %}<li>{{ tech }}</li>{% endfor %}
-            </ul>
-            <div class="proc-actions">
-                <a class="link" href="{{ url_for('project_details', project_id=project.id) }}">man {{ project.id }} {{ icon('arrow-right') }}</a>
-                <a class="link dim" href="#svc-{{ project.id }}">trace the service {{ icon('arrow-down') }}</a>
-            </div>
+            <footer class="guide-foot">
+                <div class="stat"><b data-count="{{ data.projects | length }}">{{ data.projects | length }}</b><span>projects built</span></div>
+                <div class="stat"><b data-count="{{ skill_total }}">{{ skill_total }}</b><span>technologies</span></div>
+                <div class="stat"><b data-count="{{ data.skills | length }}">{{ data.skills | length }}</b><span>zones of the stack</span></div>
+                <div class="guide-cta">
+                    <a class="btn btn-beak magnetic" href="mailto:{{ data.contact.email }}" data-cursor="email">{{ icon('mail') }} Email me</a>
+                    <a class="btn magnetic" href="{{ data.contact.linkedin }}" target="_blank" rel="noopener" data-cursor="open">{{ icon('linkedin') }} LinkedIn</a>
+                    {% if data.contact.github %}<a class="btn magnetic" href="{{ data.contact.github }}" target="_blank" rel="noopener" data-cursor="open">{{ icon('github') }} GitHub</a>{% endif %}
+                </div>
+            </footer>
         </article>
-        {% endfor %}
     </div>
-
-    <a class="next-layer reveal" href="#services"><span>Next · Layer 02</span> How they're built {{ icon('arrow-down') }}</a>
 </section>
 
-<!-- LAYER 2 · SERVICES -->
-<section id="services" class="layer layer-2" data-layer="2" data-path="/srv" aria-labelledby="h-services">
-    {{ mount(2) }}
-    <header class="layer-head reveal">
-        <span class="layer-tag">Layer 02 · Services</span>
-        <h2 id="h-services">How they're built</h2>
-        <p class="layer-cmd"><span class="ps1">$</span> systemctl status --all</p>
-    </header>
-
-    <div class="units">
-        {% for project in data.projects %}
-        <article class="unit reveal" id="svc-{{ project.id }}">
-            <h3 class="unit-head"><i class="unit-dot"></i>{{ project.id }}.service <span class="dim">— {{ project.name }}</span></h3>
-            <dl class="unit-status">
-                <dt>Loaded</dt><dd>loaded (/srv/{{ project.id }}.service; enabled)</dd>
-                <dt>Active</dt><dd class="ok">active (running)</dd>
-                <dt>Arch</dt><dd>{{ project.details.architecture }}</dd>
-            </dl>
-            <div class="pipe" role="list" aria-label="Tech stack pipeline" style="--n: {{ project.tech_stack | length }}">
-                {% for tech in project.tech_stack %}
-                <span class="pipe-node" role="listitem" style="--i: {{ loop.index0 }}">{{ tech }}</span>
-                {% endfor %}
-            </div>
-            <ul class="journal">
-                {% for feature in project.details.features %}
-                <li><span class="ok">[  OK  ]</span> {{ feature }}</li>
-                {% endfor %}
-                <li class="warn-line"><span class="warn">[ WARN ]</span> {{ project.details.challenges }}</li>
-            </ul>
-            <a class="link" href="{{ url_for('project_details', project_id=project.id) }}">Read the full man page {{ icon('arrow-right') }}</a>
-        </article>
-        {% endfor %}
-    </div>
-
-    <a class="next-layer reveal" href="#kernel"><span>Next · Layer 03</span> What powers them {{ icon('arrow-down') }}</a>
-</section>
-
-<!-- LAYER 3 · KERNEL -->
-<section id="kernel" class="layer layer-3" data-layer="3" data-path="/kernel/modules" aria-labelledby="h-kernel">
-    {{ mount(3) }}
-    <header class="layer-head reveal">
-        <span class="layer-tag">Layer 03 · Kernel</span>
-        <h2 id="h-kernel">Loaded modules</h2>
-        <p class="layer-cmd"><span class="ps1">$</span> lsmod | sort -k2 -rn</p>
-    </header>
-
-    <div class="mod-groups">
-        {% for category, skills in data.skills.items() %}
-        <div class="mod-group reveal">
-            <h3>{{ category }}/</h3>
-            <table class="lsmod">
-                <thead>
-                    <tr><th scope="col">Module</th><th scope="col">Size</th><th scope="col">Used by</th></tr>
-                </thead>
-                <tbody>
-                    {% for skill in skills | sort(attribute='level', reverse=True) %}
-                    <tr>
-                        <th scope="row">{{ skill.name }}</th>
-                        <td><span class="meter" style="--v: {{ skill.level }}"><i></i></span><span class="num">{{ skill.level }}</span></td>
-                        <td class="used-by">
-                            {% for project in skill_usage[skill.name] %}<a href="#proc-{{ project.id }}">{{ project.id }}</a>{% else %}<span class="dim">builtin</span>{% endfor %}
-                        </td>
-                    </tr>
+<!-- 01 · SUNLIGHT ZONE · WORK -->
+<section id="work" class="layer work" data-layer="1" data-path="/usr/projects" aria-labelledby="h-work">
+    <div class="work-pin" id="work-pin">
+        <div class="work-sticky">
+            <header class="wrap sec-head work-head">
+                <div>
+                    {{ depth_tag(layers[1]) }}
+                    <h2 id="h-work" data-split>Projects I've <em>built</em></h2>
+                </div>
+                <div class="work-meta">
+                    <p class="sec-sub">Each one is kept on ice while it's in development. <b>Wipe the frost off</b> with your cursor to watch it work, or open it for the full specimen file.</p>
+                    <p class="work-progress" aria-hidden="true"><b id="work-index">01</b> / {{ '%02d' % data.projects | length }} <span class="work-bar"><i id="work-bar"></i></span></p>
+                </div>
+            </header>
+            <div class="work-viewport">
+                <div class="work-track" id="work-track">
+                    {% for project in data.projects %}
+                    <article class="specimen project reveal" id="proc-{{ project.id }}" style="--d: {{ loop.index0 }}; --tilt: {{ [-1.4, 1.1, -0.8, 1.5, -1.2][loop.index0 % 5] }}deg" data-href="{{ url_for('project_details', project_id=project.id) }}">
+                        <div class="specimen-float">
+                            <div class="ice-block" data-cursor="wipe">
+                                <canvas data-visual="{{ project.visual | default('network') }}" data-seed="{{ loop.index0 }}" aria-hidden="true"></canvas>
+                                <canvas class="frost" aria-hidden="true"></canvas>
+                                <span class="ice-shine" aria-hidden="true"></span>
+                                <span class="specimen-no">Specimen {{ '%02d' % loop.index }}</span>
+                                <span class="state"><i></i>{{ status(project) }}</span>
+                            </div>
+                            <div class="specimen-tag" data-cursor="open">
+                                <span class="tag-hole" aria-hidden="true"></span>
+                                <p class="card-type">{{ project.type }}</p>
+                                <h3 style="view-transition-name: title-{{ project.id }}"><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h3>
+                                <p class="card-mission">{{ project.mission }}</p>
+                                <p class="card-desc">{{ project.description }}</p>
+                                <ul class="tags" aria-label="Tech stack">
+                                    {% for t in project.tech_stack %}<li>{{ t }}</li>{% endfor %}
+                                </ul>
+                                <span class="card-cta">Open the specimen file {{ icon('arrow-right') }}</span>
+                                {% if project.repo %}<a class="card-repo" href="{{ project.repo }}" target="_blank" rel="noopener" data-cursor="open">{{ icon('github') }} Source on GitHub</a>{% endif %}
+                            </div>
+                        </div>
+                    </article>
                     {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% endfor %}
-    </div>
-
-    <p class="summary-line reveal">{{ data.skills | length }} directories mounted, {{ skill_total }} modules active. <span class="dim">“Used by” links each module to the projects that run it.</span></p>
-
-    <a class="next-layer reveal" href="#bios"><span>Next · Layer 04</span> Who's behind it {{ icon('arrow-down') }}</a>
-</section>
-
-<!-- LAYER 4 · FIRMWARE -->
-<section id="bios" class="layer layer-4" data-layer="4" data-path="/bios" aria-labelledby="h-bios">
-    {{ mount(4) }}
-    <header class="layer-head reveal">
-        <span class="layer-tag">Layer 04 · Firmware</span>
-        <h2 id="h-bios">Who's behind it</h2>
-        <p class="layer-cmd"><span class="ps1">$</span> fetch_profile --verbose</p>
-    </header>
-
-    <div class="bios-screen reveal">
-        <div class="bios-title">PortfolioOS Setup Utility · {{ data.profile.title }}</div>
-        <div class="bios-body">
-            <dl class="bios-specs">
-                {% for key, value in data.profile.specs %}
-                <div><dt>{{ key }}</dt><dd>[ {{ value }} ]</dd></div>
-                {% endfor %}
-                <div><dt>Uptime</dt><dd>{{ data.profile.uptime }}</dd></div>
-                <div><dt>Status</dt><dd class="blink-soft">{{ data.profile.status }}</dd></div>
-            </dl>
-            <div class="bios-help">
-                <h3>Item Help</h3>
-                <p>{{ data.about }}</p>
+                    <article class="specimen specimen-empty reveal" style="--d: {{ data.projects | length }}; --tilt: 0deg">
+                        <div class="specimen-float">
+                            <p class="kicker">Specimen {{ '%02d' % (data.projects | length + 1) }}</p>
+                            <h3>This block of ice is <em>empty.</em></h3>
+                            <p>Your project could go here. I'm always up for a hard backend, infrastructure or hardware problem.</p>
+                            <div class="card-end-actions">
+                                <a class="btn btn-beak magnetic" href="#contact">Start a conversation {{ icon('arrow-right') }}</a>
+                                <button class="btn btn-ghost" type="button" data-run="ls /usr/projects">{{ icon('terminal') }} ls /usr/projects</button>
+                            </div>
+                        </div>
+                    </article>
+                </div>
             </div>
         </div>
-        <div class="bios-foot"><span>↑↓ Move</span><span>Enter Select</span><span>F10 Save &amp; Exit</span></div>
     </div>
-
-    <div class="statements">
-        {% for label, text in data.profile.statements %}
-        <article class="statement reveal" style="--d: {{ loop.index0 }}">
-            <h3>&gt; {{ label }}</h3>
-            <p>{{ text }}</p>
-        </article>
-        {% endfor %}
-    </div>
-
-    <a class="next-layer reveal" href="#hardware"><span>Next · Layer 05</span> Plug in {{ icon('arrow-down') }}</a>
 </section>
 
-<!-- LAYER 5 · HARDWARE -->
-<section id="hardware" class="layer layer-5" data-layer="5" data-path="/dev" aria-labelledby="h-hardware">
-    <canvas id="pcb" class="pcb" aria-hidden="true"></canvas>
-    <div class="hw-inner">
-        {{ mount(5) }}
-        <header class="layer-head reveal">
-            <span class="layer-tag">Layer 05 · Hardware</span>
-            <h2 id="h-hardware">Plug in</h2>
-            <p class="layer-cmd"><span class="ps1">$</span> ./open_comm_channel.sh --secure</p>
+<!-- 02 · TWILIGHT ZONE · STACK -->
+<section id="stack" class="layer stack" data-layer="2" data-path="/kernel/modules" aria-labelledby="h-stack">
+    <div class="wrap">
+        <header class="sec-head">
+            {{ depth_tag(layers[2]) }}
+            <h2 id="h-stack" data-split>Skills, <em>under pressure</em></h2>
+            <p class="sec-sub">Each zone is one layer of a system, from the tools I touch every day down to the hardware. The gauges are my own rating; the tags under each one show where I've used it in a project.</p>
         </header>
 
-        <p class="hw-lede reveal">You've reached the bottom of the stack. If what you saw up there is useful to you, there are two ports open.</p>
-
-        <div class="ports">
-            <div class="port reveal" data-port="email">
-                <span class="port-label">PORT 0 · SMTP</span>
-                {{ icon('mail', 'port-icon') }}
-                <h3>Direct message</h3>
-                <p class="port-value">{{ data.contact.email }}</p>
-                <div class="port-actions">
-                    <a class="btn btn-primary" href="mailto:{{ data.contact.email }}">Send transmission</a>
-                    <button class="btn btn-ghost" type="button" data-copy="{{ data.contact.email }}">{{ icon('copy') }} Copy</button>
-                </div>
-                <span class="pins" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        {% for category, skills in data.skills.items() %}
+        <div class="zone reveal" style="--z: {{ loop.index0 }}">
+            <div class="zone-head">
+                <p class="zone-depth"><span class="sonar" aria-hidden="true"></span>−{{ '{:,}'.format(zone_depths[loop.index0]) }} m · Layer {{ loop.index0 }}</p>
+                <h3>{{ group_icon(category) }}<span>{{ category | e | replace('/', '/<wbr>' | safe) }}</span></h3>
+                <p class="zone-blurb">{{ data.skill_blurbs.get(category, '') }}</p>
             </div>
-            <div class="port reveal" data-port="linkedin">
-                <span class="port-label">PORT 1 · NET</span>
-                {{ icon('linkedin', 'port-icon') }}
-                <h3>Professional net</h3>
-                <p class="port-value">{{ data.contact.linkedin_label }}</p>
-                <div class="port-actions">
-                    <a class="btn btn-primary" href="{{ data.contact.linkedin }}" target="_blank" rel="noopener">Connect {{ icon('external') }}</a>
+            <ul class="gauges">
+                {% for skill in skills | sort(attribute='level', reverse=True) %}
+                <li class="gauge" style="--v: {{ skill.level }}; --d: {{ loop.index0 }}">
+                    <div class="gauge-dial">
+                        <svg viewBox="0 0 120 120" aria-hidden="true">
+                            <circle class="g-face" cx="60" cy="60" r="56" />
+                            <circle class="g-track" cx="60" cy="60" r="44" pathLength="360" />
+                            <circle class="g-value" cx="60" cy="60" r="44" pathLength="360" />
+                            {% for k in range(11) %}<line class="g-tick{{ ' g-tick-major' if k % 5 == 0 else '' }}" x1="60" y1="9" x2="60" y2="{{ 16 if k % 5 == 0 else 13 }}" transform="rotate({{ -120 + 24 * k }} 60 60)" />{% endfor %}
+                            <g class="g-wobble"><g class="g-needle"><path d="M58 62 L60 22 L62 62 Z" /><circle cx="60" cy="60" r="6" /></g></g>
+                        </svg>
+                        <span class="gauge-num"><b data-count="{{ skill.level }}">{{ skill.level }}</b><small>%</small></span>
+                    </div>
+                    <p class="gauge-name">{{ skill.name }}</p>
+                    <p class="gauge-used">
+                        {% for project in skill_usage[skill.name] %}<a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a>{% else %}<span class="dim">daily driver</span>{% endfor %}
+                    </p>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- 03 · MIDNIGHT ZONE · ABOUT -->
+<section id="about" class="layer about" data-layer="3" data-path="/bios" aria-labelledby="h-about">
+    <div class="wrap">
+        <header class="sec-head">
+            {{ depth_tag(layers[3]) }}
+            <h2 id="h-about" data-split>The human <em>behind the beak</em></h2>
+        </header>
+
+        <div class="about-grid">
+            <div class="badge-stage" id="badge-stage">
+                <svg class="lanyard" id="lanyard" aria-hidden="true"><path id="lanyard-path" /></svg>
+                <div class="badge" id="badge" data-cursor="grab">
+                    <div class="badge-top"><span class="badge-slot"></span><span>PortfolioOS · crew pass</span></div>
+                    <div class="badge-id">
+                        <div class="badge-photo">{{ tux('badge') }}</div>
+                        <div>
+                            <p class="badge-name">{{ data.name }}</p>
+                            <p class="badge-role">{{ data.profile.title }}</p>
+                            <p class="badge-clear"><i class="pulse"></i>Clearance: root</p>
+                        </div>
+                    </div>
+                    <dl class="badge-specs">
+                        {% for key, value in data.profile.specs %}
+                        <div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>
+                        {% endfor %}
+                    </dl>
+                    <div class="badge-foot"><span class="barcode" aria-hidden="true"></span><span>Uptime · {{ data.profile.uptime }}</span></div>
                 </div>
-                <span class="pins" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <p class="badge-hint" aria-hidden="true">↑ grab the badge and swing it</p>
+            </div>
+
+            <div class="about-copy">
+                <p class="about-lede" data-scrub>{{ data.about }}</p>
+                <ol class="logbook">
+                    {% for label, text in data.profile.statements %}
+                    <li class="log reveal" style="--d: {{ loop.index0 }}">
+                        <p class="log-meta"><span>Log {{ '%02d' % loop.index }}</span><span>−{{ '{:,}'.format(4000 + loop.index0 * 320) }} m</span></p>
+                        <h3>{{ label | replace('_', ' ') | capitalize }}</h3>
+                        <p>{{ text }}</p>
+                    </li>
+                    {% endfor %}
+                </ol>
             </div>
         </div>
-
-        <footer class="site-foot">
-            <a class="btn btn-ghost" href="#shell">{{ icon('arrow-up') }} Surface to the shell</a>
-            <p class="dim">© <span id="year">2026</span> {{ data.name }} · Flask, frozen to static, served by Firebase · <button class="linklike" type="button" data-open-shell>there's more in the shell</button></p>
-        </footer>
     </div>
+</section>
+
+<!-- 04 · THE ABYSS · CONTACT -->
+<section id="contact" class="layer contact" data-layer="4" data-path="/dev" aria-labelledby="h-contact">
+    <canvas id="pcb" class="pcb" aria-hidden="true"></canvas>
+    <div class="wrap contact-inner">
+        {{ depth_tag(layers[4]) }}
+        <h2 id="h-contact" class="contact-title" data-split>You've hit the <em>bottom of the stack.</em></h2>
+        <p class="contact-lede reveal">Down here it's all hardware. If what you saw on the way down would help your team, send something back up to the surface.</p>
+
+        <div class="contact-grid">
+            <button class="bottle reveal" type="button" id="bottle" data-email="{{ data.contact.email }}" data-cursor="send">
+                <svg class="bottle-art" viewBox="0 0 80 200" aria-hidden="true">
+                    <rect x="31" y="6" width="18" height="16" rx="3" fill="#b07a45" />
+                    <path d="M33 22 H47 V48 Q47 58 58 66 Q70 76 70 96 V180 Q70 194 56 194 H24 Q10 194 10 180 V96 Q10 76 22 66 Q33 58 33 48 Z" fill="rgba(159,240,255,.16)" stroke="rgba(200,248,255,.75)" stroke-width="2.5" />
+                    <path class="bottle-water" d="M12 150 Q26 144 40 150 T68 150 V180 Q68 192 56 192 H24 Q12 192 12 180 Z" />
+                    <g class="bottle-note"><rect x="24" y="92" width="32" height="62" rx="5" fill="#f4e7c8" /><path d="M30 104 H50 M30 112 H50 M30 120 H46 M30 128 H50 M30 136 H42" stroke="#b9a37a" stroke-width="2" /><rect x="22" y="118" width="36" height="6" fill="#e5484d" /></g>
+                    <path d="M20 84 Q16 120 18 170" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45" fill="none" />
+                </svg>
+                <span class="bottle-text"><b>Send a message in a bottle</b><small>{{ data.contact.email }}</small></span>
+            </button>
+
+            <div class="contact-side">
+                <a class="mega-link reveal" href="mailto:{{ data.contact.email }}" data-cursor="write">
+                    <span class="mega-text">{{ data.contact.email }}</span>
+                    <span class="mega-arrow">{{ icon('arrow-up-right') }}</span>
+                </a>
+                <div class="contact-actions reveal">
+                    <button class="btn magnetic" type="button" data-copy="{{ data.contact.email }}" data-cursor="copy">{{ icon('copy') }} Copy email</button>
+                    <a class="btn magnetic" href="{{ data.contact.linkedin }}" target="_blank" rel="noopener" data-cursor="open">{{ icon('linkedin') }} {{ data.contact.linkedin_label }}</a>
+                    {% if data.contact.github %}<a class="btn magnetic" href="{{ data.contact.github }}" target="_blank" rel="noopener" data-cursor="open">{{ icon('github') }} {{ data.contact.github_label }}</a>{% endif %}
+                    <button class="btn btn-ghost magnetic" type="button" data-run="sudo hire-me" data-cursor="sudo">{{ icon('terminal') }} sudo hire-me</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="wrap site-foot">
+        <p>© <span id="year">2026</span> {{ data.name }} · Tux approved</p>
+        <p class="dim">Built with Flask, frozen with Frozen-Flask (Tux insisted), served by Firebase. No frameworks. <button class="linklike" type="button" data-open-shell>There's more in the shell.</button></p>
+    </footer>
 </section>
 {% endblock %}

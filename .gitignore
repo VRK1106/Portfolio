@@ -79,3 +79,6 @@ build/
 
 # Local logs
 server.log
+
+# Personal documents (phone number etc.), never commit or publish
+*.pdf

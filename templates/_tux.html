@@ -1,0 +1,87 @@
+{# Tux, drawn once as a macro. `p` prefixes the gradient ids so several copies can share a page.
+   With `gear`, the outfit for each depth zone and the extra expressions are included; CSS decides
+   which ones show (see `.tux-actor` in style.css). #}
+{% macro tux(p='t', gear=False, cls='') -%}
+<svg class="tux-svg {{ cls }}" viewBox="0 0 120 140" aria-hidden="true" focusable="false">
+    <defs>
+        <linearGradient id="{{ p }}-black" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2e3642" />
+            <stop offset="1" stop-color="#0a0d12" />
+        </linearGradient>
+        <linearGradient id="{{ p }}-gold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffd36b" />
+            <stop offset="1" stop-color="#f09a1a" />
+        </linearGradient>
+        <radialGradient id="{{ p }}-belly" cx=".45" cy=".35" r=".75">
+            <stop offset="0" stop-color="#ffffff" />
+            <stop offset="1" stop-color="#d6dde4" />
+        </radialGradient>
+    </defs>
+    <ellipse class="tux-shadow" cx="60" cy="135" rx="36" ry="4" />
+    <g class="tux-flipper tux-flipper-l"><ellipse cx="25" cy="86" rx="10" ry="26" transform="rotate(20 25 86)" fill="url(#{{ p }}-black)" /></g>
+    <g class="tux-flipper tux-flipper-r"><ellipse cx="95" cy="86" rx="10" ry="26" transform="rotate(-20 95 86)" fill="url(#{{ p }}-black)" /></g>
+    <g class="tux-feet">
+        <ellipse cx="41" cy="131" rx="17" ry="6.5" fill="url(#{{ p }}-gold)" />
+        <ellipse cx="79" cy="131" rx="17" ry="6.5" fill="url(#{{ p }}-gold)" />
+    </g>
+    <ellipse cx="60" cy="86" rx="37" ry="46" fill="url(#{{ p }}-black)" />
+    <circle cx="60" cy="40" r="28" fill="url(#{{ p }}-black)" />
+    <ellipse cx="60" cy="96" rx="25" ry="34" fill="url(#{{ p }}-belly)" />
+    <g class="tux-eyes">
+        <ellipse cx="50" cy="37" rx="8.5" ry="11" fill="#fff" />
+        <ellipse cx="70" cy="37" rx="8.5" ry="11" fill="#fff" />
+        <g class="tux-pupils">
+            <circle cx="51" cy="39" r="4.4" fill="#101317" />
+            <circle cx="69" cy="39" r="4.4" fill="#101317" />
+            <circle cx="52.4" cy="37.4" r="1.4" fill="#fff" />
+            <circle cx="70.4" cy="37.4" r="1.4" fill="#fff" />
+        </g>
+    </g>
+    {% if gear %}
+    <g class="eyes-alt eyes-happy" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round">
+        <path d="M43 40 Q50 30 57 40" /><path d="M63 40 Q70 30 77 40" />
+    </g>
+    <g class="eyes-alt eyes-sleep" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round">
+        <path d="M43 38 Q50 43 57 38" /><path d="M63 38 Q70 43 77 38" />
+    </g>
+    <g class="eyes-alt eyes-dizzy" stroke="#fff" stroke-width="2.8" stroke-linecap="round">
+        <path d="M45 32 L55 42 M55 32 L45 42" /><path d="M65 32 L75 42 M75 32 L65 42" />
+    </g>
+    {% endif %}
+    <ellipse class="tux-mouth" cx="60" cy="55" rx="9" ry="5" fill="#5a1f0c" />
+    <g class="tux-jaw"><path d="M47.5 53 Q60 58 72.5 53 Q66 61.5 60 62 Q54 61.5 47.5 53 Z" fill="url(#{{ p }}-gold)" /></g>
+    <path class="tux-beak" d="M45 52 Q60 43 75 52 Q60 57.5 45 52 Z" fill="url(#{{ p }}-gold)" />
+    {% if gear %}
+    <g class="acc acc-scarf">
+        <path d="M31 61 Q60 75 89 61 L90 70 Q60 84 30 70 Z" fill="#e5484d" />
+        <path d="M37 65 L41 73 M49 68 L52 76 M61 69 L63 77 M73 67 L74 75 M83 64 L84 71" stroke="#ffd0d2" stroke-width="2" />
+        <path d="M76 70 L88 98 L78 101 L70 73 Z" fill="#c9343a" />
+        <path d="M78 98 L88 98 M79 101 L76 104 M84 99 L85 104" stroke="#c9343a" stroke-width="2" />
+    </g>
+    <g class="acc acc-mask">
+        <path d="M33 37 H38 M82 37 H88" stroke="#14202c" stroke-width="4" />
+        <rect x="37" y="25" width="46" height="24" rx="10" fill="rgba(140,230,255,.32)" stroke="#14202c" stroke-width="3.2" />
+        <path d="M43 30 Q47 27 52 28" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".8" />
+        <path d="M89 18 V50 Q89 56 83 56 H78" stroke="#ffb02e" stroke-width="4.5" stroke-linecap="round" fill="none" />
+        <rect x="86" y="13" width="6" height="7" rx="2" fill="#14202c" />
+    </g>
+    <g class="acc acc-hat">
+        <path d="M33 25 Q33 5 60 5 Q87 5 87 25 Z" fill="#ffd23f" />
+        <path d="M60 5 V24" stroke="#f0b400" stroke-width="5" />
+        <rect x="27" y="22" width="66" height="6" rx="3" fill="#e9a800" />
+        <circle cx="60" cy="15" r="3.4" fill="#fff6c9" class="hat-lamp" />
+    </g>
+    <g class="acc acc-glasses" fill="rgba(255,255,255,.14)" stroke="#e8edf2" stroke-width="2.4">
+        <circle cx="50" cy="38" r="10.5" /><circle cx="70" cy="38" r="10.5" />
+        <path d="M59.5 37 Q60 35 60.5 37 M39.5 36 L33 33 M80.5 36 L87 33" fill="none" />
+    </g>
+    <g class="acc acc-headset">
+        <path d="M33 34 Q33 9 60 9 Q87 9 87 34" stroke="#2d3a48" stroke-width="4.5" fill="none" />
+        <rect x="27" y="28" width="10" height="16" rx="4" fill="#ffb02e" />
+        <rect x="83" y="28" width="10" height="16" rx="4" fill="#ffb02e" />
+        <path d="M32 44 Q34 58 47 58" stroke="#2d3a48" stroke-width="2.6" fill="none" />
+        <circle cx="48.5" cy="58" r="3" fill="#2d3a48" />
+    </g>
+    {% endif %}
+</svg>
+{%- endmacro %}

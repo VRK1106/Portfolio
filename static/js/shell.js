@@ -1,5 +1,5 @@
 /* shell.js — the interactive shell. The page's content is mounted as a virtual filesystem,
-   so `cd /srv` scrolls to the Services layer and `cat campity.md` prints the project. */
+   so `cd /usr/projects` scrolls to the Work section and `cat campity.md` prints the project. */
 
 (function () {
     const P = window.Portfolio;
@@ -53,33 +53,33 @@
                 children[`${slug(s.name)}.ko`] = file(() =>
                     `module:  ${esc(s.name)}\nsize:    ${s.level}\nused by: ${usedBy(s.name).join(', ') || 'builtin'}`);
             });
-            modules[slug(category)] = dir('kernel', children);
+            modules[slug(category)] = dir('stack', children);
         });
 
         const profile = D.profile;
         return dir(null, {
-            home: dir('shell', {
-                [D.handle]: dir('shell', {
+            home: dir('home', {
+                [D.handle]: dir('home', {
                     'README.md': file(() => [
                         `<span class="c-green">Welcome to ${esc(D.name)}'s portfolio.</span>`,
                         '',
-                        'The page is a computer, top to bottom. Every layer is a directory here:',
-                        ...P.site.layers.map(l => `  ${cmdLink(`cd ${l.path}`, pad(l.path, 16))} layer ${l.n} · ${l.name.toLowerCase()}`),
+                        'Every section of the page is a directory here:',
+                        ...P.site.layers.map(l => `  ${cmdLink(`cd ${l.path}`, pad(l.path, 16))} ${l.name.toLowerCase()}`),
                         '',
                         `Start with ${cmdLink('ls /usr/projects')} or ${cmdLink('neofetch')}.`,
                     ].join('\n')),
                     'about_me.txt': file(() => profile.statements.map(([k, v]) => `<span class="c-green">&gt; ${esc(k)}:</span> ${esc(v)}`).join('\n\n')),
-                    'contact.txt': file(() => `email:    ${esc(D.contact.email)}\nlinkedin: ${esc(D.contact.linkedin_label)}\n\n${cmdLink('mail')} · ${cmdLink('linkedin')}`),
+                    'contact.txt': file(() => `email:    ${esc(D.contact.email)}\nlinkedin: ${esc(D.contact.linkedin_label)}${D.contact.github ? `\ngithub:   ${esc(D.contact.github_label)}` : ''}\n\n${cmdLink('mail')} · ${cmdLink('linkedin')}${D.contact.github ? ` · ${cmdLink('github')}` : ''}`),
                     '.secret': file(() => {
                         P.unlock('dotfile');
                         return '<span class="c-violet">You read the hidden file.</span>\nMost visitors never type ls -a. You are not most visitors.\nThe kernel says: “curiosity is a feature, not a bug.”';
                     }, { hidden: true }),
                 }),
             }),
-            usr: dir('userspace', { projects: dir('userspace', projects) }),
-            srv: dir('services', services),
-            kernel: dir('kernel', { modules: dir('kernel', modules) }),
-            bios: dir('bios', {
+            usr: dir('work', { projects: dir('work', projects) }),
+            srv: dir('work', services),
+            kernel: dir('stack', { modules: dir('stack', modules) }),
+            bios: dir('about', {
                 'profile.txt': file(() => [
                     `<span class="c-violet">${esc(profile.title)}</span>`,
                     ...profile.specs.map(([k, v]) => `${pad(k, 9)}: ${esc(v)}`),
@@ -87,7 +87,7 @@
                     `${pad('Status', 9)}: ${esc(profile.status)}`,
                 ].join('\n')),
             }),
-            dev: dir('hardware', {
+            dev: dir('contact', {
                 email: file(() => `${esc(D.contact.email)}  → ${cmdLink('mail')}`),
                 linkedin: file(() => `${esc(D.contact.linkedin_label)}  → ${cmdLink('linkedin')}`),
                 coffee: file(() => {
@@ -220,7 +220,7 @@
                 setPrompt();
                 const layer = layerFor(parts);
                 const meta = P.site.layers.find(l => l.id === layer);
-                if (meta) navigate(meta.id, `→ descending to layer ${meta.n} · ${meta.name.toLowerCase()}`);
+                if (meta) navigate(meta.id, `→ jumping to ${meta.name.toLowerCase()}`);
             },
         },
         pwd: { desc: 'print working directory', group: 'navigate', run() { print('/' + cwd.join('/')); } },
@@ -262,15 +262,16 @@
             },
         },
         open: {
-            desc: 'open a project, layer, or link', group: 'read',
+            desc: 'open a project, section, or link', group: 'read',
             run(args) {
                 const what = (args[0] || '').toLowerCase();
                 if (projectById(what)) return COMMANDS.man.run([what]);
                 const layer = P.site.layers.find(l => l.id === what || l.name.toLowerCase() === what);
                 if (layer) return navigate(layer.id, `→ opening ${layer.name.toLowerCase()}`);
                 if (what === 'linkedin') return COMMANDS.linkedin.run();
+                if (what === 'github') return COMMANDS.github.run();
                 if (what === 'email' || what === 'mail') return COMMANDS.mail.run();
-                err(`open: ${what || '(nothing)'}: try a project id, a layer name, linkedin or email`);
+                err(`open: ${what || '(nothing)'}: try a project id, a section name, linkedin or email`);
             },
         },
         whoami: {
@@ -352,7 +353,11 @@
         },
         mail: {
             desc: 'email me', group: 'contact',
-            run() { print(`opening mail client for <span class="hl">${esc(D.contact.email)}</span>…`); location.href = `mailto:${D.contact.email}`; },
+            run() {
+                print(`opening mail client for <span class="hl">${esc(D.contact.email)}</span>…`);
+                print(`<span class="muted">no mail app? use</span> ${P.webMailLinks(D.contact.email)}`);
+                P.openMail(D.contact.email);
+            },
         },
         linkedin: {
             desc: 'connect on LinkedIn', group: 'contact',
@@ -361,8 +366,43 @@
                 window.open(D.contact.linkedin, '_blank', 'noopener');
             },
         },
-        contact: { desc: 'jump to the I/O ports', group: 'contact', run() { navigate('hardware', '→ plugging into /dev'); } },
+        github: {
+            desc: 'browse my code on GitHub', group: 'contact',
+            run() {
+                if (!D.contact.github) return print('<span class="muted">github: no profile linked yet</span>');
+                print(`opening <a href="${esc(D.contact.github)}" target="_blank" rel="noopener">${esc(D.contact.github_label)}</a>…`);
+                window.open(D.contact.github, '_blank', 'noopener');
+            },
+        },
+        contact: { desc: 'jump to the contact section', group: 'contact', run() { navigate('contact', '→ plugging into /dev'); } },
         exit: { desc: 'close the shell', group: 'basics', run() { close(); } },
+        tuxsay: {
+            desc: 'Tux says something (like cowsay)', group: 'tux',
+            run(args) {
+                const text = args.join(' ') || 'Hello from the bottom of the stack!';
+                const lines = [];
+                for (let i = 0; i < text.length; i += 36) lines.push(text.slice(i, i + 36));
+                const width = Math.max(...lines.map(l => l.length));
+                const bubble = [
+                    ` ${'_'.repeat(width + 2)}`,
+                    ...lines.map((l, i) => {
+                        const [a, b] = lines.length === 1 ? ['<', '>'] : i === 0 ? ['/', '\\'] : i === lines.length - 1 ? ['\\', '/'] : ['|', '|'];
+                        return `${a} ${esc(pad(l, width))} ${b}`;
+                    }),
+                    ` ${'-'.repeat(width + 2)}`,
+                ];
+                const art = ['   \\', '    \\    .--.', '       |o_o |', '       |:_/ |', '      //   \\ \\', '     (|     | )', "    /'\\_   _/`\\", '    \\___)=(___/'];
+                print(`${bubble.join('\n')}\n<span class="c-amber">${art.map(esc).join('\n')}</span>`);
+                P.tuxSay(esc(text), 4000);
+            },
+        },
+        feed: {
+            desc: 'throw Tux a fish', group: 'tux',
+            run() {
+                print('<span class="c-cyan">><(((º></span>  a fish swims toward Tux…');
+                setTimeout(() => { close(); if (P.tux) P.tux.feed(); }, 500);
+            },
+        },
 
         // ----- hidden -----
         sudo: {
@@ -403,7 +443,7 @@
                     print('<span class="c-green">[ OK ]</span> Rebooting… everything was backed up. Nice try.');
                     cwd = HOME.slice();
                     setPrompt();
-                    setTimeout(() => navigate('shell'), 700);
+                    setTimeout(() => navigate('home'), 700);
                 }, 1600);
             },
         },
@@ -421,7 +461,16 @@
             },
         },
         vim: { hidden: true, run() { print('You are now stuck in vim forever.\n<span class="muted">…kidding. :q! works here too.</span>'); } },
-        tux: { hidden: true, run() { close(); setTimeout(() => P.tuxSay('You called? Poke me a few times. I know things.'), 300); } },
+        tux: {
+            desc: 'call Tux (he does a flip)', group: 'tux',
+            run() {
+                close();
+                setTimeout(() => {
+                    if (P.tux) P.tux.flip();
+                    P.tuxSay('You called? Drag me around, or feed me. I know things.');
+                }, 300);
+            },
+        },
         ':q': { hidden: true, run() { close(); } },
     };
 

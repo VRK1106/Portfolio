@@ -4,11 +4,29 @@
 {%- elif name == 'arrow-left' %}<path d="M19 12H5M11 18l-6-6 6-6"/>
 {%- elif name == 'arrow-down' %}<path d="M12 5v14M6 13l6 6 6-6"/>
 {%- elif name == 'arrow-up' %}<path d="M12 19V5M6 11l6-6 6 6"/>
+{%- elif name == 'arrow-up-right' %}<path d="M7 17 17 7M8 7h9v9"/>
 {%- elif name == 'external' %}<path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>
 {%- elif name == 'mail' %}<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>
 {%- elif name == 'linkedin' %}<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/>
+{%- elif name == 'github' %}<path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>
 {%- elif name == 'terminal' %}<path d="m5 8 4 4-4 4M12 16h7"/>
 {%- elif name == 'copy' %}<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>
+{%- elif name == 'sun' %}<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+{%- elif name == 'moon' %}<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/>
+{%- elif name == 'menu' %}<path d="M4 8h16M4 16h16"/>
+{%- elif name == 'wrench' %}<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4 2.5-2.5Z"/>
+{%- elif name == 'server' %}<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>
+{%- elif name == 'layers' %}<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>
+{%- elif name == 'cpu' %}<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>
+{%- elif name == 'fish' %}<path d="M3 12c3-4 7-6 11-6 3.5 0 6 3 7 6-1 3-3.5 6-7 6-4 0-8-2-11-6Z"/><path d="M3 12 1 8M3 12l-2 4M16 10.5v.01"/>
+{%- elif name == 'waves' %}<path d="M2 8c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 14c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 20c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>
+{%- elif name == 'spark' %}<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>
 {%- endif %}
 </svg>
+{%- endmacro %}
+
+{# Icon for a skill group in the Stack section. #}
+{% macro group_icon(category, cls='') -%}
+{%- set c = category | lower -%}
+{{ icon('wrench' if 'tool' in c else 'server' if 'backend' in c or 'data' in c else 'layers' if 'devops' in c or 'cloud' in c else 'cpu' if 'hardware' in c else 'spark', cls) }}
 {%- endmacro %}

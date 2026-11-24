@@ -1,40 +1,59 @@
-# 👨‍💻 Descend the Stack — terminal portfolio
+# 🐧 Reshekumar V — Dive with Tux
 
 > "Bridging high-level logic with low-level performance."
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg) ![System Status](https://img.shields.io/badge/system-online-brightgreen) ![Shell](https://img.shields.io/badge/shell-bash-4EAA25) ![Platform](https://img.shields.io/badge/platform-linux%20%7C%20web-blue)
 
-## 🖥️ System Overview
+## 🌊 Overview
 
-My portfolio is a computer you scroll through, top to bottom — from the shell down to the silicon.
-Each section is a layer of the stack:
+The portfolio is a dive with Tux, from the ice at the surface (software) down to the seabed
+(hardware). The whole page is an ocean that gets darker as you scroll, and Tux comes along as your guide.
 
-| Layer | Path | What's there |
-|---|---|---|
-| 0 · Shell | `~` | Intro, plus an isometric map of the whole stack |
-| 1 · Userspace | `/usr/projects` | Projects as running processes |
-| 2 · Services | `/srv` | How each project is built, as `systemctl status` units with an animated stack pipeline |
-| 3 · Kernel | `/kernel/modules` | Skills as `lsmod`, linked to the projects that use them |
-| 4 · Firmware | `/bios` | About me, as a BIOS setup screen |
-| 5 · Hardware | `/dev` | Contact ports over an interactive circuit board |
+| Depth | Section | Shell path | What's there |
+|---|---|---|---|
+| 0 m | Home | `~` | Tux on an ice floe under the aurora, and a field-guide entry: the tl;dr for recruiters |
+| −200 m | Work | `/usr/projects` | Projects as specimens frozen in ice, each running a live simulation; wipe the frost off |
+| −1,000 m | Stack | `/kernel/modules` | Skills as pressure gauges, one zone per layer of the stack |
+| −4,000 m | About | `/bios` | A crew badge on a lanyard you can grab and swing, and a dive logbook |
+| −6,000 m | Contact | `/dev` | The seabed is a circuit board; send a message in a bottle up to the surface |
 
-## 🚀 Key Features
+Each project has a specimen file (`/project/<id>/`): overview, anatomy, what it does, and its known
+predators (the hard part). ← → flip between them.
 
-* **Two ways to explore:** scroll the page, or press <kbd>`</kbd> / <kbd>Ctrl</kbd>+<kbd>K</kbd> for a real shell. The page is mounted as a virtual filesystem, so `cd /srv` scrolls to Services and `cat campity.md` prints the project.
-* **A shell that helps:** `help`, tab completion, ↑/↓ history, and "did you mean" suggestions.
-* **Secrets:** hidden commands and easter eggs, tracked by the `secrets x/8` counter. Tux drops hints.
-* **The descent:** a glowing current runs down the layer navigation as you scroll, and each layer's background is a live scene of what it is: drifting commands, process waveforms, a service mesh, a hex dump of the project data, a blueprint scan, and a circuit board that reacts to the pointer.
-* **Feedback on every action:** cards tilt and light up under the pointer, buttons pull toward the cursor and ripple on click, headings decode into place, and the 3D stack follows the pointer and spreads apart as you descend. Press <kbd>j</kbd> / <kbd>k</kbd> to hop between layers.
-* **Man pages per project** (`/project/<id>/`) with prev/next navigation (← → keys).
-* **Fast and accessible:** a ~1s skippable boot on the first visit only, `prefers-reduced-motion` support, all content in the HTML, no frameworks.
+## 🐧 Tux, the protagonist
+
+* Stands on the ice floe in the hero, then **dives in** as you scroll (with a splash) and swims alongside you.
+* Wears an outfit for each zone: scarf on the ice, diving mask, hard hat (with a lamp), reading glasses, radio headset.
+* **Drag him and let go** to throw him: he bounces off the edges, gets dizzy, and swims back.
+* **Fish swim past**; click one and Tux chases it down and eats it.
+* Waves when you come close, his eyes follow your pointer, and he falls asleep if you leave him alone.
+* Narrates each zone, and gives hints when poked.
+
+## 🚀 More features
+
+* **Name that reacts:** the letters are springs; the pointer pushes them aside and a click scatters them. They
+  always settle back (only transforms move, so the line never reflows).
+* **Depth gauge navigation:** no top bar. A depth gauge on the right edge shows how deep you are, with a mini
+  Tux sliding down it; on phones a pod at the bottom opens the dive map.
+* **Every action answers:** bubbles under the water and snow above it on every click, a bubble trail behind a
+  fast pointer, magnetic buttons with ripples, headings that rise word by word, letters that light up as you
+  read, and page-to-page morphs (View Transitions).
+* **Polar night and polar day:** dark and light themes; the switch spreads from the button.
+* **A real shell:** press <kbd>`</kbd> / <kbd>Ctrl</kbd>+<kbd>K</kbd>. `cd /usr/projects` scrolls to Work,
+  `cat campity.md` prints a project, `tuxsay hi` makes Tux talk, `feed` throws him a fish, `tux` calls him over.
+* **Secrets:** 10 hidden things (counted by the 🐟 chip). <kbd>j</kbd> / <kbd>k</kbd> hop between zones.
+* **Fast and accessible:** a short skippable boot on the first visit only, `prefers-reduced-motion` support,
+  all content in the HTML, canvases pause off-screen, no frameworks.
 * **SEO-ready:** meta and Open Graph tags, a preview image, JSON-LD, `sitemap.xml`, `robots.txt`, and a themed 404.
 
 ## 🛠️ Tech Stack
 
 * **Content:** `data.py` (one place for everything shown on the site and in the shell)
 * **Templates:** Flask + Jinja, frozen to static HTML with Frozen-Flask
-* **Frontend:** vanilla JS (`static/js/core.js`, `static/js/shell.js`), hand-written CSS, inline SVG icons
-* **Typography:** Fira Code + Space Grotesk
+* **Frontend:** vanilla JS — `core.js` (theme, boot, scrolling, depth gauge, navigation), `fx.js` (motion and
+  interaction), `scenes.js` (the ocean, frost and project canvases), `tux.js` (Tux), `shell.js` (the shell) —
+  hand-written CSS, inline SVG (Tux lives in `templates/_tux.html`)
+* **Typography:** Bricolage Grotesque + Instrument Serif + JetBrains Mono
 * **Hosting:** Firebase Hosting
 
 ## ⚡ Quick Start

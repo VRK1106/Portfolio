@@ -1,6 +1,7 @@
 {% from '_icons.html' import icon %}
+{% from '_tux.html' import tux %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 
 <head>
     <meta charset="UTF-8">
@@ -10,7 +11,8 @@
     <title>{{ page_title }}</title>
     <meta name="description" content="{{ page_description }}">
     <meta name="author" content="{{ data.name }}">
-    <meta name="theme-color" content="#05070a">
+    <meta name="theme-color" content="#040b16">
+    <meta name="color-scheme" content="dark light">
     <link rel="canonical" href="{{ data.site_url }}{{ request.path }}">
 
     <meta property="og:type" content="website">
@@ -26,41 +28,97 @@
     <link rel="icon" href="{{ asset('img/favicon.svg') }}" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('style.css') }}">
     <script src="{{ asset('js/core.js') }}"></script>
     <script src="{{ asset('js/shell.js') }}" defer></script>
     <script src="{{ asset('js/fx.js') }}" defer></script>
+    <script src="{{ asset('js/scenes.js') }}" defer></script>
+    <script src="{{ asset('js/tux.js') }}" defer></script>
 
     <script type="application/ld+json">
-    {{ {"@context": "https://schema.org", "@type": "Person", "name": data.name, "jobTitle": data.tagline.split('|')[0].strip(), "description": data.about, "url": data.site_url, "email": "mailto:" ~ data.contact.email, "sameAs": [data.contact.linkedin]}|tojson }}
+    {{ {"@context": "https://schema.org", "@type": "Person", "name": data.name, "jobTitle": data.tagline.split('|')[0].strip(), "description": data.about, "url": data.site_url, "email": "mailto:" ~ data.contact.email, "sameAs": [data.contact.linkedin, data.contact.github] | select | list}|tojson }}
     </script>
 </head>
 
 <body class="{% block body_class %}{% endblock %}" data-layer="0">
     <a class="skip-link" href="#main">Skip to content</a>
-    <canvas id="scene" class="scene" aria-hidden="true"></canvas>
-    <div class="sweep" id="sweep" aria-hidden="true"></div>
+
+    <canvas id="ocean" class="ocean" aria-hidden="true"></canvas>
+    <div class="grain" aria-hidden="true"></div>
+    <canvas id="fx-layer" class="fx-layer" aria-hidden="true"></canvas>
 
     <div id="boot" class="boot" aria-hidden="true">
-        <div class="boot-log" id="boot-log"></div>
-        <p class="boot-skip">press any key to skip</p>
+        <div class="boot-inner">
+            <p class="boot-name">{% for ch in data.name %}<span style="--i: {{ loop.index0 }}">{{ ch if ch != ' ' else '&nbsp;' | safe }}</span>{% endfor %}</p>
+            <div class="boot-log" id="boot-log"></div>
+            <div class="boot-track">
+                <div class="boot-ice"><i id="boot-bar"></i></div>
+                <span class="boot-tux" id="boot-tux">{{ tux('boot') }}</span>
+                <span class="boot-count"><span id="boot-count">000</span>%</span>
+            </div>
+            <p class="boot-skip">press any key to skip · Tux is waking up</p>
+        </div>
     </div>
 
-    <header class="statusbar">
-        <a class="sb-brand" href="{{ url_for('home') }}"><span class="sb-dot"></span>{{ data.handle }}@portfolio</a>
-        <span class="sb-path" id="sb-path">{% block sb_path %}~{% endblock %}</span>
-        <span class="sb-spacer"></span>
-        <span class="sb-depth" title="How deep into the stack you are">depth <b id="sb-depth">0</b>%</span>
-        <button class="sb-secrets" type="button" data-run="secrets" title="Hidden things you've found">
-            <span class="sb-label">secrets</span> <b id="secret-count">0</b>/<span id="secret-total">8</span>
+    <a class="brand ice-chip" href="{{ url_for('home') }}#home" data-cursor="surface" aria-label="{{ data.name }}, back to the surface">
+        <span class="brand-mark" aria-hidden="true">{{ data.name.split(' ') | map('first') | join('') }}</span>
+        <span class="brand-text"><b>{{ data.handle }}</b><span class="dim">@portfolio:</span><span id="sb-path">{% block sb_path %}~{% endblock %}</span></span>
+    </a>
+
+    <div class="controls">
+        <button class="ice-chip chip-secrets sb-secrets" type="button" data-run="secrets" title="Secrets found (the shell has clues)" data-cursor="secrets">
+            {{ icon('fish') }}<span class="sr-only">Secrets found:</span><b id="secret-count">0</b>/<span id="secret-total">10</span>
         </button>
-        <button class="sb-shell" type="button" data-open-shell aria-controls="term" aria-expanded="false">
+        <button class="ice-chip chip-icon" type="button" id="theme-toggle" aria-label="Switch between polar night and polar day" data-cursor="day / night">
+            {{ icon('sun', 'i-sun') }}{{ icon('moon', 'i-moon') }}
+        </button>
+        <button class="ice-chip chip-shell sb-shell" type="button" data-open-shell aria-controls="term" aria-expanded="false" data-cursor="shell">
             {{ icon('terminal') }}<span>shell</span><kbd>`</kbd>
         </button>
-    </header>
+    </div>
 
-    {% block gauge %}{% endblock %}
+    {% block rail %}
+    <nav class="rail" aria-label="Dive depth: jump to a section">
+        <p class="rail-readout" aria-hidden="true"><span id="depth-readout">0</span><small>m</small></p>
+        <div class="rail-line">
+            <span class="rail-fill" id="rail-fill"></span>
+            <span class="rail-tux" id="rail-tux" aria-hidden="true">{{ tux('rail') }}</span>
+            <ol>
+                {% for layer in layers %}
+                <li style="--pos: {{ layer.n / (layers | length - 1) }}">
+                    <a href="{{ url_for('home') }}#{{ layer.id }}" data-layer-link="{{ layer.n }}" data-cursor="dive">
+                        <span class="rail-dot"></span>
+                        <span class="rail-label"><b>{{ layer.name | title }}</b><small>{{ '−' if layer.depth else '' }}{{ '{:,}'.format(layer.depth) }} m · {{ layer.zone }}</small></span>
+                    </a>
+                </li>
+                {% endfor %}
+            </ol>
+        </div>
+    </nav>
+    {% endblock %}
+
+    <button class="pod ice-chip" type="button" id="menu-toggle" aria-controls="menu" aria-expanded="false">
+        {{ icon('waves') }}<span class="pod-zone" id="pod-zone">{{ layers[0].zone }}</span><span class="pod-depth"><span id="pod-depth">0</span> m</span>
+    </button>
+
+    <div class="menu" id="menu" hidden>
+        <p class="menu-title">Dive map</p>
+        <nav aria-label="Sections">
+            {% for layer in layers %}
+            <a href="{{ url_for('home') }}#{{ layer.id }}" style="--i: {{ loop.index0 }}" data-menu-link>
+                <span class="menu-depth">{{ '−' if layer.depth else '' }}{{ '{:,}'.format(layer.depth) }} m</span>
+                <b>{{ layer.name | title }}</b>
+                <small>{{ layer.zone }}</small>
+            </a>
+            {% endfor %}
+        </nav>
+        <div class="menu-foot" style="--i: {{ layers | length }}">
+            <a href="mailto:{{ data.contact.email }}">{{ data.contact.email }}</a>
+            <a href="{{ data.contact.linkedin }}" target="_blank" rel="noopener">LinkedIn {{ icon('arrow-up-right') }}</a>
+            {% if data.contact.github %}<a href="{{ data.contact.github }}" target="_blank" rel="noopener">GitHub {{ icon('arrow-up-right') }}</a>{% endif %}
+        </div>
+    </div>
 
     <main id="main">
         {% block content %}{% endblock %}
@@ -77,51 +135,20 @@
             <label class="ps1" for="shell-input" id="shell-ps1">{{ data.handle }}@portfolio:~$</label>
             <input id="shell-input" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="go" aria-describedby="shell-hint">
         </form>
-        <div class="shell-hint" id="shell-hint">try <button type="button" data-run="help">help</button> <button type="button" data-run="ls">ls</button> <button type="button" data-run="neofetch">neofetch</button> · <kbd>tab</kbd> completes · <kbd>↑</kbd> history</div>
+        <div class="shell-hint" id="shell-hint">try <button type="button" data-run="help">help</button> <button type="button" data-run="tuxsay hello">tuxsay</button> <button type="button" data-run="feed">feed</button> · <kbd>tab</kbd> completes · <kbd>↑</kbd> history</div>
     </section>
 
-    <aside class="tux" id="tux" aria-label="Tux, your guide">
+    {# Tux, the guide. tux.js moves him: from the ice floe in the hero, diving into the page, then
+       swimming alongside. Drag to throw him, click for a hint, feed him the fish that swim past. #}
+    <aside class="tux-actor" id="tux" aria-label="Tux, your guide">
         <div class="tux-bubble" id="tux-bubble" role="status"></div>
-        <button class="tux-body" id="tux-body" type="button" aria-label="Poke Tux for a hint">
-            <svg viewBox="0 0 120 140" aria-hidden="true">
-                <defs>
-                    <linearGradient id="tux-black" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stop-color="#30363f" />
-                        <stop offset="1" stop-color="#0c0f13" />
-                    </linearGradient>
-                    <linearGradient id="tux-gold" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stop-color="#ffd36b" />
-                        <stop offset="1" stop-color="#f09a1a" />
-                    </linearGradient>
-                    <radialGradient id="tux-belly" cx=".45" cy=".35" r=".75">
-                        <stop offset="0" stop-color="#ffffff" />
-                        <stop offset="1" stop-color="#d9d6cc" />
-                    </radialGradient>
-                </defs>
-                <ellipse class="tux-shadow" cx="60" cy="135" rx="36" ry="4" />
-                <g class="tux-flipper tux-flipper-l"><ellipse cx="25" cy="86" rx="10" ry="26" transform="rotate(20 25 86)" fill="url(#tux-black)" /></g>
-                <g class="tux-flipper tux-flipper-r"><ellipse cx="95" cy="86" rx="10" ry="26" transform="rotate(-20 95 86)" fill="url(#tux-black)" /></g>
-                <ellipse cx="60" cy="86" rx="37" ry="46" fill="url(#tux-black)" />
-                <circle cx="60" cy="40" r="28" fill="url(#tux-black)" />
-                <ellipse cx="60" cy="96" rx="25" ry="34" fill="url(#tux-belly)" />
-                <g class="tux-eyes">
-                    <ellipse cx="50" cy="37" rx="8.5" ry="11" fill="#fff" />
-                    <ellipse cx="70" cy="37" rx="8.5" ry="11" fill="#fff" />
-                    <g class="tux-pupils" id="tux-pupils">
-                        <circle cx="51" cy="39" r="4.4" fill="#101317" />
-                        <circle cx="69" cy="39" r="4.4" fill="#101317" />
-                        <circle cx="52.4" cy="37.4" r="1.4" fill="#fff" />
-                        <circle cx="70.4" cy="37.4" r="1.4" fill="#fff" />
-                    </g>
-                </g>
-                <path d="M45 52 Q60 43 75 52 Q67 61 60 62 Q53 61 45 52 Z" fill="url(#tux-gold)" />
-                <path d="M47.5 53 Q60 57.5 72.5 53" fill="none" stroke="#b86e0c" stroke-width="1.4" stroke-linecap="round" />
-                <ellipse cx="41" cy="131" rx="17" ry="6.5" fill="url(#tux-gold)" />
-                <ellipse cx="79" cy="131" rx="17" ry="6.5" fill="url(#tux-gold)" />
-            </svg>
+        <button class="tux-body" id="tux-body" type="button" aria-label="Tux. Click for a hint, or drag to throw him." data-cursor="drag me">
+            <span class="tux-figure" id="tux-figure">{{ tux('actor', gear=True) }}</span>
         </button>
+        <span class="tux-zzz" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span>
     </aside>
 
+    <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor-ring"><b id="cursor-label"></b></span></div>
     <div class="toasts" id="toasts" aria-live="polite"></div>
 
     <script type="application/json" id="site-data">{{ {"data": data, "layers": layers}|tojson }}</script>

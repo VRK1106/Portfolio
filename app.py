@@ -7,14 +7,15 @@ from data import portfolio_data
 
 app = Flask(__name__)
 
-# Each section of the single page is one layer of the stack, top (software) to bottom (hardware).
+# Sections of the single page, in scroll order. The page is a dive with Tux: from the ice at the
+# surface (software) down to the seabed (hardware). `depth` (metres) drives the depth gauge, and the
+# shell mounts each section as a directory at `path`.
 LAYERS = [
-    {"id": "shell", "n": 0, "name": "SHELL", "path": "~"},
-    {"id": "userspace", "n": 1, "name": "USERSPACE", "path": "/usr/projects"},
-    {"id": "services", "n": 2, "name": "SERVICES", "path": "/srv"},
-    {"id": "kernel", "n": 3, "name": "KERNEL", "path": "/kernel/modules"},
-    {"id": "bios", "n": 4, "name": "FIRMWARE", "path": "/bios"},
-    {"id": "hardware", "n": 5, "name": "HARDWARE", "path": "/dev"},
+    {"id": "home", "n": 0, "name": "HOME", "path": "~", "zone": "The surface", "depth": 0},
+    {"id": "work", "n": 1, "name": "WORK", "path": "/usr/projects", "zone": "Sunlight zone", "depth": 200},
+    {"id": "stack", "n": 2, "name": "STACK", "path": "/kernel/modules", "zone": "Twilight zone", "depth": 1000},
+    {"id": "about", "n": 3, "name": "ABOUT", "path": "/bios", "zone": "Midnight zone", "depth": 4000},
+    {"id": "contact", "n": 4, "name": "CONTACT", "path": "/dev", "zone": "The abyss", "depth": 6000},
 ]
 
 
@@ -29,6 +30,12 @@ def skill_usage():
                 if any(name in tech.lower() for tech in p["tech_stack"])
             ]
     return usage
+
+
+def top_skills(count=6):
+    """The strongest skills for the recruiter summary. Everyday tools (Git, an editor) say little, so they're left out."""
+    skills = [s for name, group in portfolio_data["skills"].items() if name != "Tools" for s in group]
+    return sorted(skills, key=lambda s: s["level"], reverse=True)[:count]
 
 
 @lru_cache(maxsize=None)
@@ -49,7 +56,7 @@ def inject_globals():
 
 @app.route('/')
 def home():
-    return render_template('index.html', skill_usage=skill_usage())
+    return render_template('index.html', skill_usage=skill_usage(), top_skills=top_skills())
 
 
 @app.route('/project/<project_id>/')
@@ -61,6 +68,7 @@ def project_details(project_id):
     return render_template(
         'project_details.html',
         project=projects[index],
+        index=index,
         pid=1000 + index * 24,
         prev_project=projects[index - 1],
         next_project=projects[(index + 1) % len(projects)],
@@ -68,7 +76,7 @@ def project_details(project_id):
 
 
 # The old site had one page per section; keep those links working by forwarding to the layer.
-LEGACY_PAGES = {"about": "bios", "skills": "kernel", "projects": "userspace", "contact": "hardware"}
+LEGACY_PAGES = {"about": "about", "skills": "stack", "projects": "work", "contact": "contact"}
 
 
 @app.route('/<any(about, skills, projects, contact):page>/')

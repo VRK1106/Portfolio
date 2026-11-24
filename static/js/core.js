@@ -1,14 +1,17 @@
-/* core.js — page behaviour: boot, layer tracking, reveals, navigation, Tux, secrets.
-   Loaded in <head> (not deferred) so the `js` / `booting` classes land before first paint.
-   Visual effects live in fx.js. */
+/* core.js — page behaviour: theme, boot screen, smooth scrolling, section tracking, the depth
+   gauge, navigation, reveals, secrets, toasts and Tux's speech bubble. Loaded in <head> (not
+   deferred) so the theme and the `js` / `booting` classes land before first paint. Motion lives in
+   fx.js, canvases in scenes.js, and Tux himself in tux.js. */
 
 (function () {
     const root = document.documentElement;
     root.classList.add('js');
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finePointer = window.matchMedia('(pointer: fine)').matches;
     const $ = (sel, ctx = document) => ctx.querySelector(sel);
     const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
     // Storage can throw (private mode, blocked cookies), so every access is guarded.
     const storage = (area) => ({
@@ -17,6 +20,16 @@
     });
     const local = storage('localStorage');
     const session = storage('sessionStorage');
+
+    /* ---------- Theme: saved choice, else the OS preference ---------- */
+    const savedTheme = local.get('theme');
+    const systemLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+    root.dataset.theme = savedTheme || (systemLight ? 'light' : 'dark');
+
+    // Section ids from the previous design, so old deep links still land somewhere sensible.
+    const HASH_ALIASES = { shell: 'home', userspace: 'work', services: 'work', kernel: 'stack', bios: 'about', hardware: 'contact' };
+    const initialHash = location.hash.slice(1);
+    if (HASH_ALIASES[initialHash]) history.replaceState(null, '', `#${HASH_ALIASES[initialHash]}`);
 
     // Deep links (#section) skip the boot so visitors land straight on what they asked for.
     const firstVisit = !session.get('booted') && !reduceMotion && !location.hash;
@@ -35,6 +48,8 @@
         dotfile: { label: 'hidden file', hint: 'Some files only show up with ls -a.' },
         konami: { label: 'konami code', hint: '↑ ↑ ↓ ↓ ← → ← → …' },
         tux: { label: 'tux', hint: 'Tux likes attention. A lot of it.' },
+        fish: { label: 'well fed', hint: 'Fish swim past now and then. Tux is always hungry.' },
+        flyer: { label: 'frequent flyer', hint: "Penguins can't fly. Unless someone throws them." },
     };
 
     function foundSecrets() {
@@ -69,88 +84,199 @@
     }
 
     /* ---------- Toasts ---------- */
-    function toast(html) {
+    function toast(html, ms = 3800) {
         const box = $('#toasts');
         if (!box) return;
         const el = document.createElement('div');
         el.className = 'toast';
         el.innerHTML = html;
+        el.style.animationDuration = `${ms - 200}ms`;
         box.appendChild(el);
-        setTimeout(() => el.remove(), 3800);
+        setTimeout(() => el.remove(), ms);
     }
 
-    /* ---------- Boot screen (first visit only, ~1s, skippable) ---------- */
+    /* ---------- Mail ---------- */
+    // A mailto link does nothing when no mail app is set up (common with web mail on Windows),
+    // so if the page still has focus shortly after the handoff, offer web mail instead.
+    function webMailLinks(email, subject = '') {
+        const to = encodeURIComponent(email), su = encodeURIComponent(subject);
+        const link = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
+        return `${link(`https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${su}`, 'Gmail')} · ${link(`https://outlook.live.com/mail/0/deeplink/compose?to=${to}&subject=${su}`, 'Outlook')}`;
+    }
+
+    function watchMailHandoff(email, subject = '') {
+        let left = false;
+        const away = () => { left = true; };
+        window.addEventListener('blur', away);
+        document.addEventListener('visibilitychange', away);
+        setTimeout(() => {
+            window.removeEventListener('blur', away);
+            document.removeEventListener('visibilitychange', away);
+            if (!left) toast(`No mail app opened? Write to <b>${email}</b> in ${webMailLinks(email, subject)}`, 9000);
+        }, 1500);
+    }
+
+    // Call inside the click itself: browsers drop a mailto launched later from a timer.
+    function openMail(email, subject = '') {
+        location.href = `mailto:${email}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`;
+        watchMailHandoff(email, subject);
+    }
+
+    /* ---------- Boot screen (first visit only, ~1.3s, skippable) ---------- */
     function runBoot(site, done) {
         const boot = $('#boot');
         const log = $('#boot-log');
+        const count = $('#boot-count');
+        const bar = $('#boot-bar');
+        const bootTux = $('#boot-tux');
         if (!firstVisit || !boot || !log) { done(); return; }
 
         const d = site.data;
-        const modules = Object.values(d.skills).reduce((n, list) => n + list.length, 0);
+        const modules = Object.values(d.skills || {}).reduce((n, list) => n + list.length, 0);
         const lines = [
-            ['[ OK ]', 'Initializing PortfolioOS kernel'],
-            ['[ OK ]', `Mounting /usr/projects (${d.projects.length} processes)`],
-            ['[ OK ]', `Starting ${d.projects.length} services`],
-            ['[ OK ]', `Loading ${modules} kernel modules`],
-            ['[ OK ]', 'Probing hardware ports'],
-            ['', `Welcome, visitor. Descending into ${d.name}'s stack…`],
+            'Waking up Tux',
+            'Chipping the ice off the surface',
+            `Freezing ${(d.projects || []).length} projects for display`,
+            `Pressure-testing ${modules} skills`,
+            'Flooding the abyss',
         ];
 
-        let i = 0;
+        const duration = 1300;
+        const t0 = performance.now();
         let finished = false;
-        let timer;
+        let shown = 0;
+        let raf;
         const events = ['keydown', 'pointerdown', 'wheel', 'touchstart'];
 
         function finish() {
             if (finished) return;
             finished = true;
-            clearTimeout(timer);
+            cancelAnimationFrame(raf);
             events.forEach(ev => window.removeEventListener(ev, finish));
             session.set('booted', '1');
+            if (count) count.textContent = '100';
             boot.classList.add('done');
-            done();
-            setTimeout(() => root.classList.remove('booting'), 450);
+            // Start the hero entrance while the curtain lifts.
+            setTimeout(done, 250);
+            setTimeout(() => root.classList.remove('booting'), 1000);
         }
 
-        function next() {
-            if (i < lines.length) {
-                const [status, text] = lines[i++];
+        function tick(now) {
+            const t = clamp((now - t0) / duration, 0, 1);
+            const eased = 1 - Math.pow(1 - t, 3);
+            if (count) count.textContent = String(Math.round(eased * 100)).padStart(3, '0');
+            if (bar) bar.style.transform = `scaleX(${eased})`;
+            if (bootTux) bootTux.style.left = `${eased * 100}%`;
+            while (shown < lines.length && t >= shown / lines.length) {
                 const row = document.createElement('div');
-                row.innerHTML = status ? `${status} <span>${text}</span>` : text;
+                row.innerHTML = `<b>[ OK ]</b> <span>${lines[shown++]}</span>`;
                 log.appendChild(row);
-                timer = setTimeout(next, 120);
-            } else {
-                timer = setTimeout(finish, 280);
             }
+            if (t < 1) raf = requestAnimationFrame(tick);
+            else setTimeout(finish, 180);
         }
 
         events.forEach(ev => window.addEventListener(ev, finish, { passive: true }));
-        next();
+        raf = requestAnimationFrame(tick);
     }
 
-    /* ---------- Hero: type the command once ---------- */
-    function typeHero() {
-        const el = $('[data-typed]');
-        if (!el || reduceMotion) return;
-        const text = el.textContent;
-        el.textContent = '';
-        let i = 0;
-        (function step() {
-            if (i < text.length) {
-                el.textContent += text[i++];
-                setTimeout(step, 75);
-            }
-        })();
+    /* ---------- Smooth scrolling ----------
+       Wheel input eases toward a target instead of jumping. The page still scrolls natively,
+       so sticky sections, anchors, find-in-page and keyboard scrolling all keep working. */
+    const scroller = { target: 0, current: 0, running: false, enabled: false };
+
+    function scrollMax() {
+        return Math.max(0, root.scrollHeight - window.innerHeight);
     }
 
-    /* ---------- Layers ---------- */
-    function initLayers() {
+    function scrollStep() {
+        const diff = scroller.target - scroller.current;
+        if (Math.abs(diff) < 0.5) {
+            scroller.current = scroller.target;
+            window.scrollTo(0, scroller.current);
+            scroller.running = false;
+            return;
+        }
+        scroller.current += diff * 0.1;
+        window.scrollTo(0, scroller.current);
+        requestAnimationFrame(scrollStep);
+    }
+
+    function startScroll() {
+        if (scroller.running) return;
+        scroller.running = true;
+        scroller.current = window.scrollY;
+        requestAnimationFrame(scrollStep);
+    }
+
+    // Wheel events over something that scrolls on its own (the shell, a code block) belong to it.
+    function ownScroller(el, dy) {
+        for (; el && el !== document.body && el !== root; el = el.parentElement) {
+            const style = getComputedStyle(el);
+            if (!/(auto|scroll)/.test(style.overflowY) || el.scrollHeight <= el.clientHeight) continue;
+            if (dy < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
+        }
+        return false;
+    }
+
+    function initSmoothScroll() {
+        if (reduceMotion || !finePointer) return;
+        scroller.enabled = true;
+        root.classList.add('smooth-scroll');
+        scroller.target = scroller.current = window.scrollY;
+
+        window.addEventListener('wheel', e => {
+            if (e.ctrlKey || e.defaultPrevented || document.body.classList.contains('menu-open')) return;
+            let dy = e.deltaY;
+            if (e.deltaMode === 1) dy *= 32;
+            else if (e.deltaMode === 2) dy *= window.innerHeight;
+            if (Math.abs(e.deltaX) > Math.abs(dy) || ownScroller(e.target, dy)) return;
+            e.preventDefault();
+            if (!scroller.running) scroller.target = window.scrollY;
+            scroller.target = clamp(scroller.target + dy, 0, scrollMax());
+            startScroll();
+        }, { passive: false });
+
+        // Keyboard, scrollbar drags and anchor jumps move the page directly; follow them.
+        window.addEventListener('scroll', () => {
+            if (!scroller.running) scroller.target = scroller.current = window.scrollY;
+        }, { passive: true });
+    }
+
+    function smoothScrollTo(y) {
+        y = clamp(y, 0, scrollMax());
+        if (reduceMotion) { window.scrollTo(0, y); return; }
+        if (scroller.enabled) {
+            scroller.target = y;
+            startScroll();
+            return;
+        }
+        window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+
+    /* ---------- Sections ---------- */
+    let currentLayer = 0;
+
+    const sectionTop = (el) => el.getBoundingClientRect().top + window.scrollY;
+
+    function goTo(id) {
+        id = HASH_ALIASES[id] || id;
+        const el = document.getElementById(id);
+        if (el && isHome()) {
+            closeMenu();
+            smoothScrollTo(id === 'home' ? 0 : sectionTop(el));
+            history.replaceState(null, '', id === 'home' ? location.pathname : `#${id}`);
+        } else {
+            location.href = id === 'home' ? '/' : `/#${id}`;
+        }
+    }
+
+    function initSections() {
         const layers = $$('.layer[data-layer]');
         const links = $$('[data-layer-link]');
         const path = $('#sb-path');
+        const pod = $('#pod-zone');
         if (!layers.length) return;
-
-        document.body.dataset.layer = layers[0].dataset.layer;
 
         const setActive = (section) => {
             const n = section.dataset.layer;
@@ -158,23 +284,25 @@
             document.body.dataset.layer = n;
             links.forEach(a => a.classList.toggle('active', a.dataset.layerLink === n));
             if (path && section.dataset.path) path.textContent = section.dataset.path;
-            Portfolio.currentLayer = Number(n);
-            if (changed) document.dispatchEvent(new CustomEvent('layerchange', { detail: Number(n) }));
-            layerHint(Number(n));
+            const meta = (Portfolio.site.layers || [])[Number(n)];
+            if (pod && meta && isHome()) pod.textContent = meta.zone;
+            currentLayer = Number(n);
+            Portfolio.currentLayer = currentLayer;
+            if (changed) document.dispatchEvent(new CustomEvent('layerchange', { detail: currentLayer }));
+            layerHint(currentLayer);
         };
 
+        setActive(layers[0]);
         if ('IntersectionObserver' in window && layers.length > 1) {
             const io = new IntersectionObserver(entries => {
                 entries.forEach(entry => { if (entry.isIntersecting) setActive(entry.target); });
             }, { rootMargin: '-45% 0px -54% 0px' });
             layers.forEach(l => io.observe(l));
-        } else {
-            setActive(layers[0]);
         }
     }
 
     function initReveal() {
-        const items = $$('.reveal');
+        const items = $$('.reveal, [data-split]');
         if (!('IntersectionObserver' in window)) {
             items.forEach(el => el.classList.add('in'));
             return;
@@ -190,95 +318,161 @@
         items.forEach(el => io.observe(el));
     }
 
-    /* ---------- Smooth navigation ---------- */
-    let scrollAnim = 0;
+    /* ---------- Depth gauge: metres below the surface, from where the middle of the screen is ---------- */
+    function initDepth() {
+        const readout = $('#depth-readout');
+        const podDepth = $('#pod-depth');
+        const rail = $('.rail-line');
+        let tops = [];
+        let lastY = window.scrollY;
+        let ticking = false;
 
-    // Eased scroll with a duration that grows with distance; any wheel/touch/key input takes over.
-    function smoothScrollTo(y) {
-        cancelAnimationFrame(scrollAnim);
-        const start = window.scrollY;
-        const dist = y - start;
-        if (reduceMotion || Math.abs(dist) < 2) { window.scrollTo(0, y); return; }
-
-        const duration = Math.min(1500, 550 + Math.abs(dist) * 0.22);
-        const t0 = performance.now();
-        const interrupt = ['wheel', 'touchstart', 'keydown'];
-        const stop = () => {
-            interrupt.forEach(ev => window.removeEventListener(ev, cancel));
-            root.style.scrollBehavior = '';
+        const measure = () => {
+            tops = $$('.layer[data-layer]').map(l => l.getBoundingClientRect().top + window.scrollY);
         };
-        const cancel = () => { cancelAnimationFrame(scrollAnim); stop(); };
-        const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-        root.style.scrollBehavior = 'auto';
-        // Attach on the next tick so the key press that started the scroll doesn't cancel it.
-        setTimeout(() => interrupt.forEach(ev => window.addEventListener(ev, cancel, { passive: true })), 0);
-        const step = (now) => {
-            const t = Math.min(1, (now - t0) / duration);
-            window.scrollTo(0, start + dist * ease(t));
-            if (t < 1) scrollAnim = requestAnimationFrame(step);
-            else stop();
+        const update = () => {
+            ticking = false;
+            root.classList.toggle('scrolled', window.scrollY > window.innerHeight * 0.6);
+            const layers = Portfolio.site.layers || [];
+            if (!isHome() || tops.length !== layers.length || !layers.length) return;
+            // The probe point eases from the top of the screen to its middle over the first screenful,
+            // so the gauge reads 0 m at the surface.
+            const y = window.scrollY + window.innerHeight * 0.5 * Math.min(1, window.scrollY / window.innerHeight);
+            let i = 0;
+            while (i < tops.length - 1 && y >= tops[i + 1]) i++;
+            const next = Math.min(i + 1, tops.length - 1);
+            const t = next === i ? 0 : clamp((y - tops[i]) / ((tops[next] - tops[i]) || 1), 0, 1);
+            const metres = Math.round(layers[i].depth + (layers[next].depth - layers[i].depth) * t);
+            const label = metres ? `−${metres.toLocaleString('en-US')}` : '0';
+            if (readout) readout.textContent = label;
+            if (podDepth) podDepth.textContent = label;
+            if (rail) {
+                rail.style.setProperty('--rp', `${(((i + t) / Math.max(1, layers.length - 1)) * 100).toFixed(2)}%`);
+                // The little Tux leans into the direction you're swimming.
+                rail.style.setProperty('--rr', `${clamp((window.scrollY - lastY) * 1.5, -40, 40).toFixed(1)}deg`);
+            }
+            lastY = window.scrollY;
         };
-        scrollAnim = requestAnimationFrame(step);
+
+        const refresh = () => { measure(); update(); };
+        refresh();
+        window.addEventListener('resize', refresh);
+        window.addEventListener('load', refresh);
+        if (document.fonts) document.fonts.ready.then(refresh);
+        // fx.js announces layout changes (the pinned work section changes the page height).
+        document.addEventListener('portfolio:layout', refresh);
+        window.addEventListener('scroll', () => {
+            if (!ticking) { ticking = true; requestAnimationFrame(update); }
+        }, { passive: true });
     }
 
-    function goTo(id) {
-        const el = document.getElementById(id);
-        if (el && el.classList.contains('layer') && isHome()) {
-            smoothScrollTo(el.getBoundingClientRect().top + window.scrollY);
-            history.replaceState(null, '', id === 'shell' ? location.pathname : `#${id}`);
-        } else {
-            location.href = id === 'shell' ? '/' : `/#${id}`;
-        }
+    /* ---------- Mobile menu ---------- */
+    function openMenu() {
+        const menu = $('#menu');
+        if (!menu) return;
+        menu.hidden = false;
+        requestAnimationFrame(() => document.body.classList.add('menu-open'));
+        $('#menu-toggle').setAttribute('aria-expanded', 'true');
     }
 
+    function closeMenu() {
+        if (!document.body.classList.contains('menu-open')) return;
+        document.body.classList.remove('menu-open');
+        const toggle = $('#menu-toggle');
+        toggle.setAttribute('aria-expanded', 'false');
+        setTimeout(() => { if (!document.body.classList.contains('menu-open')) $('#menu').hidden = true; }, 800);
+    }
+
+    function initMenu() {
+        const toggle = $('#menu-toggle');
+        if (!toggle) return;
+        toggle.addEventListener('click', () => (document.body.classList.contains('menu-open') ? closeMenu() : openMenu()));
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+        window.addEventListener('resize', () => { if (window.innerWidth > 900) closeMenu(); });
+    }
+
+    /* ---------- Theme switch: the new theme spreads out from the button ---------- */
+    function initTheme() {
+        const btn = $('#theme-toggle');
+        if (!btn) return;
+        btn.addEventListener('click', e => {
+            const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+            const apply = () => { root.dataset.theme = next; local.set('theme', next); };
+            if (!document.startViewTransition || reduceMotion) { apply(); return; }
+
+            const r = btn.getBoundingClientRect();
+            const x = e.clientX || r.left + r.width / 2;
+            const y = e.clientY || r.top + r.height / 2;
+            const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+            root.classList.add('theme-switching');
+            const vt = document.startViewTransition(apply);
+            vt.ready.then(() => {
+                root.animate(
+                    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+                    { duration: 750, easing: 'cubic-bezier(.7, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' },
+                );
+            }).catch(() => { /* transition skipped */ });
+            vt.finished.finally(() => root.classList.remove('theme-switching'));
+        });
+    }
+
+    /* ---------- Navigation ---------- */
     function initNavigation() {
         document.addEventListener('click', e => {
-            const link = e.target.closest('a[href^="#"], a[href^="/#"]');
-            if (!link || !isHome() || e.metaKey || e.ctrlKey || e.shiftKey) return;
-            const id = link.getAttribute('href').split('#')[1];
-            if (!id || !document.getElementById(id)) return;
+            const link = e.target.closest('a[href*="#"]');
+            if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
+            const url = new URL(link.href, location.href);
+            if (url.pathname !== location.pathname || !isHome()) {
+                closeMenu();
+                return;
+            }
+            const id = url.hash.slice(1);
+            if (!id || !document.getElementById(HASH_ALIASES[id] || id)) return;
             e.preventDefault();
             goTo(id);
         });
 
-        // Whole project cards are clickable; the title link keeps keyboard access.
+        // Whole cards and htop rows are clickable; the title link keeps keyboard access.
         document.addEventListener('click', e => {
             const card = e.target.closest('[data-href]');
             if (!card || e.target.closest('a, button') || window.getSelection().toString()) return;
             location.href = card.dataset.href;
         });
 
-        // vim-style layer hopping: j = down a layer, k = up a layer.
+        // vim-style section hopping: j = next section, k = previous.
         document.addEventListener('keydown', e => {
             if (!isHome() || typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
             if (e.key !== 'j' && e.key !== 'k') return;
             const layers = Portfolio.site.layers;
-            const next = Portfolio.currentLayer + (e.key === 'j' ? 1 : -1);
+            const next = visibleLayer() + (e.key === 'j' ? 1 : -1);
             if (layers[next]) goTo(layers[next].id);
         });
 
-        // Man pages: ← / → flip between projects.
-        const pager = $$('.man-pager a');
-        if (pager.length === 2) {
+        // Specimen files: ← / → flip between projects.
+        const prev = $('.case-prev');
+        const next = $('.next-big');
+        if (prev && next) {
             document.addEventListener('keydown', e => {
                 if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
-                if (e.key === 'ArrowLeft') location.href = pager[0].href;
-                if (e.key === 'ArrowRight') location.href = pager[1].href;
+                if (e.key === 'ArrowLeft') location.href = prev.href;
+                if (e.key === 'ArrowRight') location.href = next.href;
             });
         }
     }
 
     /* ---------- Small page wiring ---------- */
     function initMisc() {
-        const login = $('#login-time');
-        if (login) {
-            login.textContent = new Date().toLocaleString(undefined, {
-                weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
-            });
-        }
         const year = $('#year');
         if (year) year.textContent = new Date().getFullYear();
+
+        // Plain mailto links get the same web-mail fallback.
+        document.addEventListener('click', e => {
+            const a = e.target.closest('a[href^="mailto:"]');
+            if (!a || e.defaultPrevented) return;
+            const url = new URL(a.href);
+            watchMailHandoff(decodeURIComponent(url.pathname), url.searchParams.get('subject') || '');
+        });
 
         document.addEventListener('click', e => {
             const btn = e.target.closest('[data-copy]');
@@ -286,7 +480,7 @@
             const value = btn.dataset.copy;
             if (navigator.clipboard) {
                 navigator.clipboard.writeText(value).then(
-                    () => toast(`copied <b>${value}</b> to clipboard`),
+                    () => toast(`copied <b>${value}</b> to the clipboard`),
                     () => toast('copy failed — select it manually'));
             }
         });
@@ -302,26 +496,27 @@
                 pos = 0;
                 unlock('konami');
                 tuxSay('+30 lives. You clearly grew up with a controller in hand.', 6000);
+                document.dispatchEvent(new Event('portfolio:konami'));
             }
         });
     }
 
     /* ---------- Tux ---------- */
     const LAYER_HINTS = [
-        "Hi, I'm Tux. Scroll to descend the stack, or press <code>`</code> to open a real shell.",
-        'These are running processes. Click a card to read its man page.',
-        'Each service draws its stack as a pipeline. Watch the packet hop.',
-        "Every module links to the projects that load it. They're clickable.",
-        'Psst… the shell knows <code>neofetch</code>.',
-        'Bottom of the stack! Plug into a port, or try <code>sudo hire-me</code> in the shell.',
+        "Hi, I'm Tux! This is my human's portfolio. Scroll down and we'll dive in together.",
+        "Sunlight zone. These are the projects, kept on ice. Wipe the frost off, or click one.",
+        'Twilight zone. The pressure gauges are skills, from tools down to hardware.',
+        "Midnight zone. That's my human's crew badge. Go on, grab it and swing it.",
+        "The abyss. Bottom of the stack! Send a message in a bottle and I'll carry it up.",
     ];
     const POKE_HINTS = [
-        'Press <code>j</code> / <code>k</code> to hop between layers, vim-style.',
-        'Try <code>ls -a</code> in the shell. Some files are hidden.',
-        'Ever tried <code>cat /dev/coffee</code>?',
-        '<code>htop</code> shows everything that is running.',
-        'The Konami code still works on this machine.',
-        'Click the <code>secrets</code> counter up top for clues.',
+        'Drag me and let go. I dare you.',
+        'Fish swim past sometimes. Click one and I\'ll catch it.',
+        'Press <code>j</code> / <code>k</code> to hop between zones.',
+        'Press <code>`</code> for a real shell. Try <code>tuxsay</code>.',
+        'Ever tried <code>cat /dev/coffee</code> in the shell?',
+        'The Konami code still works down here.',
+        'The fish counter up top counts secrets. Click it for clues.',
     ];
     const shownHints = new Set();
     let bubbleTimer;
@@ -350,51 +545,47 @@
     }
 
     function layerHint(n) {
-        if (!isHome() || shownHints.has(n)) return;
-        // Small screens get only the welcome and the last-layer nudge; bubbles would cover the content.
-        if (window.innerWidth < 760 && n !== 0 && n !== 5) return;
+        if (!isHome() || shownHints.has(n) || !LAYER_HINTS[n]) return;
+        // Small screens get only the welcome and the last-section nudge; bubbles would cover the content.
+        if (window.innerWidth < 760 && n !== 0 && n !== LAYER_HINTS.length - 1) return;
         shownHints.add(n);
         // The first hint waits for the hero to settle.
-        setTimeout(() => tuxSay(LAYER_HINTS[n]), n === 0 ? 2600 : 500);
+        setTimeout(() => tuxSay(LAYER_HINTS[n]), n === 0 ? 3200 : 600);
+    }
+
+    // Tux's next hint, used when he's poked (tux.js); the fifth poke unlocks a secret.
+    function pokeTux() {
+        pokes++;
+        if (pokes === 5) {
+            unlock('tux');
+            tuxSay("OK OK, you found me. Here's a real tip: the shell has tab completion.");
+            return;
+        }
+        tuxSay(POKE_HINTS[(pokes - 1) % POKE_HINTS.length]);
     }
 
     function initTux() {
-        const tux = $('#tux');
-        const body = $('#tux-body');
-        if (!tux || !body) return;
+        if (!$('#tux')) return;
 
-        body.addEventListener('click', () => {
-            pokes++;
-            tux.classList.remove('poked');
-            void tux.offsetWidth;
-            tux.classList.add('poked');
-            if (pokes === 5) {
-                unlock('tux');
-                tuxSay("OK OK, you found me. Here's a real tip: the shell has tab completion.");
-                return;
-            }
-            tuxSay(POKE_HINTS[(pokes - 1) % POKE_HINTS.length]);
-        });
-
-        if (document.body.classList.contains('page-man')) {
-            setTimeout(() => tuxSay('Use <kbd>←</kbd> <kbd>→</kbd> to flip through processes.'), 1500);
+        if (document.body.classList.contains('page-case')) {
+            setTimeout(() => tuxSay('A specimen file! Wipe the ice, or press <kbd>←</kbd> <kbd>→</kbd> for the next one.'), 1800);
         } else if (document.body.classList.contains('page-panic')) {
-            setTimeout(() => tuxSay('Even I get lost sometimes. Try <code>cd ~</code> in the shell.'), 1200);
+            setTimeout(() => tuxSay("I think we drifted off the map. Let's swim back to the surface."), 1200);
         }
     }
 
-    // The layer under the middle of the viewport, measured now (the observer can lag behind jumps).
+    // The section under the middle of the viewport, measured now (the observer can lag behind jumps).
     function visibleLayer() {
         const mid = window.innerHeight / 2;
         const hit = $$('.layer[data-layer]').find(l => {
             const r = l.getBoundingClientRect();
             return r.top <= mid && r.bottom >= mid;
         });
-        return hit ? Number(hit.dataset.layer) : Portfolio.currentLayer;
+        return hit ? Number(hit.dataset.layer) : currentLayer;
     }
 
     window.Portfolio = {
-        SECRETS, unlock, foundSecrets, toast, tuxSay, goTo, smoothScrollTo, visibleLayer, reduceMotion,
+        SECRETS, unlock, foundSecrets, toast, openMail, webMailLinks, tuxSay, pokeTux, goTo, smoothScrollTo, visibleLayer, reduceMotion, finePointer,
         storage: { local, session }, currentLayer: 0, site: null, startedAt: Date.now(),
     };
 
@@ -405,16 +596,24 @@
 
         renderSecretCount();
         initMisc();
-        initReveal();
+        initTheme();
+        initMenu();
         initNavigation();
+        initDepth();
+        initSmoothScroll();
         initKonami();
         initTux();
 
         runBoot(site, () => {
             root.classList.add('ready');
             document.dispatchEvent(new Event('portfolio:ready'));
-            typeHero();
-            initLayers();
+            initReveal();
+            initSections();
+            // A deep link is resolved after layout settles (the pinned work section changes heights).
+            const hash = location.hash.slice(1);
+            if (hash && isHome() && document.getElementById(hash)) {
+                setTimeout(() => window.scrollTo(0, sectionTop(document.getElementById(hash))), 60);
+            }
         });
     });
 })();

@@ -3,78 +3,95 @@
 {% set page_title = project.name ~ ' · ' ~ project.type ~ ' — ' ~ data.name %}
 {% set page_description = project.mission ~ ' ' ~ project.description %}
 
-{% block body_class %}page-man{% endblock %}
+{% block body_class %}page-case{% endblock %}
 {% block sb_path %}/usr/projects/{{ project.id }}{% endblock %}
 
 {% block content %}
-<article class="man layer layer-1" data-layer="1" data-path="/usr/projects/{{ project.id }}">
-    <nav class="crumbs" aria-label="Breadcrumb">
-        <a href="{{ url_for('home') }}#userspace">{{ icon('arrow-left') }} /usr/projects</a>
-        <span class="dim">/ {{ project.id }}</span>
-    </nav>
-
-    <p class="layer-cmd"><span class="ps1">{{ data.handle }}@portfolio:~$</span> man {{ project.id }}</p>
-
-    <header class="man-head">
-        <span class="man-rule">{{ project.id | upper }}(1)<span>Portfolio Manual</span>{{ project.id | upper }}(1)</span>
-        <div class="proc-meta">
-            <span class="pid">PID {{ pid }}</span>
-            <span class="state"><i></i>{{ project.status | replace('[', '') | replace(']', '') }}</span>
+<article class="case layer" data-layer="1" data-path="/usr/projects/{{ project.id }}">
+    <header class="wrap case-head">
+        <nav class="crumbs enter" style="--e: 0" aria-label="Breadcrumb">
+            <a href="{{ url_for('home') }}#work" data-cursor="back">{{ icon('arrow-left') }} Back to the ice</a>
+            <span class="dim">/usr/projects/{{ project.id }}</span>
+            <span class="crumbs-cmd"><span class="ps1">$</span> man {{ project.id }}</span>
+        </nav>
+        <div class="case-meta enter" style="--e: 1">
+            <span class="depth-tag"><b>Specimen {{ '%02d' % (index + 1) }}</b><span>of {{ '%02d' % data.projects | length }}</span></span>
+            <span class="state"><i></i>{{ project.status | replace('[', '') | replace(']', '') | title }}</span>
+            <span class="dim mono">PID {{ pid }}</span>
         </div>
-        <h1 style="view-transition-name: title-{{ project.id }}">{{ project.name }}</h1>
-        <p class="proc-type">{{ project.type }}</p>
+        <h1 class="case-title" style="view-transition-name: title-{{ project.id }}">{{ project.name }}</h1>
+        <p class="case-type enter" style="--e: 2">{{ project.type }}</p>
+        <p class="case-mission enter" style="--e: 3">{{ project.mission }}</p>
     </header>
 
-    <section class="man-sec">
-        <h2>Synopsis</h2>
-        <p class="man-mission">{{ project.mission }}</p>
-    </section>
-
-    <section class="man-sec">
-        <h2>Description</h2>
-        <p>{{ project.description }}</p>
-    </section>
-
-    <section class="man-sec">
-        <h2>Architecture</h2>
-        <p>{{ project.details.architecture }}</p>
-        <div class="pipe" role="list" aria-label="Tech stack pipeline" style="--n: {{ project.tech_stack | length }}">
-            {% for tech in project.tech_stack %}
-            <span class="pipe-node" role="listitem" style="--i: {{ loop.index0 }}">{{ tech }}</span>
-            {% endfor %}
+    <div class="wrap">
+        <div class="ice-block case-visual enter" style="--e: 4" data-cursor="wipe">
+            <canvas data-visual="{{ project.visual | default('network') }}" data-seed="{{ index }}" data-large aria-hidden="true"></canvas>
+            <canvas class="frost" aria-hidden="true"></canvas>
+            <span class="ice-shine" aria-hidden="true"></span>
+            <ul class="case-stack" aria-label="Tech stack">
+                {% for t in project.tech_stack %}<li style="--d: {{ loop.index0 }}">{{ t }}</li>{% endfor %}
+            </ul>
         </div>
-    </section>
 
-    <section class="man-sec">
-        <h2>Features</h2>
-        <ul class="journal">
-            {% for feature in project.details.features %}
-            <li><span class="ok">[  OK  ]</span> {{ feature }}</li>
-            {% endfor %}
-        </ul>
-    </section>
+        <div class="case-body">
+            <aside class="case-aside reveal">
+                <div class="specimen-tag">
+                    <span class="tag-hole" aria-hidden="true"></span>
+                    <dl>
+                        <div><dt>Type</dt><dd>{{ project.type }}</dd></div>
+                        <div><dt>Status</dt><dd class="warn">{{ project.status | replace('[', '') | replace(']', '') | title }}</dd></div>
+                        <div><dt>Stack</dt><dd>{{ project.tech_stack | join(', ') }}</dd></div>
+                        <div><dt>Found at</dt><dd class="mono">/usr/projects/{{ project.id }}</dd></div>
+                    </dl>
+                </div>
+                {% if project.repo %}<a class="btn magnetic" href="{{ project.repo }}" target="_blank" rel="noopener" data-cursor="open">{{ icon('github') }} View source on GitHub</a>{% endif %}
+                <a class="btn btn-beak magnetic" href="{{ url_for('home') }}#contact">Talk about this project {{ icon('arrow-right') }}</a>
+            </aside>
 
-    <section class="man-sec">
-        <h2>Bugs &amp; challenges</h2>
-        <ul class="journal">
-            <li class="warn-line"><span class="warn">[ WARN ]</span> {{ project.details.challenges }}</li>
-        </ul>
-    </section>
+            <div class="case-sections">
+                <section class="case-sec reveal">
+                    <h2><span class="mono dim">01</span> Overview</h2>
+                    <p class="case-lede">{{ project.description }}</p>
+                </section>
 
-    <nav class="man-pager" aria-label="More projects">
-        <a class="pager-card" href="{{ url_for('project_details', project_id=prev_project.id) }}">
-            <span class="dim">{{ icon('arrow-left') }} previous process</span>
-            <b>{{ prev_project.name }}</b>
-        </a>
-        <a class="pager-card next" href="{{ url_for('project_details', project_id=next_project.id) }}">
-            <span class="dim">next process {{ icon('arrow-right') }}</span>
-            <b>{{ next_project.name }}</b>
+                <section class="case-sec reveal">
+                    <h2><span class="mono dim">02</span> Anatomy</h2>
+                    <p>{{ project.details.architecture }}</p>
+                    <div class="pipe" role="list" aria-label="Tech stack pipeline" style="--n: {{ project.tech_stack | length }}">
+                        {% for t in project.tech_stack %}
+                        <span class="pipe-node" role="listitem" style="--i: {{ loop.index0 }}">{{ t }}</span>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <section class="case-sec reveal">
+                    <h2><span class="mono dim">03</span> What it does</h2>
+                    <ul class="features">
+                        {% for feature in project.details.features %}
+                        <li class="feature reveal" style="--d: {{ loop.index0 }}; --tilt: {{ [-1.2, 0.9, -0.6][loop.index0 % 3] }}deg"><span class="feature-n">{{ '%02d' % loop.index }}</span>{{ feature }}</li>
+                        {% endfor %}
+                    </ul>
+                </section>
+
+                <section class="case-sec reveal">
+                    <h2><span class="mono dim">04</span> Known predators <span class="dim h2-note">(the hard part)</span></h2>
+                    <div class="challenge">
+                        <span class="challenge-tag">[ WARN ]</span>
+                        <p>{{ project.details.challenges }}</p>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <nav class="case-next" aria-label="More projects">
+        <a class="case-prev wrap" href="{{ url_for('project_details', project_id=prev_project.id) }}" data-cursor="prev">{{ icon('arrow-left') }} <span class="dim">Previous specimen</span> {{ prev_project.name }}</a>
+        <a class="next-big" href="{{ url_for('project_details', project_id=next_project.id) }}" data-cursor="next">
+            <span class="wrap next-label"><span class="kicker">Next specimen</span><span class="dim">{{ next_project.type }}</span></span>
+            <span class="next-marquee" aria-hidden="true"><span>{% for _ in range(4) %}{{ next_project.name }} <i>→</i> {% endfor %}</span><span>{% for _ in range(4) %}{{ next_project.name }} <i>→</i> {% endfor %}</span></span>
+            <span class="sr-only">{{ next_project.name }}</span>
         </a>
     </nav>
-
-    <div class="man-foot">
-        <a class="btn btn-ghost" href="{{ url_for('home') }}#userspace">{{ icon('arrow-left') }} All processes</a>
-        <a class="btn btn-primary" href="{{ url_for('home') }}#hardware">Get in touch {{ icon('arrow-right') }}</a>
-    </div>
 </article>
 {% endblock %}
