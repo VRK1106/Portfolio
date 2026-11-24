@@ -1,0 +1,560 @@
+{
+  "site": {
+    "name": "Reshekumar V",
+    "handle": "reshekumar",
+    "tagline": "Python Backend Engineer | Cloud-Native | Hardware Enthusiast",
+    "species": "Aptenodytes reshekumarii",
+    "roles": [
+      "Python backend engineer",
+      "cloud-native engineer",
+      "hardware enthusiast"
+    ],
+    "motto": "Bridging high-level logic with low-level performance.",
+    "about": "I am a passionate software engineer bridging the gap between software and hardware. With a strong foundation in backend development and a keen interest in low-level systems, I build scalable, efficient, and robust solutions.",
+    "profile": {
+      "title": "SYSTEM ARCHITECT",
+      "specs": [
+        [
+          "OS",
+          "Linux (Ubuntu/WSL)"
+        ],
+        [
+          "Role",
+          "Backend & Cloud-Native Engineer"
+        ],
+        [
+          "Shell",
+          "Zsh / Bash"
+        ],
+        [
+          "Lang",
+          "Python, Java"
+        ],
+        [
+          "Core",
+          "Docker, Kubernetes"
+        ],
+        [
+          "Hardware",
+          "Raspberry Pi, sensors"
+        ]
+      ],
+      "uptime": "19 Years",
+      "status": "Building scalable infrastructure",
+      "statements": [
+        [
+          "IDENTITY_VERIFIED",
+          "I am a Backend Engineer who refuses to ignore the hardware. While others treat the server as a black box, I optimize for what's inside it."
+        ],
+        [
+          "MISSION",
+          "Bridging the gap between high-level Python logic and low-level system performance. Whether orchestrating containers with Kubernetes or engineering efficient data structures for real-time processing, I build systems that are not just functional, but efficient."
+        ],
+        [
+          "CURRENT_OBJECTIVE",
+          "Leveraging Linux environments to deploy scalable, containerized solutions (Docker) that solve real-world data problems."
+        ]
+      ]
+    },
+    "skills": {
+      "Tools": [
+        {
+          "name": "Git",
+          "level": 95
+        },
+        {
+          "name": "VS Code",
+          "level": 92
+        },
+        {
+          "name": "Terminal",
+          "level": 98
+        }
+      ],
+      "Backend/Databases": [
+        {
+          "name": "Python",
+          "level": 95
+        },
+        {
+          "name": "FastAPI",
+          "level": 90
+        },
+        {
+          "name": "SQL",
+          "level": 85
+        },
+        {
+          "name": "MongoDB",
+          "level": 80
+        }
+      ],
+      "DevOps": [
+        {
+          "name": "Docker",
+          "level": 90
+        },
+        {
+          "name": "Kubernetes",
+          "level": 85
+        },
+        {
+          "name": "Linux",
+          "level": 88
+        },
+        {
+          "name": "CI/CD",
+          "level": 82
+        }
+      ],
+      "Hardware": [
+        {
+          "name": "Arduino",
+          "level": 90
+        },
+        {
+          "name": "Raspberry Pi",
+          "level": 85
+        },
+        {
+          "name": "Sensors",
+          "level": 80
+        }
+      ]
+    },
+    "skill_blurbs": {
+      "Tools": "What I have open every day.",
+      "Backend/Databases": "Where requests turn into responses.",
+      "DevOps": "Shipping it, and keeping it running.",
+      "Hardware": "Where software meets the physical world."
+    },
+    "projects": [
+      {
+        "id": "shellsense",
+        "visual": "palette",
+        "name": "ShellSense",
+        "type": "AI Command Agent for Windows",
+        "status": "[LIVE]",
+        "repo": "https://github.com/VRK1106/ShellSense",
+        "mission": "Turn plain-language requests into system actions from one keyboard bar.",
+        "tech_stack": [
+          "Python",
+          "FastAPI",
+          "Groq LLM",
+          "scikit-learn",
+          "PyQt6",
+          "Firestore"
+        ],
+        "description": "A keyboard-first command palette for Windows, in the spirit of Spotlight or Raycast. A scikit-learn intent classifier (94% accuracy) takes the fast first pass, and a Groq LLM handles the rest.",
+        "details": {
+          "architecture": "A PyQt6 frosted-glass bar runs from the system tray. Each request goes through the intent classifier first and falls back to the Groq LLM. A FastAPI web dashboard on Firestore manages snippets and shortcuts, with client-side AES-GCM encryption for anything sensitive.",
+          "features": [
+            "Calculations, unit, currency and timezone conversion",
+            "Recent downloads, timers and startup app cleanup",
+            "Whitelist safety layer that blocks unapproved admin commands"
+          ],
+          "challenges": "Letting a language model trigger system actions safely: a whitelist checked against 200+ validated parameters stops admin commands that were never approved."
+        }
+      },
+      {
+        "id": "placement-qa",
+        "visual": "rag",
+        "name": "Placement QA",
+        "type": "Local RAG Retrieval System",
+        "status": "[IN DEVELOPMENT]",
+        "repo": "https://github.com/VRK1106/Local_Database_QA",
+        "mission": "Answer placement questions from private records without data leaving the machine.",
+        "tech_stack": [
+          "Python",
+          "Flask",
+          "Ollama",
+          "ChromaDB",
+          "Sentence-Transformers",
+          "SQL"
+        ],
+        "description": "An offline RAG system for a university placement cell. Documents, spreadsheets and records are embedded into a vector store and answered by a local LLM through Ollama.",
+        "details": {
+          "architecture": "Documents are chunked and embedded with Sentence-Transformers into ChromaDB. Structured questions go to SQL and open questions to vector search, then a local Ollama model writes the answer. Every query path checks the caller's role first.",
+          "features": [
+            "Three roles (student, placement officer, developer) with separate portals",
+            "Row-level isolation: students only see their own records",
+            "Document manager with public and internal visibility"
+          ],
+          "challenges": "Keeping role checks airtight on every query path, so a student cannot pull peers' data through a clever aggregate question."
+        }
+      },
+      {
+        "id": "ai-learning-platform",
+        "visual": "voice",
+        "name": "AI Learning Platform",
+        "type": "Talent Management / EdTech",
+        "status": "[IN DEVELOPMENT]",
+        "repo": "https://github.com/VRK1106/Talent-Management-Platform-for-Employee-Performance-and-Career-Growth",
+        "mission": "Train, test and track employees with AI in one place.",
+        "tech_stack": [
+          "Python",
+          "Flask",
+          "Groq (Whisper, Llama)",
+          "NVIDIA NIM",
+          "JavaScript",
+          "face-api.js"
+        ],
+        "description": "A training platform with document Q&A on uploaded files, AI-generated exams with webcam proctoring, and a voice assistant that chains speech-to-text, an LLM and text-to-speech.",
+        "details": {
+          "architecture": "A Flask MVC app with separate trainee, manager and admin portals. PDFs feed a RAG engine for Q&A and exam generation; the voice assistant uses tool calling to fetch metrics, list exams or create announcements.",
+          "features": [
+            "AI exam and 6-day sprint plan generation from PDFs",
+            "Webcam proctoring with face-api.js",
+            "Voice chatbot: speech-to-text, LLM, text-to-speech"
+          ],
+          "challenges": "Keeping a UI with many modules consistent, solved with a reusable CSS design-token system shared across all of them."
+        }
+      },
+      {
+        "id": "campity",
+        "visual": "network",
+        "name": "Campity",
+        "type": "Campus Digital Platform",
+        "status": "[IN DEVELOPMENT]",
+        "repo": "https://github.com/VRK1106/Campity",
+        "mission": "Solving urgent daily student problems.",
+        "tech_stack": [
+          "Python",
+          "FastAPI",
+          "MongoDB",
+          "Docker"
+        ],
+        "description": "An async FastAPI and MongoDB backend that matches student help requests to campus microtasks. Services are containerized with Docker and load-tested at peak traffic.",
+        "details": {
+          "architecture": "Microservices architecture checking in with a central auth service.",
+          "features": [
+            "Real-time updates for campus events",
+            "Student marketplace for books and tools",
+            "Secure authentication system"
+          ],
+          "challenges": "Handling spikes in traffic during exam seasons and ensuring low-latency database queries."
+        }
+      },
+      {
+        "id": "optislot",
+        "visual": "parking",
+        "name": "OptiSlot",
+        "type": "Smart City Infrastructure / IoT",
+        "status": "[IN DEVELOPMENT]",
+        "repo": "https://github.com/VRK1106/Optislot",
+        "mission": "Replacing hardware sensors with AI logic.",
+        "tech_stack": [
+          "Kubernetes",
+          "Docker",
+          "Python",
+          "OpenCV"
+        ],
+        "description": "Architected a 'Gate-Centric' system utilizing Bin-Packing algorithms to optimize parking density. Orchestrated microservices on K8s.",
+        "details": {
+          "architecture": "Edge-computing setup with cameras processing feeds locally before sending metadata to cloud.",
+          "features": [
+            "License plate recognition",
+            "Real-time parking slot availability",
+            "Bin-packing algorithm for optimal space usage"
+          ],
+          "challenges": "Optimizing OpenCV models to run efficiently on low-power edge devices."
+        }
+      },
+      {
+        "id": "agent-pengu",
+        "visual": "agent",
+        "name": "Agent Pengu",
+        "type": "Local AI Agent / Windows Automation",
+        "status": "[IN DEVELOPMENT]",
+        "repo": "https://github.com/VRK1106/Agent-Pengu",
+        "mission": "An AI agent that lives on your laptop, not in the cloud.",
+        "tech_stack": [
+          "Python",
+          "Ollama",
+          "FastAPI",
+          "Playwright",
+          "faster-whisper",
+          "pywin32"
+        ],
+        "description": "A terminal agent with 73 real tools for Windows, driven by a local model through Ollama. Ask in plain words: it finds files, merges PDFs, runs apps and Git, and sits in meetings to hand back notes, all without data leaving the machine.",
+        "details": {
+          "architecture": "A router classifies each message as chat, lookup or task before any tool is offered. Lookups get read-only tools; tasks run the full agent loop behind an intent guard, with every file change snapshotted to an undo journal. A FastAPI backend exposes the same agent over REST.",
+          "features": [
+            "Files, PDFs, system and Git tools with one-step undo",
+            "Joins Meet, Zoom, Teams and Webex muted, transcribes and writes notes",
+            "Local memory of people, facts and preferences in SQLite"
+          ],
+          "challenges": "Small local models call tools whenever tools are on the table, so routing intent first and guarding every destructive action was key to keeping it safe."
+        }
+      }
+    ],
+    "contact": {
+      "linkedin": "https://www.linkedin.com/in/reshekumar-vijayakumar-008530326",
+      "linkedin_label": "linkedin.com/in/reshekumar-vijayakumar",
+      "email": "vrk1711@gmail.com",
+      "github": "https://github.com/VRK1106",
+      "github_label": "github.com/VRK1106"
+    },
+    "site_url": "https://vrk1711-portfolio.web.app"
+  },
+  "resume": {
+    "summary": "Third-year B.E. CSE student who builds and ships full-stack and LLM agent systems. Builds Python/FastAPI backends, PostgreSQL schemas, role-based access, LLM tool calling and local RAG with vector search, and deploys with Docker. Wants to own features end to end, from schema and API to agent workflow and release.",
+    "education": [
+      {
+        "school": "KPR Institute of Engineering and Technology",
+        "location": "Coimbatore, India",
+        "degree": "B.E. Computer Science and Engineering",
+        "dates": "Expected May 2028",
+        "coursework": [
+          "Data Structures and Algorithms",
+          "DBMS",
+          "Operating Systems",
+          "Computer Networks",
+          "OOP"
+        ]
+      }
+    ],
+    "skills": [
+      {
+        "group": "Languages",
+        "roles": [
+          "backend",
+          "ai-agent",
+          "devops",
+          "fullstack"
+        ],
+        "items": [
+          "Python",
+          "SQL",
+          "JavaScript",
+          "Java",
+          "C/C++",
+          "HTML/CSS"
+        ]
+      },
+      {
+        "group": "AI and Agents",
+        "roles": [
+          "ai-agent",
+          "fullstack",
+          "backend"
+        ],
+        "items": [
+          "LLM APIs (Groq, Llama)",
+          "tool/function calling",
+          "RAG",
+          "embeddings",
+          "vector search",
+          "Ollama",
+          "scikit-learn"
+        ]
+      },
+      {
+        "group": "Backend and Data",
+        "roles": [
+          "backend",
+          "fullstack",
+          "ai-agent",
+          "devops"
+        ],
+        "items": [
+          "FastAPI",
+          "Flask",
+          "REST APIs",
+          "auth and RBAC",
+          "PostgreSQL",
+          "Supabase",
+          "MongoDB",
+          "Firebase Firestore",
+          "SQLite"
+        ]
+      },
+      {
+        "group": "Shipping",
+        "roles": [
+          "devops",
+          "backend",
+          "fullstack",
+          "ai-agent"
+        ],
+        "items": [
+          "Git",
+          "GitHub",
+          "Docker",
+          "Render",
+          "Linux (Ubuntu)"
+        ]
+      }
+    ],
+    "projects": {
+      "shellsense": {
+        "roles": [
+          "ai-agent",
+          "backend",
+          "fullstack"
+        ],
+        "dates": "May 2026 - Present",
+        "stack_line": "Python, FastAPI, Groq LLM, PyQt6, Firestore",
+        "tag": "Live",
+        "bullets": [
+          "Built a keyboard-first agent that turns natural-language requests into system actions, using a Groq LLM with a scikit-learn intent classifier (94% accuracy) as a fast first pass.",
+          "Added a whitelist safety layer, backed by a validation set of 200+ parameters, that blocks unapproved admin commands before they run.",
+          "Shipped a FastAPI web dashboard on Firestore, deployed live on Render; open source (MIT), released as v1.3.0."
+        ]
+      },
+      "placement-qa": {
+        "roles": [
+          "ai-agent",
+          "backend"
+        ],
+        "dates": "2026 - Present",
+        "stack_line": "Python, Ollama, Vector Search",
+        "bullets": [
+          "Built a private, on-device RAG system for a university placement cell: documents are embedded into a vector store and answered by a local LLM through Ollama, so no data leaves the machine.",
+          "Designed role-based access with three roles (placement officer, student, developer) and separate portals for each, with permission checks on every query path.",
+          "Built a three-mode query interface; hardened auth and input handling before deployment."
+        ]
+      },
+      "ai-learning-platform": {
+        "roles": [
+          "ai-agent",
+          "fullstack"
+        ],
+        "dates": "2026",
+        "stack_line": "Groq (Whisper, Llama), NVIDIA NIM, JavaScript, face-api.js",
+        "bullets": [
+          "Built document Q&A on uploaded files, AI exam creation with webcam proctoring (face-api.js), and a voice chatbot chaining speech-to-text, LLM and text-to-speech.",
+          "Built a reusable CSS design-token system for a consistent UI across modules."
+        ]
+      },
+      "campity": {
+        "roles": [
+          "backend",
+          "devops",
+          "fullstack"
+        ],
+        "dates": "Sep 2025 - Apr 2026",
+        "stack_line": "Python, FastAPI, MongoDB, Docker",
+        "bullets": [
+          "Designed an async FastAPI and MongoDB backend that matches student help requests to campus microtasks.",
+          "Containerized services with Docker and load-tested them at peak traffic."
+        ]
+      },
+      "agent-pengu": {
+        "roles": [
+          "ai-agent",
+          "backend"
+        ],
+        "draft": true,
+        "dates": "",
+        "stack_line": "Python, Ollama, FastAPI, Playwright, faster-whisper, pywin32",
+        "bullets": [
+          "Built a local terminal agent with 73 Windows tools driven by a model running through Ollama, so no data leaves the machine.",
+          "Routed each message as chat, lookup or task before any tool is offered, and guarded every destructive action with an undo journal.",
+          "Exposed the same agent over a FastAPI REST backend; meeting mode joins calls muted, transcribes and writes notes."
+        ]
+      },
+      "optislot": {
+        "roles": [
+          "devops",
+          "backend"
+        ],
+        "draft": true,
+        "dates": "",
+        "stack_line": "Kubernetes, Docker, Python, OpenCV",
+        "bullets": [
+          "Architected a gate-centric parking system that uses bin-packing to optimize parking density.",
+          "Orchestrated the microservices on Kubernetes, with camera feeds processed on edge devices before metadata reaches the cloud."
+        ]
+      }
+    },
+    "experience": [
+      {
+        "role": "Database Designer Intern",
+        "org": "Starlit Steel Building Solutions",
+        "location": "Coimbatore, India",
+        "dates": "Dec 2025 - Jan 2026",
+        "roles": [
+          "backend",
+          "fullstack",
+          "devops"
+        ],
+        "bullets": [
+          "Designed and deployed a normalized Supabase (PostgreSQL) schema for an automated Gate Entry System, cutting storage overhead by 25%.",
+          "Built event triggers that capture entry/exit timestamps from the web UI, improving query speed by 15% across 150+ daily logistics operations and 500+ daily records."
+        ]
+      },
+      {
+        "role": "Python Full-Stack Virtual Intern (Cohort 7.0)",
+        "org": "Infosys Springboard",
+        "location": "Remote",
+        "dates": "Jun 2026 - Sep 2026",
+        "roles": [
+          "fullstack",
+          "backend"
+        ],
+        "bullets": [
+          "Built full-stack web app modules in Python in an industry-simulated team, using Git across integration milestones."
+        ]
+      }
+    ],
+    "leadership": [
+      {
+        "role": "Technical Coordinator, Software Development Club",
+        "org": "KPR Institute of Engineering and Technology",
+        "location": "Coimbatore, India",
+        "dates": "Jan 2025 - Present",
+        "roles": [
+          "backend",
+          "ai-agent",
+          "devops",
+          "fullstack"
+        ],
+        "bullets": [
+          "Led 8+ workshops for 60+ members on Docker, Python microservices and clean code; ran bi-weekly sprints for a 4-person product team (Ignittron)."
+        ]
+      }
+    ],
+    "achievements": [
+      {
+        "text": "1st place, IDeatex institutional exhibition: GPS-free edge-AI parking navigation (dead reckoning), validated live on hardware.",
+        "roles": [
+          "backend",
+          "ai-agent",
+          "devops",
+          "fullstack"
+        ]
+      },
+      {
+        "text": "Co-developed QuietScan: sound + YOLOv8 surveillance; cut false positives by 20%, alerts in 1.2 s.",
+        "roles": [
+          "ai-agent",
+          "backend"
+        ]
+      }
+    ],
+    "certifications": [
+      {
+        "text": "Google Developer Program: Full Stack Development",
+        "roles": [
+          "fullstack",
+          "backend"
+        ]
+      },
+      {
+        "text": "NPTEL: Industry 4.0 and IoT (Elite)",
+        "roles": [
+          "devops",
+          "backend"
+        ]
+      },
+      {
+        "text": "CCNA: Introduction to Networking",
+        "roles": [
+          "devops",
+          "backend"
+        ]
+      }
+    ]
+  }
+}

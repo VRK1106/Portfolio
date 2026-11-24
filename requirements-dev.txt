@@ -1,2 +1,3 @@
 -r requirements.txt
 Pillow>=10  # tools/make_og_image.py
+pytest>=8

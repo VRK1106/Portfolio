@@ -1,0 +1,119 @@
+import json
+import re
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+
+import freeze
+from app import LEGACY_PAGES, app
+from data import portfolio_data
+from tests.conftest import leaks
+
+PROJECT_IDS = [p["id"] for p in portfolio_data["projects"]]
+
+
+@pytest.fixture(scope="module")
+def client():
+    return app.test_client()
+
+
+@pytest.mark.parametrize("path", ["/", "/404.html", "/sitemap.xml", "/robots.txt"] + [f"/project/{i}/" for i in PROJECT_IDS])
+def test_routes_ok(client, path):
+    assert client.get(path).status_code == 200
+
+
+@pytest.mark.parametrize("page,layer", LEGACY_PAGES.items())
+def test_legacy_redirects(client, page, layer):
+    body = client.get(f"/{page}/").get_data(as_text=True)
+    assert f"#{layer}" in body
+
+
+def test_404(client):
+    assert client.get("/nope/").status_code == 404
+    assert client.get("/project/nope/").status_code == 404
+
+
+def test_sitemap_lists_all_projects(client):
+    xml = client.get("/sitemap.xml").get_data(as_text=True)
+    for pid in PROJECT_IDS:
+        assert f"/project/{pid}/" in xml
+
+
+def test_robots(client):
+    body = client.get("/robots.txt").get_data(as_text=True)
+    assert "User-agent: *" in body and "/sitemap.xml" in body
+
+
+def _visible(html):
+    """Page markup without the embedded site-data JSON, which lists every project."""
+    return re.sub(r'<script type="application/json" id="site-data">.*?</script>', "", html, flags=re.S)
+
+
+def test_project_status_rendering(client):
+    live = _visible(client.get("/project/shellsense/").get_data(as_text=True))
+    assert "<dd class=\"warn\">Live</dd>" in live
+    for pid in PROJECT_IDS[1:]:
+        page = _visible(client.get(f"/project/{pid}/").get_data(as_text=True))
+        assert "<dd class=\"warn\">In Development</dd>" in page and ">Live<" not in page
+
+
+def test_site_data_json_clean(client, private_values):
+    html = client.get("/").get_data(as_text=True)
+    raw = re.search(r'<script type="application/json" id="site-data">(.*?)</script>', html, re.S).group(1)
+    payload = json.loads(raw)
+    assert payload["data"]["projects"]
+    assert not leaks(raw, private_values)
+
+
+class _Refs(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.refs = []
+
+    def handle_starttag(self, tag, attrs):
+        for k, v in attrs:
+            if k in ("href", "src") and v:
+                self.refs.append(v)
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    dest = tmp_path_factory.mktemp("build")
+    old = app.config["FREEZER_DESTINATION"]
+    app.config["FREEZER_DESTINATION"] = str(dest)
+    try:
+        freeze.freezer.freeze()
+    finally:
+        app.config["FREEZER_DESTINATION"] = old
+    return dest
+
+
+def test_build_files_exist(built):
+    expected = ["index.html", "404.html", "sitemap.xml", "robots.txt"]
+    expected += [f"project/{i}/index.html" for i in PROJECT_IDS]
+    expected += [f"{p}/index.html" for p in LEGACY_PAGES]
+    for rel in expected:
+        assert (built / rel).is_file(), rel
+
+
+def test_build_internal_refs_resolve(built):
+    for page in built.rglob("*.html"):
+        parser = _Refs()
+        parser.feed(page.read_text(encoding="utf-8"))
+        for ref in parser.refs:
+            if re.match(r"^(https?:|mailto:|tel:|data:|#|//)", ref):
+                continue
+            target = ref.split("#")[0].split("?")[0]
+            if not target:
+                continue
+            path = built / target.lstrip("/") if target.startswith("/") else page.parent / target
+            if path.is_dir():
+                path = path / "index.html"
+            assert path.is_file(), f"{page.relative_to(built)} -> {ref}"
+
+
+def test_build_has_no_private_values(built, private_values):
+    for f in built.rglob("*"):
+        if f.is_file() and f.suffix in {".html", ".js", ".css", ".xml", ".txt", ".json"}:
+            assert not leaks(f.read_text(encoding="utf-8", errors="ignore"), private_values), f.name
