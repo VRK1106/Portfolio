@@ -1,3 +1,5 @@
 -r requirements.txt
 Pillow>=10  # tools/make_og_image.py
 pytest>=8
+reportlab>=4  # tools/make_resume.py
+pypdf>=4  # tests/test_resume.py
