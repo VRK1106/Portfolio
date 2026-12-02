@@ -82,6 +82,7 @@ server.log
 
 # Personal documents (phone number etc.), never commit or publish
 *.pdf
+!static/Reshekumar_V_CV.pdf
 
 # Private resume details (phone, CGPA). profile/private.example.json shows the shape.
 profile/private.json
