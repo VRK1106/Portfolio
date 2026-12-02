@@ -359,43 +359,6 @@
         });
     }
 
-    // Role rotator: each phrase decodes into the next.
-    function initRotator() {
-        const el = $('#rotator');
-        if (!el) return;
-        let words;
-        try { words = JSON.parse(el.dataset.words); } catch (e) { return; }
-        if (!words || words.length < 2 || reduce) return;
-        const glyphs = 'abcdefghijklmnopqrstuvwxyz<>/_-=+*';
-        let index = 0;
-
-        const decode = (to) => {
-            const from = el.textContent;
-            const len = Math.max(from.length, to.length);
-            const t0 = performance.now();
-            const off = onFrame(now => {
-                const t = Math.min(1, (now - t0) / 700);
-                let out = '';
-                for (let i = 0; i < len; i++) {
-                    const reveal = t * len * 1.2 - i * 0.35;
-                    if (reveal >= 1) out += to[i] || '';
-                    else if (reveal > 0) out += to[i] === ' ' ? ' ' : glyphs[Math.floor(Math.random() * glyphs.length)];
-                    else out += from[i] || '';
-                }
-                el.textContent = out;
-                if (t >= 1) { el.textContent = to; off(); }
-            });
-        };
-
-        const start = () => setInterval(() => {
-            if (document.hidden) return;
-            index = (index + 1) % words.length;
-            decode(words[index]);
-        }, 2800);
-        if (root.classList.contains('ready')) start();
-        else document.addEventListener('portfolio:ready', start, { once: true });
-    }
-
     // Numbers count up when they come into view.
     function initCounters() {
         const els = $$('[data-count]');
@@ -604,7 +567,6 @@
         initParticles();
         initButtons();
         initHeroName();
-        initRotator();
         initCounters();
         initWork();
         initBadge();

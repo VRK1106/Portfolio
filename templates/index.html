@@ -27,16 +27,16 @@
                     <span class="hn-word" aria-hidden="true">{% set outer = loop.index0 %}{% for ch in word %}<span class="ch" style="--i: {{ outer * 8 + loop.index0 }}"><i>{{ ch }}</i></span>{% endfor %}</span>
                     {%- endfor %}
                 </h1>
-                <p class="hero-role enter" style="--e: 2">
-                    <span class="dim">I'm a</span>
-                    <span class="rotator" id="rotator" data-words="{{ data.roles | tojson | forceescape }}">{{ data.roles[0] }}</span>
-                </p>
-                <p class="hero-motto enter" style="--e: 3">{{ data.motto }}</p>
+                <p class="hero-headline enter" style="--e: 2">{{ data.headline }}</p>
                 <div class="hero-actions enter" style="--e: 4">
                     <a class="btn btn-beak magnetic" href="#work" data-cursor="dive">Dive in {{ icon('arrow-down') }}</a>
+                    {% if cv_url %}<a class="btn magnetic" href="{{ cv_url }}" download data-cursor="download">{{ icon('download') }} Download CV</a>{% endif %}
                     <a class="btn magnetic" href="#contact" data-cursor="say hi">Send a message</a>
                     <button class="btn btn-ghost magnetic" type="button" data-open-shell data-cursor="shell">{{ icon('terminal') }} Open the shell</button>
                 </div>
+                <ul class="proof enter" style="--e: 5" aria-label="Highlights">
+                    {% for item in data.proof %}<li>{{ item }}</li>{% endfor %}
+                </ul>
             </div>
 
             <div class="hero-stage enter" style="--e: 2" aria-hidden="true">

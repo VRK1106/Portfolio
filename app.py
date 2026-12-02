@@ -44,6 +44,9 @@ def _file_hash(path):
         return hashlib.sha256(f.read()).hexdigest()[:10]
 
 
+CV_FILE = "Reshekumar_V_CV.pdf"
+
+
 @app.context_processor
 def inject_globals():
     def asset(filename):
@@ -51,7 +54,10 @@ def inject_globals():
         version = _file_hash(os.path.join(app.static_folder, filename))
         return url_for("static", filename=filename, v=version)
 
-    return {"data": portfolio_data, "layers": LAYERS, "asset": asset}
+    # The CV is dropped into static/ by hand; until it exists the buttons stay hidden instead of 404ing.
+    has_cv = os.path.isfile(os.path.join(app.static_folder, CV_FILE))
+    cv_url = url_for("static", filename=CV_FILE) if has_cv else None
+    return {"data": portfolio_data, "layers": LAYERS, "asset": asset, "cv_url": cv_url}
 
 
 @app.route('/')

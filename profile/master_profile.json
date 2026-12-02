@@ -4,11 +4,6 @@
     "handle": "reshekumar",
     "tagline": "Python Backend Engineer | Cloud-Native | Hardware Enthusiast",
     "species": "Aptenodytes reshekumarii",
-    "roles": [
-      "Python backend engineer",
-      "cloud-native engineer",
-      "hardware enthusiast"
-    ],
     "motto": "Bridging high-level logic with low-level performance.",
     "about": "I am a passionate software engineer bridging the gap between software and hardware. With a strong foundation in backend development and a keen interest in low-level systems, I build scalable, efficient, and robust solutions.",
     "profile": {
@@ -295,7 +290,13 @@
       "github": "https://github.com/VRK1106",
       "github_label": "github.com/VRK1106"
     },
-    "site_url": "https://vrk1711-portfolio.web.app"
+    "site_url": "https://vrk1711-portfolio.web.app",
+    "headline": "Python backend engineer building offline, privacy-first systems.",
+    "proof": [
+      "1st Place IDeatex 2026",
+      "Patent filed (Campity)",
+      "President, Game Dev Club"
+    ]
   },
   "resume": {
     "summary": "Third-year B.E. CSE student who builds and ships full-stack and LLM agent systems. Builds Python/FastAPI backends, PostgreSQL schemas, role-based access, LLM tool calling and local RAG with vector search, and deploys with Docker. Wants to own features end to end, from schema and API to agent workflow and release.",
