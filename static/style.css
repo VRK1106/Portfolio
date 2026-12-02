@@ -1847,157 +1847,54 @@ a.ice-chip:hover {
     color: var(--dim);
 }
 
-.gauges {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 1.6rem 1.2rem;
-}
-
-.gauge {
-    display: grid;
-    justify-items: center;
-    gap: .35rem;
-    text-align: center;
-}
-
-.gauge-dial {
-    position: relative;
-    width: 140px;
-    aspect-ratio: 1;
-}
-
-.gauge-dial svg {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-}
-
-.g-face {
-    fill: var(--surface);
-    stroke: var(--line-2);
-    stroke-width: 1.5;
-}
-
-.g-track,
-.g-value {
-    fill: none;
-    stroke-width: 7;
-    stroke-linecap: round;
-    transform: rotate(150deg);
-    transform-origin: 60px 60px;
-}
-
-.g-track {
-    stroke: var(--line);
-    stroke-dasharray: 240 360;
-}
-
-.g-value {
-    stroke: var(--gc);
-    stroke-dasharray: calc(var(--v) * 2.4) 360;
-    filter: drop-shadow(0 0 5px var(--gc));
-}
-
-.js .g-value {
-    stroke-dasharray: 0 360;
-    transition: stroke-dasharray 1.8s var(--ease-out);
-    transition-delay: calc(var(--d) * 120ms + 200ms);
-}
-
-.js .in .g-value {
-    stroke-dasharray: calc(var(--v) * 2.4) 360;
-}
-
-.g-tick {
-    stroke: var(--faint);
-    stroke-width: 1.5;
-}
-
-.g-tick-major {
-    stroke: var(--dim);
-    stroke-width: 2.2;
-}
-
-.g-needle {
-    transform-origin: 60px 60px;
-    transform: rotate(calc(-120deg + var(--v) * 2.4deg));
-    fill: var(--text);
-}
-
-.g-needle circle {
-    fill: var(--gc);
-    stroke: var(--deep);
-    stroke-width: 2;
-}
-
-.js .g-needle {
-    transform: rotate(-120deg);
-    transition: transform 2s cubic-bezier(.25, 1.65, .45, 1);
-    transition-delay: calc(var(--d) * 120ms + 200ms);
-}
-
-.js .in .g-needle {
-    transform: rotate(calc(-120deg + var(--v) * 2.4deg));
-}
-
-.g-wobble {
-    transform-origin: 60px 60px;
-}
-
-.gauge:hover .g-wobble {
-    animation: wobble .18s ease-in-out infinite alternate;
-}
-
-@keyframes wobble {
-    from { transform: rotate(-3deg); }
-    to { transform: rotate(3deg); }
-}
-
-.gauge-num {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 16%;
-    font-family: var(--mono);
-    font-size: .8rem;
-    color: var(--dim);
-}
-
-.gauge-num b {
-    font-size: 1.15rem;
-    font-weight: 600;
-    color: var(--text);
-}
-
-.gauge-name {
-    font-weight: 700;
-    font-size: 1.05rem;
-}
-
-.gauge-used {
+.skill-tags {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: .3rem;
-    font-family: var(--mono);
-    font-size: .66rem;
+    align-content: flex-start;
+    gap: .8rem;
 }
 
-.gauge-used a {
-    padding: .05rem .45rem;
+.skill-tag {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3rem .6rem;
+    padding: .5rem .9rem;
     border: 1px solid var(--line-2);
-    border-radius: 999px;
-    color: var(--dim);
-    transition: color .3s, border-color .3s;
+    border-radius: 12px 6px 12px 6px;
+    background: var(--surface);
+    transition: border-color .3s, transform .4s var(--spring);
 }
 
-.gauge-used a:hover {
-    color: var(--gc);
+.skill-tag:hover {
     border-color: var(--gc);
+    transform: translateY(-2px);
 }
 
-.gauge-used .dim {
-    color: var(--faint);
+.skill-name {
+    font-family: var(--mono);
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+.skill-used {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+}
+
+.skill-used a {
+    padding: .1rem .5rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+    font-size: .72rem;
+    color: var(--dim);
+    transition: color .2s, background .2s;
+}
+
+.skill-used a:hover {
+    color: var(--gc);
+    background: color-mix(in srgb, var(--gc) 14%, transparent);
 }
 
 /* ---------- 03 · About: crew badge and logbook ---------- */
@@ -3708,8 +3605,6 @@ body[data-layer="4"] .tux-actor .acc-headset {
     .guide-facts > div { grid-template-columns: 1fr; gap: .2rem; }
     .guide-foot { gap: 1rem; }
     .stat span { font-size: .76rem; }
-    .gauges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .gauge-dial { width: 120px; }
     .specimen-tag { margin-inline: 2%; }
     .tux-bubble { max-width: min(230px, calc(100vw - 60px)); }
     .pipe { gap: 1.6rem; padding: 1rem; }

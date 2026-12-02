@@ -29,5 +29,5 @@
 {# Icon for a skill group in the Stack section. #}
 {% macro group_icon(category, cls='') -%}
 {%- set c = category | lower -%}
-{{ icon('wrench' if 'tool' in c else 'server' if 'backend' in c or 'data' in c else 'layers' if 'devops' in c or 'cloud' in c else 'cpu' if 'hardware' in c else 'spark', cls) }}
+{{ icon('wrench' if 'tool' in c else 'spark' if 'ai' in c else 'server' if 'backend' in c or 'data' in c else 'layers' if 'devops' in c or 'cloud' in c else 'cpu' if 'hardware' in c else 'spark', cls) }}
 {%- endmacro %}

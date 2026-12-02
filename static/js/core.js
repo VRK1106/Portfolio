@@ -505,7 +505,7 @@
     const LAYER_HINTS = [
         "Hi, I'm Tux! This is my human's portfolio. Scroll down and we'll dive in together.",
         "Sunlight zone. These are the projects, kept on ice. Wipe the frost off, or click one.",
-        'Twilight zone. The pressure gauges are skills, from tools down to hardware.',
+        'Twilight zone. The tags are skills, grouped from backend down to hardware. Each one links to a project that used it.',
         "Midnight zone. That's my human's crew badge. Go on, grab it and swing it.",
         "The abyss. Bottom of the stack! Send a message in a bottle and I'll carry it up.",
     ];

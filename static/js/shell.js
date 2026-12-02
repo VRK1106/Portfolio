@@ -51,7 +51,7 @@
             const children = {};
             skills.forEach(s => {
                 children[`${slug(s.name)}.ko`] = file(() =>
-                    `module:  ${esc(s.name)}\nsize:    ${s.level}\nused by: ${usedBy(s.name).join(', ') || 'builtin'}`);
+                    `module:  ${esc(s.name)}\nused by: ${usedBy(s.name).join(', ') || 'builtin'}`);
             });
             modules[slug(category)] = dir('stack', children);
         });
@@ -83,7 +83,6 @@
                 'profile.txt': file(() => [
                     `<span class="c-violet">${esc(profile.title)}</span>`,
                     ...profile.specs.map(([k, v]) => `${pad(k, 9)}: ${esc(v)}`),
-                    `${pad('Uptime', 9)}: ${esc(profile.uptime)}`,
                     `${pad('Status', 9)}: ${esc(profile.status)}`,
                 ].join('\n')),
             }),
@@ -287,7 +286,6 @@
                     `<span class="hl">${esc(D.handle)}</span>@<span class="hl">portfolio</span>`,
                     '-------------------',
                     ...D.profile.specs.map(([k, v]) => `<span class="hl">${esc(k)}</span>: ${esc(v)}`),
-                    `<span class="hl">Uptime</span>: ${esc(D.profile.uptime)}`,
                     `<span class="hl">Processes</span>: ${D.projects.length} running`,
                     `<span class="hl">Modules</span>: ${modules} loaded`,
                 ];
@@ -318,10 +316,10 @@
         lsmod: {
             desc: 'loaded kernel modules (skills)', group: 'system',
             run() {
-                print(`<span class="hl">${pad('Module', 16)}${pad('Size', 6)}Used by</span>`);
-                Object.values(D.skills).flat().sort((a, b) => b.level - a.level).forEach(s => {
+                print(`<span class="hl">${pad('Module', 22)}Used by</span>`);
+                Object.values(D.skills).flat().sort((a, b) => usedBy(b.name).length - usedBy(a.name).length).forEach(s => {
                     const users = usedBy(s.name);
-                    print(`${esc(pad(s.name, 16))}${pad(s.level, 6)}${users.length ? users.map(u => cmdLink(`man ${u}`, u)).join(',') : '<span class="muted">builtin</span>'}`);
+                    print(`${esc(pad(s.name, 22))}${users.length ? users.map(u => cmdLink(`man ${u}`, u)).join(',') : '<span class="muted">builtin</span>'}`);
                 });
             },
         },
@@ -333,7 +331,7 @@
             desc: 'how long you have been here', group: 'system',
             run() {
                 const s = Math.round((Date.now() - P.startedAt) / 1000);
-                print(`you: ${Math.floor(s / 60)}m ${s % 60}s on this page · ${esc(D.handle)}: up ${esc(D.profile.uptime)}`);
+                print(`you: ${Math.floor(s / 60)}m ${s % 60}s on this page · still debugging ${esc(D.handle)}`);
             },
         },
         date: { desc: 'current date', group: 'system', run() { print(new Date().toString()); } },

@@ -72,3 +72,9 @@ def test_private_example_keys():
     example = json.loads((PROFILE_DIR / "private.example.json").read_text(encoding="utf-8"))
     assert set(example) == {"phone", "cgpa", "location"}
     assert not any(example.values())
+
+
+def test_skill_groups_are_plain_tags():
+    assert list(portfolio_data["skills"]) == ["Backend", "Data/AI", "DevOps", "Hardware"]
+    for group in portfolio_data["skills"].values():
+        assert group and all(set(skill) == {"name"} for skill in group)

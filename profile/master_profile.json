@@ -7,7 +7,7 @@
     "motto": "Bridging high-level logic with low-level performance.",
     "about": "I am a passionate software engineer bridging the gap between software and hardware. With a strong foundation in backend development and a keen interest in low-level systems, I build scalable, efficient, and robust solutions.",
     "profile": {
-      "title": "SYSTEM ARCHITECT",
+      "title": "PYTHON BACKEND ENGINEER",
       "specs": [
         [
           "OS",
@@ -34,7 +34,6 @@
           "Raspberry Pi, sensors"
         ]
       ],
-      "uptime": "19 Years",
       "status": "Building scalable infrastructure",
       "statements": [
         [
@@ -49,77 +48,79 @@
           "CURRENT_OBJECTIVE",
           "Leveraging Linux environments to deploy scalable, containerized solutions (Docker) that solve real-world data problems."
         ]
-      ]
+      ],
+      "badge_foot": "B.E. CSE · Class of 2028"
     },
     "skills": {
-      "Tools": [
+      "Backend": [
         {
-          "name": "Git",
-          "level": 95
+          "name": "Python"
         },
         {
-          "name": "VS Code",
-          "level": 92
+          "name": "FastAPI"
         },
         {
-          "name": "Terminal",
-          "level": 98
+          "name": "Flask"
+        },
+        {
+          "name": "SQL"
+        },
+        {
+          "name": "MongoDB"
+        },
+        {
+          "name": "Firestore"
         }
       ],
-      "Backend/Databases": [
+      "Data/AI": [
         {
-          "name": "Python",
-          "level": 95
+          "name": "Ollama"
         },
         {
-          "name": "FastAPI",
-          "level": 90
+          "name": "ChromaDB"
         },
         {
-          "name": "SQL",
-          "level": 85
+          "name": "Sentence-Transformers"
         },
         {
-          "name": "MongoDB",
-          "level": 80
+          "name": "scikit-learn"
+        },
+        {
+          "name": "Groq"
+        },
+        {
+          "name": "OpenCV"
         }
       ],
       "DevOps": [
         {
-          "name": "Docker",
-          "level": 90
+          "name": "Docker"
         },
         {
-          "name": "Kubernetes",
-          "level": 85
+          "name": "Kubernetes"
         },
         {
-          "name": "Linux",
-          "level": 88
+          "name": "Linux"
         },
         {
-          "name": "CI/CD",
-          "level": 82
+          "name": "Git"
         }
       ],
       "Hardware": [
         {
-          "name": "Arduino",
-          "level": 90
+          "name": "Arduino"
         },
         {
-          "name": "Raspberry Pi",
-          "level": 85
+          "name": "Raspberry Pi"
         },
         {
-          "name": "Sensors",
-          "level": 80
+          "name": "Sensors"
         }
       ]
     },
     "skill_blurbs": {
-      "Tools": "What I have open every day.",
-      "Backend/Databases": "Where requests turn into responses.",
+      "Backend": "Where requests turn into responses.",
+      "Data/AI": "Models and retrieval that run on the user's own machine.",
       "DevOps": "Shipping it, and keeping it running.",
       "Hardware": "Where software meets the physical world."
     },

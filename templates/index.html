@@ -90,7 +90,7 @@
                     <p class="guide-species">{{ data.species }}</p>
                     <dl class="guide-facts">
                         <div class="reveal" style="--d: 0"><dt>Role</dt><dd>{{ spec.get('Role', data.tagline.split('|')[0].strip()) }}</dd></div>
-                        <div class="reveal" style="--d: 1"><dt>Diet</dt><dd>{{ top_skills | map(attribute='name') | join(', ') }}</dd></div>
+                        <div class="reveal" style="--d: 1"><dt>Diet</dt><dd>{{ top_skills | join(', ') }}</dd></div>
                         <div class="reveal" style="--d: 2"><dt>Habitat</dt><dd>{{ spec.get('OS', 'Linux') }}</dd></div>
                         <div class="reveal" style="--d: 3"><dt>Sightings</dt><dd>{% for p in data.projects %}<a href="{{ url_for('project_details', project_id=p.id) }}">{{ p.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</dd></div>
                         <div class="reveal" style="--d: 4"><dt>Behaviour</dt><dd>{{ data.profile.status }}</dd></div>
@@ -198,7 +198,7 @@
         <header class="sec-head">
             {{ depth_tag(layers[2]) }}
             <h2 id="h-stack" data-split>Skills, <em>under pressure</em></h2>
-            <p class="sec-sub">Each zone is one layer of a system, from the tools I touch every day down to the hardware. The gauges are my own rating; the tags under each one show where I've used it in a project.</p>
+            <p class="sec-sub">Each zone is one layer of a system, from the backend down to the hardware. Each tag links to the projects where I actually used it.</p>
         </header>
 
         {% for category, skills in data.skills.items() %}
@@ -208,23 +208,12 @@
                 <h3>{{ group_icon(category) }}<span>{{ category | e | replace('/', '/<wbr>' | safe) }}</span></h3>
                 <p class="zone-blurb">{{ data.skill_blurbs.get(category, '') }}</p>
             </div>
-            <ul class="gauges">
-                {% for skill in skills | sort(attribute='level', reverse=True) %}
-                <li class="gauge" style="--v: {{ skill.level }}; --d: {{ loop.index0 }}">
-                    <div class="gauge-dial">
-                        <svg viewBox="0 0 120 120" aria-hidden="true">
-                            <circle class="g-face" cx="60" cy="60" r="56" />
-                            <circle class="g-track" cx="60" cy="60" r="44" pathLength="360" />
-                            <circle class="g-value" cx="60" cy="60" r="44" pathLength="360" />
-                            {% for k in range(11) %}<line class="g-tick{{ ' g-tick-major' if k % 5 == 0 else '' }}" x1="60" y1="9" x2="60" y2="{{ 16 if k % 5 == 0 else 13 }}" transform="rotate({{ -120 + 24 * k }} 60 60)" />{% endfor %}
-                            <g class="g-wobble"><g class="g-needle"><path d="M58 62 L60 22 L62 62 Z" /><circle cx="60" cy="60" r="6" /></g></g>
-                        </svg>
-                        <span class="gauge-num"><b data-count="{{ skill.level }}">{{ skill.level }}</b><small>%</small></span>
-                    </div>
-                    <p class="gauge-name">{{ skill.name }}</p>
-                    <p class="gauge-used">
-                        {% for project in skill_usage[skill.name] %}<a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a>{% else %}<span class="dim">daily driver</span>{% endfor %}
-                    </p>
+            <ul class="skill-tags">
+                {% for skill in skills %}
+                {% set used = skill_usage[skill.name] %}
+                <li class="skill-tag" style="--d: {{ loop.index0 }}">
+                    <span class="skill-name">{{ skill.name }}</span>
+                    {% if used %}<span class="skill-used" aria-label="Used in">{% for project in used[:3] %}<a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a>{% endfor %}{% if used | length > 3 %}<a class="skill-more" href="#work">+{{ used | length - 3 }}</a>{% endif %}</span>{% endif %}
                 </li>
                 {% endfor %}
             </ul>
@@ -259,7 +248,7 @@
                         <div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>
                         {% endfor %}
                     </dl>
-                    <div class="badge-foot"><span class="barcode" aria-hidden="true"></span><span>Uptime · {{ data.profile.uptime }}</span></div>
+                    <div class="badge-foot"><span class="barcode" aria-hidden="true"></span><span>{{ data.profile.badge_foot }}</span></div>
                 </div>
                 <p class="badge-hint" aria-hidden="true">↑ grab the badge and swing it</p>
             </div>

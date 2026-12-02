@@ -33,9 +33,9 @@ def skill_usage():
 
 
 def top_skills(count=6):
-    """The strongest skills for the recruiter summary. Everyday tools (Git, an editor) say little, so they're left out."""
-    skills = [s for name, group in portfolio_data["skills"].items() if name != "Tools" for s in group]
-    return sorted(skills, key=lambda s: s["level"], reverse=True)[:count]
+    """The skills used by the most projects, for the recruiter summary."""
+    usage = skill_usage()
+    return sorted(usage, key=lambda name: len(usage[name]), reverse=True)[:count]
 
 
 @lru_cache(maxsize=None)
