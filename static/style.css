@@ -467,7 +467,7 @@ a.ice-chip:hover {
 }
 
 .depth-n {
-    color: var(--faint);
+    color: var(--dim);
 }
 
 .tags {

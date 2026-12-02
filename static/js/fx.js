@@ -274,8 +274,7 @@
     function initScrub() {
         $$('[data-scrub]').forEach(el => {
             const text = el.textContent.trim();
-            el.setAttribute('aria-label', text);
-            el.innerHTML = text.split(/\s+/).map(w => `<span class="sw" aria-hidden="true">${w.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</span>`).join(' ');
+            el.innerHTML = text.split(/\s+/).map(w => `<span class="sw">${w.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</span>`).join(' ');
             if (reduce) return;
             const spans = $$('.sw', el);
             let lit = -1;
