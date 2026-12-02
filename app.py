@@ -57,16 +57,34 @@ def inject_globals():
     # The CV is dropped into static/ by hand; until it exists the buttons stay hidden instead of 404ing.
     has_cv = os.path.isfile(os.path.join(app.static_folder, CV_FILE))
     cv_url = url_for("static", filename=CV_FILE) if has_cv else None
-    return {"data": portfolio_data, "layers": LAYERS, "asset": asset, "cv_url": cv_url}
+    def shot(project):
+        # Screenshot for a project card: static/img/<id>.webp, or the placeholder until it's dropped in.
+        name = f"img/{project['id']}.webp"
+        return asset(name if os.path.isfile(os.path.join(app.static_folder, name)) else "img/placeholder.webp")
+
+    return {"data": portfolio_data, "layers": LAYERS, "asset": asset, "cv_url": cv_url, "shot": shot}
 
 
 @app.route('/')
 def home():
-    return render_template('index.html', skill_usage=skill_usage(), top_skills=top_skills())
+    projects = portfolio_data['projects']
+    return render_template(
+        'index.html',
+        skill_usage=skill_usage(),
+        top_skills=top_skills(),
+        featured=[p for p in projects if p.get('featured')],
+        more=[p for p in projects if not p.get('featured')],
+    )
+
+
+# Project ids that were renamed; the old URL forwards to the new one.
+RENAMED_PROJECTS = {"optislot": "yardlogic"}
 
 
 @app.route('/project/<project_id>/')
 def project_details(project_id):
+    if project_id in RENAMED_PROJECTS:
+        return render_template('redirect.html', target=url_for('project_details', project_id=RENAMED_PROJECTS[project_id]))
     projects = portfolio_data['projects']
     index = next((i for i, p in enumerate(projects) if p['id'] == project_id), None)
     if index is None:

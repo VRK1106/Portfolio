@@ -125,6 +125,76 @@
     },
     "projects": [
       {
+        "id": "yardlogic",
+        "visual": "parking",
+        "name": "YardLogic",
+        "type": "Smart City Infrastructure / IoT",
+        "status": "[IN DEVELOPMENT]",
+        "repo": "https://github.com/VRK1106/Optislot",
+        "mission": "Replacing hardware sensors with AI logic.",
+        "tech_stack": [
+          "Kubernetes",
+          "Docker",
+          "Python",
+          "OpenCV"
+        ],
+        "description": "Architected a 'Gate-Centric' system utilizing Bin-Packing algorithms to optimize parking density. Orchestrated microservices on K8s.",
+        "details": {
+          "architecture": "Edge-computing setup with cameras processing feeds locally before sending metadata to cloud.",
+          "features": [
+            "License plate recognition",
+            "Real-time parking slot availability",
+            "Bin-packing algorithm for optimal space usage"
+          ],
+          "challenges": "Optimizing OpenCV models to run efficiently on low-power edge devices."
+        },
+        "featured": true,
+        "badge": "1st place, IDeatex 2026",
+        "demo": null,
+        "metric": "1st place at IDeatex 2026, validated live on hardware",
+        "case": {
+          "problem": "Parking lots and yards waste space because nobody knows where free slots are, and fixing that usually means buying a sensor for every slot. YardLogic replaces those sensors with logic: cameras at the gate and a packing algorithm decide where each vehicle should go, and navigation works without GPS.",
+          "flow": [
+            {
+              "label": "Gate camera",
+              "sub": "edge device"
+            },
+            {
+              "label": "OpenCV",
+              "sub": "plate + vehicle detection"
+            },
+            {
+              "label": "Metadata",
+              "sub": "edge to cloud"
+            },
+            {
+              "label": "Bin-packing",
+              "sub": "slot allocator"
+            },
+            {
+              "label": "Guidance",
+              "sub": "live availability"
+            }
+          ],
+          "result": [
+            {
+              "value": "1st",
+              "label": "place, IDeatex 2026 institutional exhibition"
+            },
+            {
+              "value": "Live",
+              "label": "validated on real hardware, GPS-free dead reckoning"
+            },
+            {
+              "value": "TODO: n",
+              "label": "TODO: one number, e.g. density gain or latency"
+            }
+          ],
+          "broke": "TODO: one concrete thing that broke while building it",
+          "fix": "Optimizing OpenCV models to run efficiently on low-power edge devices."
+        }
+      },
+      {
         "id": "shellsense",
         "visual": "palette",
         "name": "ShellSense",
@@ -149,6 +219,50 @@
             "Whitelist safety layer that blocks unapproved admin commands"
           ],
           "challenges": "Letting a language model trigger system actions safely: a whitelist checked against 200+ validated parameters stops admin commands that were never approved."
+        },
+        "featured": true,
+        "demo": "TODO: https://your-render-url",
+        "metric": "94% intent-classifier accuracy, 200+ validated safety parameters",
+        "case": {
+          "problem": "Small jobs on Windows (convert a unit, find a download, kill a startup app) mean hunting through apps and menus. A language model can do them from plain words, but letting one trigger system actions unchecked is unsafe.",
+          "flow": [
+            {
+              "label": "Keyboard bar",
+              "sub": "PyQt6, from the tray"
+            },
+            {
+              "label": "Intent classifier",
+              "sub": "scikit-learn, fast pass"
+            },
+            {
+              "label": "Groq LLM",
+              "sub": "handles the rest"
+            },
+            {
+              "label": "Whitelist",
+              "sub": "200+ validated params"
+            },
+            {
+              "label": "System action",
+              "sub": "runs only if approved"
+            }
+          ],
+          "result": [
+            {
+              "value": "94%",
+              "label": "intent-classifier accuracy"
+            },
+            {
+              "value": "200+",
+              "label": "validated parameters behind the whitelist"
+            },
+            {
+              "value": "v1.3.0",
+              "label": "open source (MIT), dashboard live on Render"
+            }
+          ],
+          "broke": "TODO: one concrete thing that broke while building it",
+          "fix": "Letting a language model trigger system actions safely: a whitelist checked against 200+ validated parameters stops admin commands that were never approved."
         }
       },
       {
@@ -176,6 +290,50 @@
             "Document manager with public and internal visibility"
           ],
           "challenges": "Keeping role checks airtight on every query path, so a student cannot pull peers' data through a clever aggregate question."
+        },
+        "featured": true,
+        "demo": null,
+        "metric": "TODO: one number, e.g. documents indexed or answer latency",
+        "case": {
+          "problem": "A university placement cell holds private records. Students need quick answers about drives and eligibility, but must never see each other's data, and nothing may leave the machine.",
+          "flow": [
+            {
+              "label": "Documents",
+              "sub": "files, sheets, records"
+            },
+            {
+              "label": "Embeddings",
+              "sub": "Sentence-Transformers"
+            },
+            {
+              "label": "Retrieval",
+              "sub": "ChromaDB + SQL"
+            },
+            {
+              "label": "Role check",
+              "sub": "on every query path"
+            },
+            {
+              "label": "Local LLM",
+              "sub": "Ollama writes the answer"
+            }
+          ],
+          "result": [
+            {
+              "value": "3",
+              "label": "roles with separate portals"
+            },
+            {
+              "value": "0",
+              "label": "bytes leave the machine: fully offline"
+            },
+            {
+              "value": "TODO: n",
+              "label": "TODO: one number, e.g. query latency"
+            }
+          ],
+          "broke": "TODO: one concrete thing that broke while building it",
+          "fix": "Keeping role checks airtight on every query path, so a student cannot pull peers' data through a clever aggregate question."
         }
       },
       {
@@ -203,7 +361,10 @@
             "Voice chatbot: speech-to-text, LLM, text-to-speech"
           ],
           "challenges": "Keeping a UI with many modules consistent, solved with a reusable CSS design-token system shared across all of them."
-        }
+        },
+        "featured": false,
+        "demo": null,
+        "metric": "TODO: one number"
       },
       {
         "id": "campity",
@@ -228,32 +389,11 @@
             "Secure authentication system"
           ],
           "challenges": "Handling spikes in traffic during exam seasons and ensuring low-latency database queries."
-        }
-      },
-      {
-        "id": "optislot",
-        "visual": "parking",
-        "name": "OptiSlot",
-        "type": "Smart City Infrastructure / IoT",
-        "status": "[IN DEVELOPMENT]",
-        "repo": "https://github.com/VRK1106/Optislot",
-        "mission": "Replacing hardware sensors with AI logic.",
-        "tech_stack": [
-          "Kubernetes",
-          "Docker",
-          "Python",
-          "OpenCV"
-        ],
-        "description": "Architected a 'Gate-Centric' system utilizing Bin-Packing algorithms to optimize parking density. Orchestrated microservices on K8s.",
-        "details": {
-          "architecture": "Edge-computing setup with cameras processing feeds locally before sending metadata to cloud.",
-          "features": [
-            "License plate recognition",
-            "Real-time parking slot availability",
-            "Bin-packing algorithm for optimal space usage"
-          ],
-          "challenges": "Optimizing OpenCV models to run efficiently on low-power edge devices."
-        }
+        },
+        "featured": false,
+        "badge": "Patent filed",
+        "demo": null,
+        "metric": "Async FastAPI microservices, load-tested at peak traffic"
       },
       {
         "id": "agent-pengu",
@@ -280,6 +420,33 @@
             "Local memory of people, facts and preferences in SQLite"
           ],
           "challenges": "Small local models call tools whenever tools are on the table, so routing intent first and guarding every destructive action was key to keeping it safe."
+        },
+        "featured": false,
+        "demo": null,
+        "metric": "73 Windows tools, fully local, one-step undo"
+      },
+      {
+        "id": "msme-underwriting",
+        "visual": "network",
+        "name": "MSME Credit Underwriting Engine",
+        "type": "FinTech / Credit Underwriting",
+        "status": "[IN PROGRESS]",
+        "repo": null,
+        "featured": false,
+        "demo": null,
+        "metric": "TODO: one number, once there is one",
+        "mission": "TODO: one line: who it helps",
+        "tech_stack": [
+          "Python",
+          "TODO: rest of stack"
+        ],
+        "description": "TODO: two sentences: the problem (how MSME credit is underwritten today) and your approach",
+        "details": {
+          "architecture": "TODO: how the engine is put together",
+          "features": [
+            "TODO: what it does"
+          ],
+          "challenges": "TODO: the hard part"
         }
       }
     ],
@@ -455,7 +622,7 @@
           "Exposed the same agent over a FastAPI REST backend; meeting mode joins calls muted, transcribes and writes notes."
         ]
       },
-      "optislot": {
+      "yardlogic": {
         "roles": [
           "devops",
           "backend"

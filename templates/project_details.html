@@ -21,6 +21,7 @@
         </div>
         <h1 class="case-title" style="view-transition-name: title-{{ project.id }}">{{ project.name }}</h1>
         <p class="case-type enter" style="--e: 2">{{ project.type }}</p>
+        {% if project.badge %}<p class="case-badge enter" style="--e: 2">★ {{ project.badge }}</p>{% endif %}
         <p class="case-mission enter" style="--e: 3">{{ project.mission }}</p>
     </header>
 
@@ -45,11 +46,47 @@
                         <div><dt>Found at</dt><dd class="mono">/usr/projects/{{ project.id }}</dd></div>
                     </dl>
                 </div>
+                {% if project.demo and project.demo.startswith('http') %}<a class="btn btn-beak magnetic" href="{{ project.demo }}" target="_blank" rel="noopener" data-cursor="open">{{ icon('external') }} Live demo</a>{% endif %}
                 {% if project.repo %}<a class="btn magnetic" href="{{ project.repo }}" target="_blank" rel="noopener" data-cursor="open">{{ icon('github') }} View source on GitHub</a>{% endif %}
                 <a class="btn btn-beak magnetic" href="{{ url_for('home') }}#contact">Talk about this project {{ icon('arrow-right') }}</a>
             </aside>
 
             <div class="case-sections">
+                {% if project.case %}
+                <section class="case-sec reveal">
+                    <h2><span class="mono dim">01</span> Problem</h2>
+                    <p class="case-lede">{{ project.case.problem }}</p>
+                </section>
+
+                <section class="case-sec reveal">
+                    <h2><span class="mono dim">02</span> Design</h2>
+                    <p>{{ project.details.architecture }}</p>
+                    <ol class="flow" aria-label="Design diagram, step by step" style="--n: {{ project.case.flow | length }}">
+                        {% for step in project.case.flow %}
+                        <li class="flow-node" style="--i: {{ loop.index0 }}"><b>{{ step.label }}</b><small>{{ step.sub }}</small></li>
+                        {% endfor %}
+                    </ol>
+                </section>
+
+                <section class="case-sec reveal">
+                    <h2><span class="mono dim">03</span> Result</h2>
+                    <ul class="results">
+                        {% for r in project.case.result %}
+                        <li class="result"><b>{{ r.value }}</b><span>{{ r.label }}</span></li>
+                        {% endfor %}
+                    </ul>
+                </section>
+
+                <section class="case-sec reveal">
+                    <h2><span class="mono dim">04</span> What broke <span class="dim h2-note">and what I fixed</span></h2>
+                    <div class="challenge">
+                        <span class="challenge-tag">[ BROKE ]</span>
+                        <p>{{ project.case.broke }}</p>
+                        <span class="challenge-tag fixed">[ FIXED ]</span>
+                        <p>{{ project.case.fix }}</p>
+                    </div>
+                </section>
+                {% else %}
                 <section class="case-sec reveal">
                     <h2><span class="mono dim">01</span> Overview</h2>
                     <p class="case-lede">{{ project.description }}</p>
@@ -81,6 +118,7 @@
                         <p>{{ project.details.challenges }}</p>
                     </div>
                 </section>
+                {% endif %}
             </div>
         </div>
     </div>

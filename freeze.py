@@ -1,5 +1,5 @@
 from flask_frozen import Freezer
-from app import LEGACY_PAGES, app
+from app import LEGACY_PAGES, RENAMED_PROJECTS, app
 from data import portfolio_data
 
 app.config['FREEZER_DESTINATION'] = 'build'
@@ -13,6 +13,8 @@ freezer = Freezer(app)
 def project_details():
     for project in portfolio_data['projects']:
         yield {'project_id': project['id']}
+    for old_id in RENAMED_PROJECTS:
+        yield {'project_id': old_id}
 
 
 @freezer.register_generator

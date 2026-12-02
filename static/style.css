@@ -1621,11 +1621,51 @@ a.ice-chip:hover {
     transform: translateX(6px);
 }
 
+.card-shot {
+    width: 100%;
+    height: auto;
+    max-height: 84px;
+    object-fit: cover;
+    border: 1px solid rgba(35, 32, 26, .2);
+    border-radius: 6px;
+    background: var(--paper-2);
+}
+
+.card-badge {
+    align-self: flex-start;
+    padding: .15rem .55rem;
+    border: 1.5px solid var(--stamp);
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: .68rem;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--stamp);
+    transform: rotate(-2deg);
+}
+
+.card-metric {
+    font-family: var(--mono);
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.card-metric::before {
+    content: '▸ ';
+    color: var(--stamp);
+}
+
+.card-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2rem 1rem;
+}
+
 .card-repo {
     display: inline-flex;
     align-items: center;
     gap: .4rem;
-    margin-left: 1rem;
     font-size: .85rem;
     font-weight: 600;
     color: var(--ink-dim);
@@ -1663,6 +1703,61 @@ a.ice-chip:hover {
     gap: .6rem;
     margin-top: .4rem;
 }
+
+/* The pinned track must fit one screen: drop the thumbnail on short windows. */
+@media (max-height: 800px) and (min-width: 900px) {
+    .specimen .card-shot { display: none; }
+}
+
+/* More projects: the rest of the work, collapsed. */
+.more-wrap {
+    padding-block: 1rem clamp(3rem, 6vw, 5rem);
+}
+
+.more summary {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    width: fit-content;
+    padding: .7rem 1.2rem;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    background: var(--surface);
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: '+'; font-family: var(--mono); color: var(--ice); }
+.more[open] summary::after { content: '−'; }
+.more-count { font-family: var(--mono); font-size: .75rem; color: var(--ice); }
+
+.more-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 1.2rem;
+    margin-top: 1.4rem;
+}
+
+.more-card {
+    display: flex;
+    flex-direction: column;
+    gap: .55rem;
+    padding: 1.1rem;
+    border: 1px solid var(--line-2);
+    border-radius: 14px;
+    background: var(--surface);
+}
+
+.more-card .card-shot { border-color: var(--line-2); background: var(--surface-solid); }
+.more-card .card-type { color: var(--faint); }
+.more-card h3 { font-family: var(--display); font-size: 1.4rem; font-weight: 800; letter-spacing: -.03em; }
+.more-card .card-metric::before { color: var(--beak); }
+.more-card .card-repo { margin-left: 0; color: var(--dim); }
+.more-card .card-repo:hover { color: var(--ice); }
+.more-card .card-badge { color: var(--coral); border-color: var(--coral); }
+.more-card .tags { margin-top: auto; }
 
 /* ---------- 02 · Stack: pressure zones ---------- */
 .stack {
@@ -2568,6 +2663,90 @@ a.ice-chip:hover {
     0%, 12% { border-color: var(--ice); box-shadow: 0 0 24px -4px var(--glow); color: var(--ice); }
     25%, 100% { border-color: var(--line-2); box-shadow: none; color: inherit; }
 }
+
+.case-badge {
+    width: fit-content;
+    margin-top: .6rem;
+    padding: .2rem .7rem;
+    border: 1.5px solid var(--beak);
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: .8rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--beak);
+}
+
+/* Design diagram: numbered steps joined by arrows. */
+.flow {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1.6rem;
+    margin-top: 2rem;
+    padding: 1.4rem;
+    border: 1px dashed var(--line-2);
+    border-radius: var(--ice-radius);
+    counter-reset: step;
+}
+
+.flow-node {
+    position: relative;
+    display: grid;
+    gap: .25rem;
+    padding: .8rem 1rem;
+    border: 1px solid var(--line-2);
+    border-radius: 12px 6px 12px 6px;
+    background: var(--surface-solid);
+    counter-increment: step;
+}
+
+.flow-node::before {
+    content: counter(step, decimal-leading-zero);
+    font-family: var(--mono);
+    font-size: .7rem;
+    color: var(--ice);
+}
+
+.flow-node b { font-size: 1rem; letter-spacing: -.01em; }
+.flow-node small { font-family: var(--mono); font-size: .74rem; color: var(--dim); }
+
+.flow-node:not(:last-child)::after {
+    content: '→';
+    position: absolute;
+    top: 50%;
+    left: calc(100% + .35rem);
+    transform: translateY(-50%);
+    font-family: var(--mono);
+    color: var(--ice);
+}
+
+.results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.2rem;
+}
+
+.result {
+    display: grid;
+    gap: .4rem;
+    padding: 1.3rem;
+    border: 1px solid var(--line-2);
+    border-radius: 14px;
+    background: var(--surface);
+}
+
+.result b {
+    font-family: var(--display);
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -.04em;
+    line-height: 1;
+    color: var(--ice);
+}
+
+.result span { color: var(--dim); font-size: .95rem; }
+
+.challenge-tag.fixed { margin-top: .6rem; color: var(--aurora); }
 
 .features {
     display: grid;

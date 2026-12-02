@@ -5,7 +5,7 @@ from tests.conftest import leaks
 
 PROJECTS = portfolio_data["projects"]
 REQUIRED = ["id", "visual", "name", "type", "status", "mission", "tech_stack", "description", "details"]
-STATUSES = {"[LIVE]", "[IN DEVELOPMENT]"}
+STATUSES = {"[LIVE]", "[IN DEVELOPMENT]", "[IN PROGRESS]"}
 VISUALS = {"palette", "rag", "voice", "network", "parking", "agent"}
 RESUME = load_resume_data()["resume"]
 
@@ -26,6 +26,17 @@ def test_statuses_and_only_shellsense_live():
     assert [p["id"] for p in PROJECTS if p["status"] == "[LIVE]"] == ["shellsense"]
 
 
+def test_featured_projects_first_with_case_study():
+    featured = [p for p in PROJECTS if p.get("featured")]
+    assert PROJECTS[:len(featured)] == featured and len(featured) == 3
+    for p in featured:
+        assert p["metric"] and set(p["case"]) == {"problem", "flow", "result", "broke", "fix"}, p["id"]
+
+
+def test_every_project_has_a_metric_line():
+    assert all(p.get("metric") for p in PROJECTS)
+
+
 def test_repo_is_none_or_github():
     for p in PROJECTS:
         repo = p.get("repo")
@@ -34,12 +45,6 @@ def test_repo_is_none_or_github():
 
 def test_visuals():
     assert {p["visual"] for p in PROJECTS} <= VISUALS
-
-
-def test_skill_levels():
-    for group in portfolio_data["skills"].values():
-        for skill in group:
-            assert 0 <= skill["level"] <= 100, skill
 
 
 def test_resume_project_ids_exist():

@@ -4,6 +4,10 @@
 {% macro status(project) -%}
 {{ project.status | replace('[', '') | replace(']', '') | title }}
 {%- endmacro %}
+{% macro proj_links(project) -%}
+{% if project.demo and project.demo.startswith('http') %}<a class="card-repo" href="{{ project.demo }}" target="_blank" rel="noopener" data-cursor="open">{{ icon('external') }} Live demo</a>{% endif %}
+{% if project.repo %}<a class="card-repo" href="{{ project.repo }}" target="_blank" rel="noopener" data-cursor="open">{{ icon('github') }} GitHub</a>{% endif %}
+{%- endmacro %}
 {% macro depth_tag(layer) -%}
 <p class="depth-tag"><b>{{ '−' if layer.depth else '' }}{{ '{:,}'.format(layer.depth) }} m</b><span>{{ layer.zone }}</span><span class="depth-n">0{{ layer.n }} · {{ layer.name | title }}</span></p>
 {%- endmacro %}
@@ -118,12 +122,12 @@
                 </div>
                 <div class="work-meta">
                     <p class="sec-sub">Anything still in development is kept on ice. <b>Wipe the frost off</b> with your cursor to watch it work, or open it for the full specimen file.</p>
-                    <p class="work-progress" aria-hidden="true"><b id="work-index">01</b> / {{ '%02d' % data.projects | length }} <span class="work-bar"><i id="work-bar"></i></span></p>
+                    <p class="work-progress" aria-hidden="true"><b id="work-index">01</b> / {{ '%02d' % featured | length }} <span class="work-bar"><i id="work-bar"></i></span></p>
                 </div>
             </header>
             <div class="work-viewport">
                 <div class="work-track" id="work-track">
-                    {% for project in data.projects %}
+                    {% for project in featured %}
                     <article class="specimen project reveal" id="proc-{{ project.id }}" style="--d: {{ loop.index0 }}; --tilt: {{ [-1.4, 1.1, -0.8, 1.5, -1.2][loop.index0 % 5] }}deg" data-href="{{ url_for('project_details', project_id=project.id) }}">
                         <div class="specimen-float">
                             <div class="ice-block" data-cursor="wipe">
@@ -135,22 +139,24 @@
                             </div>
                             <div class="specimen-tag" data-cursor="open">
                                 <span class="tag-hole" aria-hidden="true"></span>
+                                <img class="card-shot" src="{{ shot(project) }}" alt="Screenshot of {{ project.name }}" width="1200" height="675" loading="lazy" decoding="async">
+                                {% if project.badge %}<p class="card-badge">★ {{ project.badge }}</p>{% endif %}
                                 <p class="card-type">{{ project.type }}</p>
                                 <h3 style="view-transition-name: title-{{ project.id }}"><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h3>
                                 <p class="card-mission">{{ project.mission }}</p>
-                                <p class="card-desc">{{ project.description }}</p>
+                                <p class="card-metric">{{ project.metric }}</p>
                                 <ul class="tags" aria-label="Tech stack">
                                     {% for t in project.tech_stack %}<li>{{ t }}</li>{% endfor %}
                                 </ul>
-                                <span class="card-cta">Open the specimen file {{ icon('arrow-right') }}</span>
-                                {% if project.repo %}<a class="card-repo" href="{{ project.repo }}" target="_blank" rel="noopener" data-cursor="open">{{ icon('github') }} Source on GitHub</a>{% endif %}
+                                <span class="card-cta">Read the case study {{ icon('arrow-right') }}</span>
+                                <span class="card-links">{{ proj_links(project) }}</span>
                             </div>
                         </div>
                     </article>
                     {% endfor %}
-                    <article class="specimen specimen-empty reveal" style="--d: {{ data.projects | length }}; --tilt: 0deg">
+                    <article class="specimen specimen-empty reveal" style="--d: {{ featured | length }}; --tilt: 0deg">
                         <div class="specimen-float">
-                            <p class="kicker">Specimen {{ '%02d' % (data.projects | length + 1) }}</p>
+                            <p class="kicker">Specimen {{ '%02d' % (featured | length + 1) }}</p>
                             <h3>This block of ice is <em>empty.</em></h3>
                             <p>Your project could go here. I'm always up for a hard backend, infrastructure or hardware problem.</p>
                             <div class="card-end-actions">
@@ -162,6 +168,27 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <div class="wrap more-wrap">
+        <details class="more">
+            <summary><span>More projects</span><span class="more-count">{{ more | length }}</span></summary>
+            <div class="more-grid">
+                {% for project in more %}
+                <article class="more-card">
+                    <img class="card-shot" src="{{ shot(project) }}" alt="Screenshot of {{ project.name }}" width="1200" height="675" loading="lazy" decoding="async">
+                    <p class="card-type">{{ project.type }} · {{ status(project) }}</p>
+                    <h3><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h3>
+                    {% if project.badge %}<p class="card-badge">★ {{ project.badge }}</p>{% endif %}
+                    <p class="card-metric">{{ project.metric }}</p>
+                    <ul class="tags" aria-label="Tech stack">
+                        {% for t in project.tech_stack %}<li>{{ t }}</li>{% endfor %}
+                    </ul>
+                    <span class="card-links"><a class="card-repo" href="{{ url_for('project_details', project_id=project.id) }}">Details {{ icon('arrow-right') }}</a>{{ proj_links(project) }}</span>
+                </article>
+                {% endfor %}
+            </div>
+        </details>
     </div>
 </section>
 

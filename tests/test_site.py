@@ -53,9 +53,17 @@ def _visible(html):
 def test_project_status_rendering(client):
     live = _visible(client.get("/project/shellsense/").get_data(as_text=True))
     assert "<dd class=\"warn\">Live</dd>" in live
-    for pid in PROJECT_IDS[1:]:
-        page = _visible(client.get(f"/project/{pid}/").get_data(as_text=True))
-        assert "<dd class=\"warn\">In Development</dd>" in page and ">Live<" not in page
+    for p in portfolio_data["projects"]:
+        if p["status"] == "[LIVE]":
+            continue
+        page = _visible(client.get(f"/project/{p['id']}/").get_data(as_text=True))
+        label = p["status"].strip("[]").title()
+        assert f"<dd class=\"warn\">{label}</dd>" in page and "<dd class=\"warn\">Live</dd>" not in page
+
+
+def test_renamed_project_forwards(client):
+    body = client.get("/project/optislot/").get_data(as_text=True)
+    assert "/project/yardlogic/" in body
 
 
 def test_site_data_json_clean(client, private_values):
