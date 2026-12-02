@@ -25,7 +25,9 @@ The site is built into static files in `build/` by `freeze.py`, and Firebase Hos
     ```
 
 ## Updating content
-1. Edit `data.py` (projects, skills, profile, contact) or the templates/styles.
+1. Edit `profile/master_profile.json` (projects, skills, profile, contact) or the templates/styles.
+   Drop the CV at `static/Reshekumar_V_CV.pdf` (CV buttons stay hidden until it exists) and screenshots at `static/img/<project-id>.webp`.
+   Run `python tools/todo_report.py` and clear every open item first.
 2. Preview locally with `python app.py` (http://localhost:8080).
 3. Run steps 2–3 above.
 

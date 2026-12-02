@@ -6,7 +6,7 @@ Updated at the end of every phase. "Penguin portfolio" = the `redesign` branch s
 | --- | --- | --- | --- |
 | 1. Profile data + tests | Done | One line of copy ("Anything still in development is kept on ice.") | `a94b73a` |
 | 2. Resume generator | Done | None on the site; new CLI that outputs role-tailored PDFs | this commit |
-| 3. Site enhancements | Planned | | |
+| 3. Site enhancements | Done, placeholders open | Hero headline + CV + proof strip, featured work + case studies, YardLogic, MSME card, stack tags, About timeline/awards/certs, visible boot Skip | see git log |
 | 4. GitHub sync | Planned | | |
 | 5. Polish | Planned | | |
 
