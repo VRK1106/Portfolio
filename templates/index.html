@@ -266,6 +266,29 @@
                 </ol>
             </div>
         </div>
+
+        <div class="about-extra">
+            <section class="extra reveal" aria-labelledby="h-timeline">
+                <h3 id="h-timeline">Timeline</h3>
+                <ol class="timeline">
+                    {% for item in data.timeline %}
+                    <li><span class="when">{{ item.when }}</span><b>{{ item.what }}</b><span class="where">{{ item.where }}</span>{% if item.note %}<span class="note">{{ item.note }}</span>{% endif %}</li>
+                    {% endfor %}
+                </ol>
+            </section>
+            <section class="extra reveal" aria-labelledby="h-awards">
+                <h3 id="h-awards">Awards</h3>
+                <ul class="plain-list">
+                    {% for item in data.awards %}<li><b>{{ item.title }}</b><span>{{ item.detail }}</span></li>{% endfor %}
+                </ul>
+            </section>
+            <section class="extra reveal" aria-labelledby="h-certs">
+                <h3 id="h-certs">Certifications</h3>
+                <ul class="plain-list">
+                    {% for item in data.certifications %}<li><b>{{ item.title }}</b></li>{% endfor %}
+                </ul>
+            </section>
+        </div>
     </div>
 </section>
 

@@ -11,7 +11,7 @@ One source of truth for the site and the resume tool.
 ## Rules
 
 - The site is universal: only the resume varies by role (`backend`, `ai-agent`, `devops`, `fullstack`).
-- No dates, CGPA, phone number or location in `site`, or anywhere in `build/`.
+- No CGPA, phone number or location in `site`, or anywhere in `build/`. (Timeline dates are fine; they are the point of the timeline.)
 - `status` is `[LIVE]` or `[IN DEVELOPMENT]`. Only ShellSense is live.
 - A project without `repo` hides its GitHub link.
 - `draft: true` on a resume entry means its bullets were written from site text and still need review.
@@ -20,6 +20,9 @@ One source of truth for the site and the resume tool.
 ## Site fields
 
 - `species`: the field-guide entry's "scientific name" (Aptenodytes is the emperor penguin's genus).
-- `roles`: cycled after "I'm a" in the hero.
+- `headline`: the hero line under the name. `proof`: the pills under it.
+- `timeline`, `awards`, `certifications`: the About extras.
+- `projects[].featured`: the first three are the pinned cards with a case study (`case`). The rest sit under "More projects". Every project has a one-line `metric`; `badge`, `demo` are optional.
+- Anything that starts with `TODO:` is a placeholder. `python tools/todo_report.py` lists them; clear them all before deploying.
 - `skill_blurbs`: one line under each skill group in the Stack section.
 - `projects[].visual`: one of `palette`, `rag`, `voice`, `network`, `parking`, `agent`.

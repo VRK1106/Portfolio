@@ -464,6 +464,61 @@
       "1st Place IDeatex 2026",
       "Patent filed (Campity)",
       "President, Game Dev Club"
+    ],
+    "timeline": [
+      {
+        "when": "2026–27",
+        "what": "President, Game Dev Club",
+        "where": "KPR Institute of Engineering and Technology"
+      },
+      {
+        "when": "Jun – Sep 2026",
+        "what": "Python Full-Stack Virtual Intern",
+        "where": "Infosys Springboard"
+      },
+      {
+        "when": "Dec 2025 – Jan 2026",
+        "what": "Database Designer Intern",
+        "where": "Starlit Steel Building Solutions",
+        "note": "Normalized Supabase (PostgreSQL) schema for a gate-entry system; storage overhead down 25%."
+      },
+      {
+        "when": "2024 – 2028",
+        "what": "B.E. Computer Science and Engineering, 3rd year",
+        "where": "KPR Institute of Engineering and Technology (KPRIET)"
+      }
+    ],
+    "awards": [
+      {
+        "title": "1st Place, IDeatex 2026",
+        "detail": "Institutional exhibition. GPS-free edge-AI parking navigation (YardLogic), validated live on hardware."
+      },
+      {
+        "title": "MEDICNIK",
+        "detail": "TODO: what you won or achieved at MEDICNIK"
+      },
+      {
+        "title": "Patent filed",
+        "detail": "Campity, the campus platform."
+      },
+      {
+        "title": "Hackathons",
+        "detail": "TODO: list each hackathon and the result"
+      }
+    ],
+    "certifications": [
+      {
+        "title": "Google Developer Program: Full Stack Development"
+      },
+      {
+        "title": "NPTEL: Industry 4.0 and IoT (Elite)"
+      },
+      {
+        "title": "CCNA: Introduction to Networking"
+      },
+      {
+        "title": "TODO: add the remaining certifications"
+      }
     ]
   },
   "resume": {

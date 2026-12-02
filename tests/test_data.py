@@ -78,3 +78,10 @@ def test_skill_groups_are_plain_tags():
     assert list(portfolio_data["skills"]) == ["Backend", "Data/AI", "DevOps", "Hardware"]
     for group in portfolio_data["skills"].values():
         assert group and all(set(skill) == {"name"} for skill in group)
+
+
+def test_about_extras_present():
+    for key in ("timeline", "awards", "certifications"):
+        assert portfolio_data[key], key
+    assert portfolio_data["profile"]["title"] != "SYSTEM ARCHITECT"
+    assert "uptime" not in portfolio_data["profile"]

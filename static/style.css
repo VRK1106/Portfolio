@@ -2099,6 +2099,50 @@ a.ice-chip:hover {
     opacity: 1;
 }
 
+.about-extra {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    margin-top: clamp(3rem, 7vw, 5rem);
+}
+
+.extra h3 {
+    margin-bottom: 1rem;
+    font-family: var(--mono);
+    font-size: .78rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ice);
+}
+
+.timeline,
+.plain-list {
+    display: grid;
+    gap: .9rem;
+}
+
+.timeline li {
+    display: grid;
+    gap: .15rem;
+    padding-left: 1.1rem;
+    border-left: 2px solid var(--line-2);
+}
+
+.timeline .when { font-family: var(--mono); font-size: .74rem; color: var(--beak); }
+.timeline .where,
+.timeline .note { font-size: .9rem; color: var(--dim); }
+
+.plain-list li {
+    display: grid;
+    gap: .15rem;
+    padding: .8rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+}
+
+.plain-list span { font-size: .9rem; color: var(--dim); }
+
 .logbook {
     position: relative;
     display: grid;
