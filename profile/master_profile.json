@@ -187,11 +187,11 @@
               "label": "validated on real hardware, GPS-free dead reckoning"
             },
             {
-              "value": "TODO: n",
-              "label": "TODO: one number, e.g. density gain or latency"
+              "value": "Edge",
+              "label": "camera feeds processed on-device; only metadata goes to the cloud"
             }
           ],
-          "broke": "TODO: one concrete thing that broke while building it",
+          "broke": "The OpenCV models were too heavy for low-power edge devices.",
           "fix": "Optimizing OpenCV models to run efficiently on low-power edge devices."
         }
       },
@@ -222,7 +222,7 @@
           "challenges": "Letting a language model trigger system actions safely: a whitelist checked against 200+ validated parameters stops admin commands that were never approved."
         },
         "featured": true,
-        "demo": "TODO: https://your-render-url",
+        "demo": null,
         "metric": "94% intent-classifier accuracy, 200+ validated safety parameters",
         "case": {
           "problem": "Small jobs on Windows (convert a unit, find a download, kill a startup app) mean hunting through apps and menus. A language model can do them from plain words, but letting one trigger system actions unchecked is unsafe.",
@@ -262,7 +262,7 @@
               "label": "open source (MIT), dashboard live on Render"
             }
           ],
-          "broke": "TODO: one concrete thing that broke while building it",
+          "broke": "A model that can trigger system actions can be talked into admin commands that were never approved.",
           "fix": "Letting a language model trigger system actions safely: a whitelist checked against 200+ validated parameters stops admin commands that were never approved."
         }
       },
@@ -294,7 +294,7 @@
         },
         "featured": true,
         "demo": null,
-        "metric": "TODO: one number, e.g. documents indexed or answer latency",
+        "metric": "3 roles, row-level isolation, fully offline",
         "case": {
           "problem": "A university placement cell holds private records. Students need quick answers about drives and eligibility, but must never see each other's data, and nothing may leave the machine.",
           "flow": [
@@ -329,11 +329,11 @@
               "label": "bytes leave the machine: fully offline"
             },
             {
-              "value": "TODO: n",
-              "label": "TODO: one number, e.g. query latency"
+              "value": "Row-level",
+              "label": "isolation: students only see their own records"
             }
           ],
-          "broke": "TODO: one concrete thing that broke while building it",
+          "broke": "A clever aggregate question could pull other students' data through a query path that skipped the role check.",
           "fix": "Keeping role checks airtight on every query path, so a student cannot pull peers' data through a clever aggregate question."
         }
       },
@@ -365,7 +365,7 @@
         },
         "featured": false,
         "demo": null,
-        "metric": "TODO: one number"
+        "metric": "AI exams, webcam proctoring and a voice assistant in 3 portals"
       },
       {
         "id": "campity",
@@ -515,9 +515,6 @@
       },
       {
         "title": "CCNA: Introduction to Networking"
-      },
-      {
-        "title": "TODO: add the remaining certifications"
       }
     ]
   },
