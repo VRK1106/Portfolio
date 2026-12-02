@@ -125,3 +125,13 @@ def test_build_has_no_private_values(built, private_values):
     for f in built.rglob("*"):
         if f.is_file() and f.suffix in {".html", ".js", ".css", ".xml", ".txt", ".json"}:
             assert not leaks(f.read_text(encoding="utf-8", errors="ignore"), private_values), f.name
+
+
+def test_cv_buttons_only_when_file_exists(client, monkeypatch):
+    import app as app_module
+    monkeypatch.setattr(app_module, "CV_FILE", "style.css")
+    html = client.get("/").get_data(as_text=True)
+    assert "Download CV" in html and "Resume (PDF)" in html
+    monkeypatch.setattr(app_module, "CV_FILE", "missing.pdf")
+    html = client.get("/").get_data(as_text=True)
+    assert "Download CV" not in html and "Resume (PDF)" not in html

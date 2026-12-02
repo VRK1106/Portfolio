@@ -318,6 +318,7 @@
                     <span class="mega-arrow">{{ icon('arrow-up-right') }}</span>
                 </a>
                 <div class="contact-actions reveal">
+                    {% if cv_url %}<a class="btn btn-beak magnetic" href="{{ cv_url }}" download data-cursor="download">{{ icon('download') }} Resume (PDF)</a>{% endif %}
                     <button class="btn magnetic" type="button" data-copy="{{ data.contact.email }}" data-cursor="copy">{{ icon('copy') }} Copy email</button>
                     <a class="btn magnetic" href="{{ data.contact.linkedin }}" target="_blank" rel="noopener" data-cursor="open">{{ icon('linkedin') }} {{ data.contact.linkedin_label }}</a>
                     {% if data.contact.github %}<a class="btn magnetic" href="{{ data.contact.github }}" target="_blank" rel="noopener" data-cursor="open">{{ icon('github') }} {{ data.contact.github_label }}</a>{% endif %}
