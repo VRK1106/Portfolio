@@ -152,6 +152,16 @@ def test_every_project_is_on_the_shelf(client):
         assert p["shelf"]["headline"] in page and f'/project/{p["id"]}/' in page, p["id"]
 
 
+def test_project_without_shelf_data_joins_the_cluster(client, monkeypatch):
+    projects = portfolio_data["projects"]
+    bare = {k: v for k, v in projects[-1].items() if k != "shelf"} | {"id": "brand-new"}
+    monkeypatch.setitem(portfolio_data, "projects", projects + [bare])
+    response = client.get("/")
+    assert response.status_code == 200
+    page = _visible(response.get_data(as_text=True))
+    assert page.index('class="stop stop-cluster"') < page.index('id="stop-brand-new"')
+
+
 def test_demo_names_its_source_at_a_pinned_commit(client):
     page = client.get("/").get_data(as_text=True)
     assert 'data-demo="yardlogic"' in page

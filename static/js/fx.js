@@ -395,7 +395,7 @@
         const dialogBody = $('.stop-dialog-body', dialog);
         const stops = $$('.stop', track);
         const dots = $$('#shelf-map button');
-        let distance = 0, x = 0, enabled = false, asList = false, current = -1, opened = null;
+        let distance = 0, x = 0, enabled = false, asList = false, current = -1, opened = null, listPlace = -1, held = null;
 
         const canPin = () => !reduce && !!dialog.showModal && innerWidth >= 900 && innerHeight >= 560;
         // How far along the walk a stop sits in the middle of the screen.
@@ -412,7 +412,19 @@
             if (indexEl) indexEl.textContent = String(i + 1).padStart(2, '0');
         }
 
+        // The stop under the middle of the screen, or -1 if the visitor is elsewhere.
+        function stopInView() {
+            const r = section.getBoundingClientRect();
+            if (r.top > innerHeight / 2 || r.bottom < innerHeight / 2) return -1;
+            if (enabled) return current;
+            return stops.findIndex(s => s.getBoundingClientRect().bottom > innerHeight / 2);
+        }
+        // The list reflows before the resize event arrives, so its place is noted while scrolling.
+        window.addEventListener('scroll', () => { if (!enabled) listPlace = stopInView(); }, { passive: true });
+
         function layout() {
+            const keep = held;
+            held = null;
             const want = canPin() && !asList;
             if (!want && dialog.open) dialog.close();
             pin.classList.toggle('is-pinned', want);
@@ -432,11 +444,26 @@
                 pin.style.height = `${innerHeight + distance}px`;
             }
             if (!want) track.style.paddingInline = '';
+            // A resize changes how long the walk is, so put the visitor back at the same stop.
+            if (stops[keep]) {
+                if (want) {
+                    x = -offsetOf(stops[keep]);
+                    track.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+                    window.scrollTo({ top: pin.getBoundingClientRect().top + scrollY - x, behavior: 'instant' });
+                    setCurrent(keep);
+                } else {
+                    stops[keep].scrollIntoView({ behavior: 'instant' });
+                }
+            }
             document.dispatchEvent(new Event('portfolio:layout'));
         }
 
         layout();
-        window.addEventListener('resize', debounce(layout, 150));
+        const relayout = debounce(layout, 150);
+        window.addEventListener('resize', () => {
+            if (held === null) held = enabled ? stopInView() : listPlace;
+            relayout();
+        });
         window.addEventListener('load', layout);
         if (document.fonts) document.fonts.ready.then(layout);
 

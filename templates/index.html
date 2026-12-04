@@ -140,9 +140,6 @@
 
 <!-- 01 · SUNLIGHT ZONE · WORK -->
 <section id="work" class="layer work" data-layer="1" data-path="/usr/projects" data-demos="{{ asset('js/shelf-demos.js') }}" aria-labelledby="h-work">
-    {% set big = data.projects | selectattr('shelf.tier', 'equalto', 'big') | list %}
-    {# A project added later without shelf data lands in the cluster. #}
-    {% set cluster = data.projects | rejectattr('shelf.tier', 'defined') | list + data.projects | selectattr('shelf.tier', 'defined') | rejectattr('shelf.tier', 'equalto', 'big') | list %}
     <div class="work-pin" id="work-pin">
         <div class="work-sticky">
             <div class="shelf-layer shelf-far" aria-hidden="true"></div>

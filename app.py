@@ -70,7 +70,10 @@ def inject_globals():
 
 @app.route('/')
 def home():
-    return render_template('index.html', skill_usage=skill_usage(), top_skills=top_skills())
+    # A project added without shelf data joins the cluster at the end of the walk.
+    big = [p for p in portfolio_data['projects'] if p.get('shelf', {}).get('tier') == 'big']
+    cluster = [p for p in portfolio_data['projects'] if p not in big]
+    return render_template('index.html', skill_usage=skill_usage(), top_skills=top_skills(), big=big, cluster=cluster)
 
 
 # Project ids that were renamed; the old URL forwards to the new one.
