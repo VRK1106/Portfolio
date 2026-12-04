@@ -50,6 +50,7 @@
         tux: { label: 'tux', hint: 'Tux likes attention. A lot of it.' },
         fish: { label: 'well fed', hint: 'Fish swim past now and then. Tux is always hungry.' },
         flyer: { label: 'frequent flyer', hint: "Penguins can't fly. Unless someone throws them." },
+        shelf: { label: 'shelf walker', hint: 'Four big systems stand on the continental shelf. Visit every one.' },
     };
 
     function foundSecrets() {

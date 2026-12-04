@@ -1586,6 +1586,17 @@ a.ice-chip:hover {
     .work-pin.is-pinned .cluster-item .stop-open { padding-block: .1rem; }
 }
 
+/* The small projects: a little object in the corner of each card. */
+.cluster-art { position: absolute; top: .6rem; right: .7rem; width: 72px; pointer-events: none; }
+.stop .cluster-art .shelf-obj { height: 48px; }
+.cluster-item h3,
+.cluster-item > .stop-headline { padding-right: 76px; }
+.o-frame { fill: none; stroke: var(--ice); stroke-width: 3; stroke-dasharray: 7 6; stroke-linecap: round; }
+.stop-roles { display: grid; gap: .4rem; font-size: .9rem; }
+.stop-roles dt { font-weight: 700; }
+.errand-queue { display: grid; gap: .35rem; padding-left: 1.6rem; font-family: var(--mono); font-size: .76rem; }
+.errand-queue .latest { color: var(--text); font-weight: 700; text-decoration: underline; text-decoration-color: var(--aurora); text-decoration-thickness: 2px; }
+
 /* Amber and the dim grey are too pale for text on the day theme's water. */
 [data-theme="light"] .stop-headline,
 [data-theme="light"] .entry .when { color: #6b3800; }

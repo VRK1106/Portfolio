@@ -274,10 +274,55 @@
         root.prepend(form, result);
     }
 
-    const MOUNTS = { yardlogic: mountGate, 'reconcile-ai': mountScale, 'placement-qa': mountChest, shellsense: mountShell };
+    /* ---------- Campity: prioritize_tasks in app.py at 50f39d7, the first version ----------
+       The reward is the score and a medical errand gets 1000 on top. Each preset is posted once:
+       the original cannot order two equal scores. */
+    const priority = (errand) => errand.reward + (errand.category === 'medical' ? 1000 : 0);
+    const prioritize = (errands) => [...errands].sort((a, b) => priority(b) - priority(a));
+
+    const WAITING = [
+        { name: 'Print notes', category: 'printing', reward: 40 },
+        { name: 'Parcel pickup', category: 'delivery', reward: 60 },
+    ];
+    const NEW_ERRANDS = [
+        { name: 'Medicine pickup', category: 'medical', reward: 30 },
+        { name: 'Lab record binding', category: 'printing', reward: 120 },
+        { name: 'Canteen run', category: 'food', reward: 25 },
+    ];
+
+    function mountCrates(root) {
+        let posted = [...WAITING];
+        const keys = el('div', 'demo-keys');
+        const queue = el('ol', 'errand-queue');
+        queue.setAttribute('aria-label', 'Errand queue, most urgent first');
+        const result = status('Post an errand and watch the queue reorder.');
+
+        function draw(latest) {
+            queue.replaceChildren(...prioritize(posted).map(e => el('li', e === latest ? 'latest' : '', `${e.name} · ${e.category} · reward ${e.reward}`)));
+        }
+
+        NEW_ERRANDS.forEach(errand => keys.appendChild(button(`Post ${errand.name.toLowerCase()}`, () => {
+            const again = posted.includes(errand);
+            if (!again) posted.push(errand);
+            const place = prioritize(posted).indexOf(errand) + 1;
+            const why = errand.category === 'medical' ? 'medical adds 1000 to its reward' : 'ranked by its reward';
+            result.textContent = `${errand.name} ${again ? 'is already waiting, at' : 'joins at'} place ${place} of ${posted.length}: ${why}.`;
+            draw(errand);
+        })));
+        keys.appendChild(button('Reset the queue', () => {
+            posted = [...WAITING];
+            result.textContent = 'Queue reset to two errands.';
+            draw();
+        }));
+
+        draw();
+        root.prepend(keys, queue, result);
+    }
+
+    const MOUNTS = { yardlogic: mountGate, 'reconcile-ai': mountScale, 'placement-qa': mountChest, shellsense: mountShell, campity: mountCrates };
 
     if (typeof module !== 'undefined') {
-        module.exports = { SLOTS, allocate, checkInvoice, invoiceKey, INVOICES, SEEN, ROLES, QUESTIONS, ask, calculate };
+        module.exports = { SLOTS, allocate, checkInvoice, invoiceKey, INVOICES, SEEN, ROLES, QUESTIONS, ask, calculate, prioritize, WAITING, NEW_ERRANDS };
     } else {
         document.querySelectorAll('[data-demo]').forEach(node => {
             if (MOUNTS[node.dataset.demo]) MOUNTS[node.dataset.demo](node);

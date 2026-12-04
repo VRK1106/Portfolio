@@ -404,9 +404,18 @@
             const stop = stops[clamp(i, 0, stops.length - 1)];
             window.scrollTo(0, pin.getBoundingClientRect().top + scrollY + offsetOf(stop));
         };
+        // Standing at every big stop, on the walk or down the list, unlocks a secret.
+        const bigStops = stops.filter(s => s.classList.contains('stop-big'));
+        const visited = new Set();
+        function visit(stop) {
+            if (!bigStops.includes(stop) || visited.has(stop)) return;
+            visited.add(stop);
+            if (visited.size === bigStops.length) P.unlock('shelf');
+        }
         function setCurrent(i) {
             if (i === current) return;
             current = i;
+            visit(stops[i]);
             stops.forEach((s, n) => s.classList.toggle('is-near', n === i));
             dots.forEach((d, n) => d.toggleAttribute('aria-current', n === i));
             if (indexEl) indexEl.textContent = String(i + 1).padStart(2, '0');
@@ -491,6 +500,14 @@
         });
 
         dots.forEach((d, i) => d.addEventListener('click', () => goStop(i)));
+
+        // In the list, a stop is visited once it crosses the middle of the screen.
+        if ('IntersectionObserver' in window) {
+            const middle = new IntersectionObserver(entries => {
+                if (!enabled) entries.forEach(e => { if (e.isIntersecting) visit(e.target); });
+            }, { rootMargin: '-49% 0px -49% 0px' });
+            bigStops.forEach(s => middle.observe(s));
+        }
 
         // Left and right walk between stops, only while focus is inside the section.
         section.addEventListener('keydown', e => {

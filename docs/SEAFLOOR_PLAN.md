@@ -49,7 +49,7 @@ Scroll length is capped at four big stops and one compact cluster for the rest.
 | ShellSense | Big | Giant shell with a keyboard bar | Types a sum such as `15% of 80` | A subset of `src/shellsense/services/math_parser.py` (commit `5919a08`) | GitHub |
 | Agent Pengu | Small | Diving helmet | Opens the real terminal screenshot | No demo | "Source private" |
 | GDC Attendance | Small | Roll-call board | Reads what each role can do | No demo | "Source private" |
-| Campity | Small | Stacked crates | Adds an errand and watches the queue reorder | Priority queue in `app.py` (read before building) | GitHub |
+| Campity | Small | Stacked crates | Adds an errand and watches the queue reorder | Priority queue in `app.py` at `50f39d7`, the first version; today's code lists newest first | GitHub |
 | AI Learning Platform | Small | Signal buoy | Opens the card | No demo | GitHub |
 | MSME Underwriting | Not built | Unfinished hull frame | Reads the design | **No scorer.** A slider that produced a score would imply a model that does not exist | None |
 

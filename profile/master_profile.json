@@ -444,7 +444,10 @@
       },
       {
         "id": "gdc-attendance",
-        "shelf": { "tier": "small", "headline": "Role-based roll call on Supabase" },
+        "shelf": { "tier": "small", "headline": "Role-based roll call on Supabase", "roles": [
+          ["President", "Holds the rights over records and mail settings."],
+          ["Office bearers", "Mark attendance, without the president's rights over records and mail settings."]
+        ] },
         "visual": "palette",
         "name": "GDC Attendance",
         "type": "Club Operations Web App",
@@ -521,11 +524,11 @@
           "Socket.IO",
           "Docker"
         ],
-        "description": "A student-only platform for urgent errands such as printing or parcel pickup. Students post a task with a cash or favor reward, and a priority queue puts the most urgent ones first.",
+        "description": "A student-only platform for urgent errands such as printing or parcel pickup. Students post a task with a cash or favor reward. The first version ranked errands with a priority queue; the current code lists the newest first.",
         "details": {
           "architecture": "A Flask app with SQLAlchemy models, live updates over Socket.IO, hashed passwords and a Docker setup.",
           "features": [
-            "Priority queue built on Python's heapq",
+            "First version: a priority queue on category and reward, built on Python's heapq",
             "Cash or favor rewards with a tracked task status",
             "User ranks and badges to build trust"
           ],
@@ -534,7 +537,7 @@
         "featured": false,
         "badge": "Patent filed",
         "demo": null,
-        "metric": "Patent filed. A priority queue ranks errands by category and reward"
+        "metric": "Patent filed. The first version ranked errands by category and reward in a priority queue"
       },
       {
         "id": "msme-underwriting",
@@ -845,7 +848,7 @@
         "stack_line": "Python, Flask, SQLAlchemy, Redis, Socket.IO, Docker",
         "bullets": [
           "Built a Flask platform where students post urgent campus errands with a cash or favor reward.",
-          "Ranked open tasks with a priority queue on category and reward, with live updates over Socket.IO."
+          "Ranked open tasks by category and reward with a priority queue in the first version; added live updates over Socket.IO."
         ]
       },
       "agent-pengu": {

@@ -19,6 +19,7 @@
     'reconcile-ai': {'commit': '8b1a63a', 'files': ['src/guardrails.py'], 'note': 'This is the guardrail layer only.'},
     'placement-qa': {'commit': 'b39ecc4', 'files': ['src/scopes.py', 'src/structured_query.py'], 'note': 'Preset questions only; the refusal rules are not re-implemented.'},
     'shellsense': {'commit': '5919a08', 'files': ['src/shellsense/services/math_parser.py'], 'note': 'A subset: the real parser also handles functions and words.'},
+    'campity': {'commit': '50f39d7', 'files': ['app.py'], 'note': 'This is the earlier version; today’s code lists the newest errand first.'},
 } %}
 {% macro stop_panel(project) -%}
 <button class="btn stop-open" type="button" aria-haspopup="dialog" aria-label="Open {{ project.name }}" hidden>Open</button>
@@ -27,6 +28,10 @@
     <p class="stop-type">{{ project.type }}, {{ status(project) | lower }}</p>
     <p class="stop-mission">{{ project.mission }}</p>
     <p class="stop-metric">{{ project.metric }}</p>
+    {% if project.shelf and project.shelf.tier == 'unbuilt' %}<p class="stop-mission">{{ project.details.architecture }}</p>{% endif %}
+    {% if project.shelf and project.shelf.roles %}
+    <dl class="stop-roles">{% for role, can in project.shelf.roles %}<div><dt>{{ role }}</dt><dd>{{ can }}</dd></div>{% endfor %}</dl>
+    {% endif %}
     {% if has_shot(project) %}<img class="stop-shot" src="{{ shot(project) }}" alt="Screenshot of {{ project.name }}" width="1200" height="675" loading="lazy" decoding="async">{% endif %}
     <ul class="tags" aria-label="Tech stack">
         {% for t in project.tech_stack %}<li>{{ t }}</li>{% endfor %}
@@ -184,6 +189,7 @@
                         <ul class="cluster">
                             {% for project in cluster %}
                             <li class="cluster-item" id="stop-{{ project.id }}">
+                                <div class="cluster-art">{{ shelf_object(project.id) }}</div>
                                 <h3><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h3>
                                 <p class="stop-headline">{{ project.shelf.headline if project.shelf else project.metric }}</p>
                                 {{ stop_panel(project) }}

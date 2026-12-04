@@ -167,16 +167,48 @@ DEMOS = {
     "reconcile-ai": ("obj-scale", ["blob/8b1a63a/src/guardrails.py"]),
     "placement-qa": ("obj-chest", ["blob/b39ecc4/src/scopes.py", "blob/b39ecc4/src/structured_query.py"]),
     "shellsense": ("obj-shell", ["blob/5919a08/src/shellsense/services/math_parser.py"]),
+    "campity": ("obj-crates", ["blob/50f39d7/app.py"]),
 }
 
 
 @pytest.mark.parametrize("pid,art,links", [(k, *v) for k, v in DEMOS.items()])
-def test_each_big_stop_has_art_and_a_demo_pinned_to_its_source(client, pid, art, links):
+def test_each_demo_has_art_and_is_pinned_to_its_source(client, pid, art, links):
     page = client.get("/").get_data(as_text=True)
     assert f'data-demo="{pid}"' in page and art in page
     repo = next(p["repo"] for p in portfolio_data["projects"] if p["id"] == pid)
     for link in links:
         assert f"{repo}/{link}" in page
+
+
+@pytest.mark.parametrize("pid,art", [
+    ("agent-pengu", "obj-helmet"), ("gdc-attendance", "obj-board"), ("campity", "obj-crates"),
+    ("ai-learning-platform", "obj-buoy"), ("msme-underwriting", "obj-hull"),
+])
+def test_each_cluster_project_has_its_own_art(client, pid, art):
+    page = _visible(client.get("/").get_data(as_text=True))
+    card = page[page.index(f'id="stop-{pid}"'):]
+    assert art in card[:card.index("<h3>")]
+
+
+def test_cluster_panels_tell_roles_and_the_unbuilt_design(client):
+    page = unescape(_visible(client.get("/").get_data(as_text=True)))
+    projects = {p["id"]: p for p in portfolio_data["projects"]}
+    for role, can in projects["gdc-attendance"]["shelf"]["roles"]:
+        assert role in page and can in page
+    assert projects["msme-underwriting"]["details"]["architecture"] in page
+
+
+def test_campity_does_not_claim_a_queue_the_current_code_lacks(client):
+    page = unescape(_visible(client.get("/project/campity/").get_data(as_text=True)))
+    assert "first version" in page.lower() and "a priority queue puts" not in page
+
+
+def test_secret_counter_placeholder_matches_the_secrets(client):
+    core = Path("static/js/core.js").read_text(encoding="utf-8")
+    block = core[core.index("const SECRETS = {"):core.index("function foundSecrets")]
+    total = len(re.findall(r"^\s+\w+: \{ label:", block, re.M))
+    assert total == 11
+    assert f'<span id="secret-total">{total}</span>' in client.get("/").get_data(as_text=True)
 
 
 def test_every_award_and_certificate_is_shown(client):
