@@ -649,15 +649,9 @@
       },
       {
         "title": "Google Developer Program: Full Stack Development",
-        "group": "Web and Java",
+        "group": "Web",
         "issuer": "Google Developer Program",
         "course": "Full Stack Development"
-      },
-      {
-        "title": "CodSoft: Java Programming virtual internship (4 weeks)",
-        "group": "Web and Java",
-        "issuer": "CodSoft",
-        "course": "Java Programming virtual internship (4 weeks)"
       }
     ]
   },
