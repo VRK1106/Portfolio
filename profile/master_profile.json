@@ -133,7 +133,13 @@
         "status": "[IN DEVELOPMENT]",
         "repo": "https://github.com/VRK1106/YardLogic",
         "mission": "A camera at the gate instead of a sensor in every slot.",
-        "tech_stack": ["Python", "FastAPI", "YOLOv8", "OpenCV", "Docker"],
+        "tech_stack": [
+          "Python",
+          "FastAPI",
+          "YOLOv8",
+          "OpenCV",
+          "Docker"
+        ],
         "description": "A gate-centric parking system. A camera at the entry reads the vehicle, a bin-packing allocator picks a slot, and the driver gets a QR code with step-by-step directions, so no GPS is needed.",
         "details": {
           "architecture": "Vision agents on FastAPI detect the vehicle with YOLOv8 and read the plate with EasyOCR. An optimization agent allocates the slot, and a guest web app scans a QR code to show the route.",
@@ -217,7 +223,7 @@
         },
         "featured": true,
         "demo": null,
-        "metric": "Release v1.5.1, 44 tests, open source (MIT)",
+        "metric": "Release v1.5.1, 44 tests, open source (GPL v3)",
         "case": {
           "problem": "Small jobs on Windows (convert a unit, find a download, kill a startup app) mean hunting through apps and menus. One keyboard bar that understands plain words removes the hunting.",
           "flow": [
@@ -245,7 +251,7 @@
           "result": [
             {
               "value": "v1.5.1",
-              "label": "latest release, open source (MIT)"
+              "label": "latest release, open source (GPL v3)"
             },
             {
               "value": "116",
@@ -267,7 +273,7 @@
         "type": "Local RAG Retrieval System",
         "status": "[IN DEVELOPMENT]",
         "repo": "https://github.com/VRK1106/Local_Database_QA",
-        "mission": "Answer placement questions from private records without data leaving the machine.",
+        "mission": "Answer placement questions from private records with a model that runs on your own machine.",
         "tech_stack": [
           "Python",
           "Flask",
@@ -276,7 +282,7 @@
           "Sentence-Transformers",
           "SQL"
         ],
-        "description": "An offline RAG system for a university placement cell. Documents, spreadsheets and records are embedded into a vector store and answered by a local LLM through Ollama.",
+        "description": "A local RAG system for a university placement cell. Documents, spreadsheets and records are embedded into a vector store and answered by a local LLM through Ollama.",
         "details": {
           "architecture": "Documents are chunked and embedded with Sentence-Transformers into ChromaDB. Structured questions go to SQL and open questions to vector search, then a local Ollama model writes the answer. Every query path checks the caller's role first.",
           "features": [
@@ -288,9 +294,9 @@
         },
         "featured": true,
         "demo": null,
-        "metric": "3 roles, row-level isolation, fully offline",
+        "metric": "3 roles, row-level isolation, local LLM and retrieval",
         "case": {
-          "problem": "A university placement cell holds private records. Students need quick answers about drives and eligibility, but must never see each other's data, and nothing may leave the machine.",
+          "problem": "A university placement cell holds private records. Students need quick answers about drives and eligibility, but must never see each other's data, and the records should not be sent to a cloud model.",
           "flow": [
             {
               "label": "Documents",
@@ -319,8 +325,8 @@
               "label": "roles with separate portals"
             },
             {
-              "value": "0",
-              "label": "bytes leave the machine: fully offline"
+              "value": "Local",
+              "label": "LLM and retrieval run on the machine, with no cloud model"
             },
             {
               "value": "Row-level",
@@ -408,9 +414,9 @@
           "Nodemailer"
         ],
         "description": "A web app for the Game Development Cell president and office bearers to register members, run sessions, mark attendance by team, send warning emails and rank engagement.",
-        "metric": "Row-level security for president and office-bearer roles",
+        "metric": "Separate president and office-bearer roles on a Supabase schema",
         "details": {
-          "architecture": "Next.js with TypeScript on Supabase. Database migrations define the schema and row-level security policies, and email is sent only from the server.",
+          "architecture": "Next.js with TypeScript on Supabase. Database migrations define the schema and role policies, and email is sent only from the server.",
           "features": [
             "Member and team directory with session attendance",
             "Warning emails over SMTP",
@@ -752,12 +758,12 @@
           "fullstack"
         ],
         "dates": "May 2026 - Present",
-        "stack_line": "Python, FastAPI, Groq LLM, PyQt6, Firestore",
+        "stack_line": "Python, PyQt6, scikit-learn, FastAPI, Firestore",
         "tag": "Live",
         "bullets": [
-          "Built a keyboard-first agent that turns natural-language requests into system actions, using a Groq LLM with a scikit-learn intent classifier (94% accuracy) as a fast first pass.",
-          "Added a whitelist safety layer, backed by a validation set of 200+ parameters, that blocks unapproved admin commands before they run.",
-          "Shipped a FastAPI web dashboard on Firestore, deployed live on Render; open source (MIT), released as v1.3.0."
+          "Built a keyboard-first command palette for Windows that reads plain-language requests with a TF-IDF and neural network intent classifier.",
+          "Evaluate typed math through a syntax-tree allowlist, so a crafted expression cannot run arbitrary code.",
+          "Shipped release v1.5.1 with 44 tests, open source under GPL v3."
         ]
       },
       "placement-qa": {
@@ -768,7 +774,7 @@
         "dates": "2026 - Present",
         "stack_line": "Python, Ollama, Vector Search",
         "bullets": [
-          "Built a private, on-device RAG system for a university placement cell: documents are embedded into a vector store and answered by a local LLM through Ollama, so no data leaves the machine.",
+          "Built a private, on-device RAG system for a university placement cell: documents are embedded into a vector store and answered by a local LLM through Ollama, so records are never sent to a cloud model.",
           "Designed role-based access with three roles (placement officer, student, developer) and separate portals for each, with permission checks on every query path.",
           "Built a three-mode query interface; hardened auth and input handling before deployment."
         ]
@@ -779,7 +785,7 @@
           "fullstack"
         ],
         "dates": "2026",
-        "stack_line": "Groq (Whisper, Llama), NVIDIA NIM, JavaScript, face-api.js",
+        "stack_line": "Python, Flask, ChromaDB, Ollama, Groq (Whisper, Llama), face-api.js",
         "bullets": [
           "Built document Q&A on uploaded files, AI exam creation with webcam proctoring (face-api.js), and a voice chatbot chaining speech-to-text, LLM and text-to-speech.",
           "Built a reusable CSS design-token system for a consistent UI across modules."
@@ -792,10 +798,10 @@
           "fullstack"
         ],
         "dates": "Sep 2025 - Apr 2026",
-        "stack_line": "Python, FastAPI, MongoDB, Docker",
+        "stack_line": "Python, Flask, SQLAlchemy, Redis, Socket.IO, Docker",
         "bullets": [
-          "Designed an async FastAPI and MongoDB backend that matches student help requests to campus microtasks.",
-          "Containerized services with Docker and load-tested them at peak traffic."
+          "Built a Flask platform where students post urgent campus errands with a cash or favor reward.",
+          "Ranked open tasks with a priority queue on category and reward, with live updates over Socket.IO."
         ]
       },
       "agent-pengu": {
@@ -819,10 +825,10 @@
         ],
         "draft": true,
         "dates": "",
-        "stack_line": "Kubernetes, Docker, Python, OpenCV",
+        "stack_line": "Python, FastAPI, YOLOv8, OpenCV, Docker",
         "bullets": [
-          "Architected a gate-centric parking system that uses bin-packing to optimize parking density.",
-          "Orchestrated the microservices on Kubernetes, with camera feeds processed on edge devices before metadata reaches the cloud."
+          "Built a gate-centric parking system that uses bin-packing to assign each vehicle a slot.",
+          "Detected vehicles with YOLOv8, read plates with EasyOCR, and gave drivers QR code directions without GPS."
         ]
       }
     },

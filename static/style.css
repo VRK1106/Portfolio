@@ -1773,6 +1773,15 @@ a.ice-chip:hover {
 .vessel .card-repo { color: var(--dim); }
 .vessel .card-repo:hover { color: var(--ice); }
 
+/* Amber, coral and the dim grey are too pale for text on the day theme's water. */
+[data-theme="light"] .vessel-metric,
+[data-theme="light"] .entry .when { color: #6b3800; }
+[data-theme="light"] .vessel-badge { border-color: #8c1429; color: #8c1429; }
+[data-theme="light"] .vessel-type,
+[data-theme="light"] .entry .where,
+[data-theme="light"] .entry .note,
+[data-theme="light"] .coins p { color: #1f3e57; }
+
 @media (max-width: 1000px) {
     .vessel,
     .vessel-reconcile-ai,
