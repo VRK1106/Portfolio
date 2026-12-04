@@ -10,6 +10,37 @@
     <g class="o-slots">{% for row in range(2) %}{% for col in range(6) %}<rect x="{{ 56 + col * 22 }}" y="{{ 104 + row * 20 }}" width="16" height="14" rx="2" />{% endfor %}{% endfor %}</g>
     <path class="o-weed" d="M12 150 Q2 128 14 112 Q22 100 14 86 M228 150 Q238 130 226 116" />
 </svg>
+{%- elif id == 'reconcile-ai' -%}
+<svg class="shelf-obj obj-scale" viewBox="0 0 240 160" aria-hidden="true">
+    <path class="o-sand" d="M0 150 Q60 138 120 148 T240 146 V160 H0 Z" />
+    <path class="o-body" d="M94 148 L104 134 H136 L146 148 Z M114 134 V34 H126 V134 Z" />
+    <g class="o-beam">
+        <path class="o-body" d="M34 38 H206 V48 H34 Z" />
+        <path class="o-line" d="M46 48 L24 94 M46 48 L68 94 M194 48 L172 94 M194 48 L216 94" />
+        <path class="o-body" d="M18 94 H74 Q68 112 46 112 Q24 112 18 94 Z M166 94 H222 Q216 112 194 112 Q172 112 166 94 Z" />
+        <path class="o-paper" d="M32 72 H60 V94 H32 Z M180 72 H208 V94 H180 Z" />
+        <path class="o-line" d="M37 79 H55 M37 86 H50 M185 79 H203 M185 86 H198" />
+    </g>
+    <circle class="o-lamp" cx="120" cy="28" r="7" />
+</svg>
+{%- elif id == 'placement-qa' -%}
+<svg class="shelf-obj obj-chest" viewBox="0 0 240 160" aria-hidden="true">
+    <path class="o-sand" d="M0 150 Q60 138 120 148 T240 146 V160 H0 Z" />
+    <path class="o-body" d="M50 148 V86 H190 V148 Z M50 86 Q50 42 120 42 Q190 42 190 86 Z" />
+    <path class="o-line" d="M74 55 V148 M166 55 V148" />
+    <g class="o-arm"><rect x="105" y="76" width="30" height="30" rx="4" /></g>
+    <path class="o-keyhole" d="M120 84 a5 5 0 0 1 3 9 l2 8 h-10 l2 -8 a5 5 0 0 1 3 -9 Z" />
+    <path class="o-weed" d="M28 150 Q14 126 30 108 M212 150 Q228 128 214 108 Q206 96 216 84" />
+</svg>
+{%- elif id == 'shellsense' -%}
+<svg class="shelf-obj obj-shell" viewBox="0 0 240 160" aria-hidden="true">
+    <path class="o-sand" d="M0 150 Q60 138 120 148 T240 146 V160 H0 Z" />
+    <path class="o-body" d="M96 122 L36 80 Q40 30 84 30 Q94 12 120 12 Q146 12 156 30 Q200 30 204 80 L144 122 Z" />
+    <path class="o-line" d="M110 120 L56 50 M115 120 L90 28 M120 120 V16 M125 120 L150 28 M130 120 L184 50" />
+    <rect class="o-body" x="42" y="116" width="156" height="30" rx="8" />
+    <path class="o-prompt" d="M56 124 L66 131 L56 138" />
+    <path class="o-caret" d="M76 123 V139" />
+</svg>
 {%- else -%}
 <svg class="shelf-obj obj-crate" viewBox="0 0 240 160" aria-hidden="true">
     <path class="o-sand" d="M0 150 Q60 138 120 148 T240 146 V160 H0 Z" />

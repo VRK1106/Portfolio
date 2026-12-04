@@ -13,6 +13,13 @@
 <p class="depth-tag"><b>{{ '−' if layer.depth else '' }}{{ '{:,}'.format(layer.depth) }} m</b><span>{{ layer.zone }}</span><span class="depth-n">0{{ layer.n }} · {{ layer.name | title }}</span></p>
 {%- endmacro %}
 
+{# The demos on the shelf: the source each one copies, pinned to a commit. #}
+{% set demos = {
+    'yardlogic': {'commit': '86a3285', 'files': ['AIML_Assignment/app/agents/allocation.py']},
+    'reconcile-ai': {'commit': '8b1a63a', 'files': ['src/guardrails.py'], 'note': 'This is the guardrail layer only.'},
+    'placement-qa': {'commit': 'b39ecc4', 'files': ['src/scopes.py', 'src/structured_query.py'], 'note': 'Preset questions only; the refusal rules are not re-implemented.'},
+    'shellsense': {'commit': '5919a08', 'files': ['src/shellsense/services/math_parser.py'], 'note': 'A subset: the real parser also handles functions and words.'},
+} %}
 {% macro stop_panel(project) -%}
 <button class="btn stop-open" type="button" aria-haspopup="dialog" aria-label="Open {{ project.name }}" hidden>Open</button>
 <div class="stop-panel">
@@ -24,10 +31,11 @@
     <ul class="tags" aria-label="Tech stack">
         {% for t in project.tech_stack %}<li>{{ t }}</li>{% endfor %}
     </ul>
-    {% if project.id == 'yardlogic' %}
-    <div class="demo" data-demo="yardlogic">
-        <noscript><p>The gate demo needs JavaScript. The case study explains the rule.</p></noscript>
-        <p class="demo-label">Copies the rules in <a href="{{ project.repo }}/blob/86a3285/AIML_Assignment/app/agents/allocation.py" target="_blank" rel="noopener"><code>allocation.py</code></a>. Sample data, runs in your browser.</p>
+    {% if project.id in demos %}
+    {% set demo = demos[project.id] %}
+    <div class="demo" data-demo="{{ project.id }}">
+        <noscript><p>This demo needs JavaScript. The case study explains the rule.</p></noscript>
+        <p class="demo-label">Copies the rules in {% for path in demo.files %}<a href="{{ project.repo }}/blob/{{ demo.commit }}/{{ path }}" target="_blank" rel="noopener"><code>{{ path.split('/') | last }}</code></a>{{ ' and ' if not loop.last }}{% endfor %}. Sample data, runs in your browser.{% if demo.note %} {{ demo.note }}{% endif %}</p>
     </div>
     {% endif %}
     <p class="card-links">

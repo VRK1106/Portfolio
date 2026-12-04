@@ -1409,6 +1409,14 @@ a.ice-chip:hover {
 .o-lamp { fill: var(--aurora); }
 .o-slots rect { fill: none; stroke: var(--line-2); stroke-width: 1.5; }
 .o-weed { fill: none; stroke: var(--aurora); stroke-width: 3; stroke-linecap: round; opacity: .55; }
+.o-paper { fill: #f3ead5; }
+.o-keyhole { fill: var(--beak-ink); }
+.o-prompt { fill: none; stroke: var(--aurora); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.o-caret { fill: none; stroke: var(--beak); stroke-width: 3; animation: caret 1.1s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.o-beam { transform-origin: 120px 43px; }
+.stop.is-near .o-beam { animation: weigh 5s ease-in-out infinite; }
+@keyframes weigh { 25% { transform: rotate(3deg); } 75% { transform: rotate(-3deg); } }
 
 /* A dot travels through the project's parts. */
 .stop-flow {
@@ -1440,7 +1448,7 @@ a.ice-chip:hover {
     animation: travel 6s linear infinite;
 }
 @keyframes travel { to { left: 90%; } }
-@media (max-width: 640px) { .stop-flow { gap: .15rem; font-size: .54rem; } .demo { padding: .7rem; } .gate-cars .btn { padding: .55rem .9rem; font-size: .85rem; } }
+@media (max-width: 640px) { .stop-flow { gap: .15rem; font-size: .54rem; } .demo { padding: .7rem; } .demo-keys .btn { padding: .55rem .9rem; font-size: .85rem; } }
 
 .stop-panel { display: flex; flex-direction: column; align-items: flex-start; gap: .65rem; }
 .stop-type { font-size: .85rem; color: var(--dim); }
@@ -1452,17 +1460,23 @@ a.ice-chip:hover {
 .stop-private { align-self: center; font-size: .85rem; color: var(--dim); }
 .stop-open { align-self: center; }
 
-/* The gate demo */
-.demo { display: grid; gap: .7rem; width: 100%; padding: 1rem; border: 1px dashed var(--line-2); border-radius: 12px; }
+/* The demos */
+.demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; width: 100%; padding: 1rem; border: 1px dashed var(--line-2); border-radius: 12px; }
 .demo-label { font-size: .78rem; color: var(--dim); }
 .demo-label a { color: var(--ice); text-decoration: underline; }
-.gate-cars { display: flex; flex-wrap: wrap; gap: .5rem; }
+.demo-keys { display: flex; flex-wrap: wrap; gap: .5rem; }
+.demo-keys .btn { max-width: 100%; text-align: left; white-space: normal; }
+.demo-keys [aria-pressed="true"] { border-color: var(--aurora); box-shadow: 0 0 0 1px var(--aurora); }
+.demo-slip { font-family: var(--mono); font-size: .76rem; color: var(--dim); overflow-wrap: anywhere; }
+.demo-bar { display: flex; gap: .5rem; }
+.demo-bar input { flex: 1; min-width: 0; padding: .6rem .9rem; border: 1.5px solid var(--line-2); border-radius: 10px; background: var(--surface-2); color: var(--text); font: 600 1rem var(--mono); }
+.demo-bar input:focus-visible { outline: 2px solid var(--ice); outline-offset: 1px; }
 .gate-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; list-style: none; }
 .gate-slots li { display: grid; place-items: center; padding: .35rem .2rem; border: 1.5px solid var(--line-2); border-radius: 6px; font-family: var(--mono); font-size: .75rem; }
 .gate-slots small { color: var(--dim); font-size: .65rem; }
 .gate-slots .taken { border-color: var(--beak); background: var(--surface-2); }
 .gate-slots .latest { box-shadow: 0 0 0 2px var(--aurora); }
-.gate-result { min-height: 1.6em; font-weight: 600; font-size: .9rem; }
+.demo-result { min-height: 1.6em; font-weight: 600; font-size: .9rem; }
 
 .stop-dialog {
     margin: auto;
@@ -1496,6 +1510,8 @@ a.ice-chip:hover {
     height: 100vh;
     padding-top: 70px;
     overflow: hidden;
+    /* clip: focusing an off-screen stop must not scroll this box sideways on top of the walk */
+    overflow: clip;
 }
 .work-pin.is-pinned .work-sticky > :not(.shelf-layer) { position: relative; z-index: 1; }
 .work-pin.is-pinned .sec-head { width: 100%; margin-bottom: clamp(.6rem, 2.5vh, 2rem); }
@@ -1575,6 +1591,7 @@ a.ice-chip:hover {
 [data-theme="light"] .entry .when { color: #6b3800; }
 [data-theme="light"] .stop-badge { border-color: #8c1429; color: #8c1429; }
 [data-theme="light"] .stop-flow,
+[data-theme="light"] .demo-slip,
 [data-theme="light"] .stop-type,
 [data-theme="light"] .stop-metric,
 [data-theme="light"] .stop-private,

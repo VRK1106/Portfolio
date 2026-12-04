@@ -162,10 +162,21 @@ def test_project_without_shelf_data_joins_the_cluster(client, monkeypatch):
     assert page.index('class="stop stop-cluster"') < page.index('id="stop-brand-new"')
 
 
-def test_demo_names_its_source_at_a_pinned_commit(client):
+DEMOS = {
+    "yardlogic": ("obj-gate", ["blob/86a3285/AIML_Assignment/app/agents/allocation.py"]),
+    "reconcile-ai": ("obj-scale", ["blob/8b1a63a/src/guardrails.py"]),
+    "placement-qa": ("obj-chest", ["blob/b39ecc4/src/scopes.py", "blob/b39ecc4/src/structured_query.py"]),
+    "shellsense": ("obj-shell", ["blob/5919a08/src/shellsense/services/math_parser.py"]),
+}
+
+
+@pytest.mark.parametrize("pid,art,links", [(k, *v) for k, v in DEMOS.items()])
+def test_each_big_stop_has_art_and_a_demo_pinned_to_its_source(client, pid, art, links):
     page = client.get("/").get_data(as_text=True)
-    assert 'data-demo="yardlogic"' in page
-    assert "blob/86a3285/AIML_Assignment/app/agents/allocation.py" in page
+    assert f'data-demo="{pid}"' in page and art in page
+    repo = next(p["repo"] for p in portfolio_data["projects"] if p["id"] == pid)
+    for link in links:
+        assert f"{repo}/{link}" in page
 
 
 def test_every_award_and_certificate_is_shown(client):
