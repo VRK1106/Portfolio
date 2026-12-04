@@ -402,7 +402,7 @@
         "name": "Agent Pengu",
         "type": "Local AI Agent / Windows Automation",
         "status": "[IN DEVELOPMENT]",
-        "repo": "https://github.com/VRK1106/Agent-Pengu",
+        "repo": null,
         "mission": "An AI agent that lives on your laptop, not in the cloud.",
         "tech_stack": [
           "Python",
@@ -488,6 +488,12 @@
         "note": "Normalized Supabase (PostgreSQL) schema for a gate-entry system; storage overhead down 25%."
       },
       {
+        "when": "Jan 2025 – Present",
+        "what": "Technical Coordinator, Software Development Club",
+        "where": "KPR Institute of Engineering and Technology",
+        "note": "Led 8+ workshops for 60+ members on Docker, Python microservices and clean code."
+      },
+      {
         "when": "2024 – 2028",
         "what": "B.E. Computer Science and Engineering, 3rd year",
         "where": "KPR Institute of Engineering and Technology (KPRIET)"
@@ -515,12 +521,16 @@
         "detail": "Project presentation. P.A. College of Engineering and Technology."
       },
       {
+        "title": "Finalist, HackWithAmypo",
+        "detail": "Shortlisted for the finale (Ramakrishna Engineering College). Finale coming up."
+      },
+      {
         "title": "Patent filed",
         "detail": "Campity, the campus platform."
       },
       {
         "title": "Hackathons",
-        "detail": "HackVega 2.0, Adobe University Hackathon, and HackWithAmypo (Ramakrishna Engineering College)."
+        "detail": "HackVega 2.0 and Adobe University Hackathon."
       }
     ],
     "certifications": [
