@@ -127,6 +127,7 @@
     "projects": [
       {
         "id": "yardlogic",
+        "shelf": { "tier": "big", "headline": "1st place, IDeatex 2026" },
         "visual": "parking",
         "name": "YardLogic",
         "type": "Smart City Infrastructure / IoT",
@@ -197,77 +198,79 @@
         }
       },
       {
-        "id": "shellsense",
-        "visual": "palette",
-        "name": "ShellSense",
-        "type": "Keyboard Command Palette for Windows",
-        "status": "[LIVE]",
-        "repo": "https://github.com/VRK1106/ShellSense",
-        "mission": "Turn plain-language requests into system actions from one keyboard bar.",
-        "tech_stack": [
-          "Python",
-          "PyQt6",
-          "scikit-learn",
-          "FastAPI",
-          "Firestore"
-        ],
-        "description": "A keyboard-first command palette for Windows, in the spirit of Spotlight or Raycast. A scikit-learn intent classifier reads plain-language requests, and dedicated parsers handle math, units, currency, timezones and files.",
-        "details": {
-          "architecture": "A PyQt6 frosted-glass bar runs from the system tray. Requests go through phrase parsers and a TF-IDF plus neural network (MLP) intent classifier. A local web dashboard manages snippets and shortcuts, with client-side encryption for anything sensitive.",
-          "features": [
-            "Calculations, unit, currency and timezone conversion",
-            "App and folder launcher, recent downloads, timers and startup cleanup",
-            "Snippet vault with client-side encryption"
-          ],
-          "challenges": "Typed math must never run as arbitrary code."
-        },
-        "featured": true,
+        "id": "reconcile-ai",
+        "shelf": { "tier": "big", "headline": "Doubtful invoices go to a person" },
+        "visual": "network",
+        "name": "ReconcileAI",
+        "type": "FinTech / Invoice Reconciliation",
+        "status": "[IN DEVELOPMENT]",
+        "repo": "https://github.com/VRK1106/Reconcile-ai",
         "demo": null,
-        "metric": "Release v1.5.1, 44 tests, open source (GPL v3)",
+        "featured": true,
         "case": {
-          "problem": "Small jobs on Windows (convert a unit, find a download, kill a startup app) mean hunting through apps and menus. One keyboard bar that understands plain words removes the hunting.",
+          "problem": "Matching GST invoices against bank entries by hand is slow, and a wrong automatic match costs more than no match. ReconcileAI blocks bad invoices with fixed rules, resolves the clear ones, and hands the doubtful ones to a person.",
           "flow": [
             {
-              "label": "Keyboard bar",
-              "sub": "PyQt6, from the tray"
+              "label": "Intake",
+              "sub": "invoices and bank lines"
             },
             {
-              "label": "Phrase parsers",
-              "sub": "math, units, time, files"
+              "label": "Guardrails",
+              "sub": "GSTIN, tax maths, duplicates"
             },
             {
-              "label": "Intent classifier",
-              "sub": "TF-IDF + MLP"
+              "label": "Agent with tools",
+              "sub": "rule-based matching"
             },
             {
               "label": "Confidence check",
-              "sub": "flags unsure matches"
+              "sub": "unsure is escalated"
             },
             {
-              "label": "System action",
-              "sub": "runs on Windows"
+              "label": "Match or person",
+              "sub": "review queue"
             }
           ],
           "result": [
             {
-              "value": "v1.5.1",
-              "label": "latest release, open source (GPL v3)"
+              "value": "14/25",
+              "label": "invoices resolved untouched, own test set"
             },
             {
-              "value": "116",
-              "label": "commits since April 2026"
+              "value": "0",
+              "label": "false auto-matches on that set"
             },
             {
-              "value": "44",
-              "label": "test functions in the repository"
+              "value": "3",
+              "label": "bad invoices stopped by the guardrails on that set"
             }
           ],
-          "broke": "Evaluating typed math naively would let a crafted expression run arbitrary Python.",
-          "fix": "Expressions are parsed into a syntax tree and only allowed operators and functions are evaluated; everything else is refused."
+          "broke": "After a cold boot or server restart, the dashboard counters and /metrics read zero, although SQLite still held the processed invoices.",
+          "fix": "The counters are rebuilt from the invoice and tool-call tables at startup, and again when a metrics read finds them empty."
+        },
+        "mission": "Match GST invoices to bank entries, and ask a human only when it is unsure.",
+        "tech_stack": [
+          "Python",
+          "FastAPI",
+          "SQLite",
+          "Prometheus",
+          "Docker"
+        ],
+        "description": "A HackSprint Manipal submission that reconciles invoices against bank statements. Fixed rules block bad invoices first, a rule-based agent with tools resolves the rest, and anything doubtful goes to a person.",
+        "metric": "14 of 25 test invoices resolved untouched, with no false auto-matches (own test set)",
+        "details": {
+          "architecture": "Three layers: intake and normalization, deterministic guardrails, then tool-based reasoning, on a FastAPI backend with SQLite in WAL mode.",
+          "features": [
+            "GSTIN format, tax arithmetic and duplicate-invoice checks",
+            "Human review queue and approval-gated supplier emails",
+            "Prometheus metrics and latency tracking"
+          ],
+          "challenges": "An automatic match that is wrong costs more than no match, so doubtful cases are escalated instead of guessed."
         }
       },
       {
         "id": "placement-qa",
+        "shelf": { "tier": "big", "headline": "3 roles, row-level isolation" },
         "visual": "rag",
         "name": "Placement QA",
         "type": "Local RAG Retrieval System",
@@ -338,36 +341,79 @@
         }
       },
       {
-        "id": "reconcile-ai",
-        "visual": "network",
-        "name": "ReconcileAI",
-        "type": "FinTech / Invoice Reconciliation",
-        "status": "[IN DEVELOPMENT]",
-        "repo": "https://github.com/VRK1106/Reconcile-ai",
-        "demo": null,
-        "featured": false,
-        "mission": "Match GST invoices to bank entries, and ask a human only when it is unsure.",
+        "id": "shellsense",
+        "shelf": { "tier": "big", "headline": "Release v1.5.1, open source" },
+        "visual": "palette",
+        "name": "ShellSense",
+        "type": "Keyboard Command Palette for Windows",
+        "status": "[LIVE]",
+        "repo": "https://github.com/VRK1106/ShellSense",
+        "mission": "Turn plain-language requests into system actions from one keyboard bar.",
         "tech_stack": [
           "Python",
+          "PyQt6",
+          "scikit-learn",
           "FastAPI",
-          "SQLite",
-          "Prometheus",
-          "Docker"
+          "Firestore"
         ],
-        "description": "A HackSprint Manipal submission that reconciles invoices against bank statements. Fixed rules block bad invoices first, a rule-based agent with tools resolves the rest, and anything doubtful goes to a person.",
-        "metric": "14 of 25 test invoices resolved untouched, with no false auto-matches (own test set)",
+        "description": "A keyboard-first command palette for Windows, in the spirit of Spotlight or Raycast. A scikit-learn intent classifier reads plain-language requests, and dedicated parsers handle math, units, currency, timezones and files.",
         "details": {
-          "architecture": "Three layers: intake and normalization, deterministic guardrails, then tool-based reasoning, on a FastAPI backend with SQLite in WAL mode.",
+          "architecture": "A PyQt6 frosted-glass bar runs from the system tray. Requests go through phrase parsers and a TF-IDF plus neural network (MLP) intent classifier. A local web dashboard manages snippets and shortcuts, with client-side encryption for anything sensitive.",
           "features": [
-            "GSTIN format, tax arithmetic and duplicate-invoice checks",
-            "Human review queue and approval-gated supplier emails",
-            "Prometheus metrics and latency tracking"
+            "Calculations, unit, currency and timezone conversion",
+            "App and folder launcher, recent downloads, timers and startup cleanup",
+            "Snippet vault with client-side encryption"
           ],
-          "challenges": "An automatic match that is wrong costs more than no match, so doubtful cases are escalated instead of guessed."
+          "challenges": "Typed math must never run as arbitrary code."
+        },
+        "featured": true,
+        "demo": null,
+        "metric": "Release v1.5.1, 44 tests, open source (GPL v3)",
+        "case": {
+          "problem": "Small jobs on Windows (convert a unit, find a download, kill a startup app) mean hunting through apps and menus. One keyboard bar that understands plain words removes the hunting.",
+          "flow": [
+            {
+              "label": "Keyboard bar",
+              "sub": "PyQt6, from the tray"
+            },
+            {
+              "label": "Phrase parsers",
+              "sub": "math, units, time, files"
+            },
+            {
+              "label": "Intent classifier",
+              "sub": "TF-IDF + MLP"
+            },
+            {
+              "label": "Confidence check",
+              "sub": "flags unsure matches"
+            },
+            {
+              "label": "System action",
+              "sub": "runs on Windows"
+            }
+          ],
+          "result": [
+            {
+              "value": "v1.5.1",
+              "label": "latest release, open source (GPL v3)"
+            },
+            {
+              "value": "116",
+              "label": "commits since April 2026"
+            },
+            {
+              "value": "44",
+              "label": "test functions in the repository"
+            }
+          ],
+          "broke": "Evaluating typed math naively would let a crafted expression run arbitrary Python.",
+          "fix": "Expressions are parsed into a syntax tree and only allowed operators and functions are evaluated; everything else is refused."
         }
       },
       {
         "id": "agent-pengu",
+        "shelf": { "tier": "small", "headline": "73 Windows tools, fully local" },
         "visual": "agent",
         "name": "Agent Pengu",
         "type": "Local AI Agent / Windows Automation",
@@ -398,6 +444,7 @@
       },
       {
         "id": "gdc-attendance",
+        "shelf": { "tier": "small", "headline": "Role-based roll call on Supabase" },
         "visual": "palette",
         "name": "GDC Attendance",
         "type": "Club Operations Web App",
@@ -427,6 +474,7 @@
       },
       {
         "id": "ai-learning-platform",
+        "shelf": { "tier": "small", "headline": "AI exams with webcam proctoring" },
         "visual": "voice",
         "name": "AI Learning Platform",
         "type": "Talent Management / EdTech",
@@ -458,6 +506,7 @@
       },
       {
         "id": "campity",
+        "shelf": { "tier": "small", "headline": "Patent filed" },
         "visual": "network",
         "name": "Campity",
         "type": "Campus Errand Platform",
@@ -489,6 +538,7 @@
       },
       {
         "id": "msme-underwriting",
+        "shelf": { "tier": "unbuilt", "headline": "Design stage, not built yet" },
         "visual": "network",
         "name": "MSME Credit Underwriting Engine",
         "type": "FinTech / Credit Underwriting",

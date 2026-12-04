@@ -144,12 +144,18 @@ def test_design_stage_projects_back_no_skill():
     assert not unbuilt & {p["id"] for used in skill_usage().values() for p in used}
 
 
-def test_every_non_featured_project_is_visible(client):
-    page = _visible(client.get("/").get_data(as_text=True))
+def test_every_project_is_on_the_shelf(client):
+    page = unescape(_visible(client.get("/").get_data(as_text=True)))
     assert "<details" not in page
     for p in portfolio_data["projects"]:
-        if not p.get("featured"):
-            assert f"vessel-{p['id']}" in page, p["id"]
+        assert page.count(f'id="stop-{p["id"]}"') == 1, p["id"]
+        assert p["shelf"]["headline"] in page and f'/project/{p["id"]}/' in page, p["id"]
+
+
+def test_demo_names_its_source_at_a_pinned_commit(client):
+    page = client.get("/").get_data(as_text=True)
+    assert 'data-demo="yardlogic"' in page
+    assert "blob/86a3285/AIML_Assignment/app/agents/allocation.py" in page
 
 
 def test_every_award_and_certificate_is_shown(client):

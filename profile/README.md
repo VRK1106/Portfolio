@@ -22,7 +22,8 @@ One source of truth for the site and the resume tool.
 - `species`: the field-guide entry's "scientific name" (Aptenodytes is the emperor penguin's genus).
 - `headline`: the hero line under the name. `proof`: the pills under it.
 - `timeline`, `awards`, `certifications`: the About extras.
-- `projects[].featured`: the first three are the pinned cards with a case study (`case`). The rest sit under "More projects". Every project has a one-line `metric`; `badge`, `demo` are optional.
+- `projects[].featured`: the first four are the big shelf stops, each with a case study (`case`). The rest sit in the cluster at the end of the walk. Every project has a one-line `metric`; `badge`, `demo` are optional.
+- `projects[].shelf`: `tier` (`big`, `small` or `unbuilt`; `big` matches `featured`) and a short `headline` shown on the shelf. Shelf art is picked by id in `templates/_shelf.html`; unknown ids get a crate.
 - Anything that starts with `TODO:` is a placeholder. `python tools/todo_report.py` lists them; clear them all before deploying.
 - `skill_blurbs`: one line under each skill group in the Stack section.
 - `projects[].visual`: one of `palette`, `rag`, `voice`, `network`, `parking`, `agent`.

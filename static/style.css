@@ -921,8 +921,7 @@ a.ice-chip:hover {
 }
 
 .sec-head h2 em,
-.contact-title em,
-.specimen-empty h3 em {
+.contact-title em {
     color: var(--ice);
     padding-right: .06em;
 }
@@ -1308,7 +1307,7 @@ a.ice-chip:hover {
     border-color: var(--ink);
 }
 
-/* ---------- 01 · Work: specimens on ice ---------- */
+/* ---------- 01 · Work: the continental shelf ---------- */
 .work {
     padding-top: clamp(4rem, 9vw, 7rem);
 }
@@ -1361,17 +1360,132 @@ a.ice-chip:hover {
     transform-origin: 0 50%;
 }
 
-.work-viewport {
-    max-width: var(--wrap);
-    margin-inline: auto;
-    padding-inline: var(--gutter);
-}
+/* ---------- The shelf: a plain list by default ---------- */
+.work-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; }
+.work-tools [hidden], .stop-open[hidden] { display: none; }
+
+.work-viewport { max-width: var(--wrap); margin-inline: auto; padding: 0 var(--gutter) clamp(3rem, 6vw, 5rem); }
+
+.work-track,
+.cluster { list-style: none; }
 
 .work-track {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
-    gap: 2.4rem 1.8rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 1.4rem;
 }
+
+.stop,
+.cluster-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: .7rem;
+    min-width: 0;
+}
+
+.stop-big,
+.cluster-item {
+    padding: 1.3rem;
+    border: 1px solid var(--line-2);
+    border-radius: var(--ice-radius);
+    background: var(--surface);
+}
+
+.stop-cluster { grid-column: 1 / -1; }
+.cluster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1.1rem; }
+
+.stop h3 { font-family: var(--display); font-size: clamp(1.6rem, 2.6vw, 2.2rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.05; }
+.cluster-item h3 { font-size: 1.3rem; }
+.stop h3 a:hover { color: var(--ice); }
+.stop-headline { font-weight: 700; font-size: .95rem; color: var(--beak); }
+
+.shelf-obj { display: block; width: 100%; height: clamp(110px, 22vh, 220px); }
+.o-sand { fill: var(--line); }
+.o-body { fill: var(--surface-solid); stroke: var(--ice); stroke-width: 2; stroke-linejoin: round; }
+.o-line { fill: none; stroke: var(--ice); stroke-width: 2; opacity: .6; }
+.o-arm { fill: var(--beak); }
+.o-stripe { fill: var(--beak-ink); }
+.o-lamp { fill: var(--aurora); }
+.o-slots rect { fill: none; stroke: var(--line-2); stroke-width: 1.5; }
+.o-weed { fill: none; stroke: var(--aurora); stroke-width: 3; stroke-linecap: round; opacity: .55; }
+
+/* A dot travels through the project's parts. */
+.stop-flow {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: .35rem;
+    padding-top: 16px;
+    list-style: none;
+    font-family: var(--mono);
+    font-size: .62rem;
+    line-height: 1.3;
+    text-align: center;
+    color: var(--dim);
+    overflow-wrap: anywhere;
+}
+.stop-flow::before { content: ''; position: absolute; top: 5px; left: 10%; right: 10%; height: 1.5px; background: var(--line-2); }
+.stop-flow::after {
+    content: '';
+    position: absolute;
+    top: 1px;
+    left: 10%;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border-radius: 50%;
+    background: var(--ice);
+    box-shadow: 0 0 12px var(--ice);
+    animation: travel 6s linear infinite;
+}
+@keyframes travel { to { left: 90%; } }
+@media (max-width: 640px) { .stop-flow { gap: .15rem; font-size: .54rem; } .demo { padding: .7rem; } .gate-cars .btn { padding: .55rem .9rem; font-size: .85rem; } }
+
+.stop-panel { display: flex; flex-direction: column; align-items: flex-start; gap: .65rem; }
+.stop-type { font-size: .85rem; color: var(--dim); }
+.stop-mission { max-width: 60ch; font-size: .95rem; }
+.stop-metric { max-width: 60ch; font-family: var(--mono); font-size: .8rem; color: var(--dim); }
+.stop-badge { padding: .1rem .55rem; border: 1.5px solid var(--coral); border-radius: 4px; font-size: .75rem; font-weight: 700; color: var(--coral); }
+.stop-shot { width: 100%; height: auto; border: 1px solid var(--line-2); border-radius: 10px; }
+.stop-panel .card-repo { color: var(--ice); }
+.stop-private { align-self: center; font-size: .85rem; color: var(--dim); }
+.stop-open { align-self: center; }
+
+/* The gate demo */
+.demo { display: grid; gap: .7rem; width: 100%; padding: 1rem; border: 1px dashed var(--line-2); border-radius: 12px; }
+.demo-label { font-size: .78rem; color: var(--dim); }
+.demo-label a { color: var(--ice); text-decoration: underline; }
+.gate-cars { display: flex; flex-wrap: wrap; gap: .5rem; }
+.gate-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; list-style: none; }
+.gate-slots li { display: grid; place-items: center; padding: .35rem .2rem; border: 1.5px solid var(--line-2); border-radius: 6px; font-family: var(--mono); font-size: .75rem; }
+.gate-slots small { color: var(--dim); font-size: .65rem; }
+.gate-slots .taken { border-color: var(--beak); background: var(--surface-2); }
+.gate-slots .latest { box-shadow: 0 0 0 2px var(--aurora); }
+.gate-result { min-height: 1.6em; font-weight: 600; font-size: .9rem; }
+
+.stop-dialog {
+    margin: auto;
+    width: min(640px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    padding: 1.5rem;
+    overflow-y: auto;
+    border: 1px solid var(--line-2);
+    border-radius: var(--ice-radius);
+    background: var(--surface-solid);
+    color: var(--text);
+    box-shadow: var(--shadow);
+}
+.stop-dialog::backdrop { background: rgba(2, 8, 18, .65); }
+.stop-dialog[open] { display: grid; gap: 1rem; }
+.stop-close { justify-self: end; }
+.stop-dialog-body { display: grid; gap: 1rem; }
+.stop-dialog-body h3 { font-family: var(--display); font-size: 2rem; font-weight: 800; letter-spacing: -.035em; line-height: 1.05; }
+
+/* ---------- The shelf walk (wide screens, motion allowed) ---------- */
+.shelf-layer, .shelf-map { display: none; }
+/* A link to #work lands with the walk already filling the screen. */
+.work:has(.work-pin.is-pinned) { padding-top: 0; }
 
 .work-pin.is-pinned .work-sticky {
     position: sticky;
@@ -1383,64 +1497,94 @@ a.ice-chip:hover {
     padding-top: 70px;
     overflow: hidden;
 }
+.work-pin.is-pinned .work-sticky > :not(.shelf-layer) { position: relative; z-index: 1; }
+.work-pin.is-pinned .sec-head { width: 100%; margin-bottom: clamp(.6rem, 2.5vh, 2rem); }
+.work-pin.is-pinned .sec-head h2 { font-size: clamp(2.4rem, 4.6vw, 4.4rem); }
+.work-pin.is-pinned .work-progress { display: inline-flex; }
+.work-pin.is-pinned .work-viewport { width: 100%; max-width: none; margin-inline: 0; padding: 0; }
+.work-pin.is-pinned .work-track { display: flex; align-items: flex-end; gap: clamp(3rem, 8vw, 8rem); width: max-content; will-change: transform; }
+.work-pin.is-pinned .stop-big { width: clamp(320px, 32vw, 440px); flex: none; padding: 0; border: 0; background: none; text-align: center; }
+.work-pin.is-pinned .stop-cluster { width: min(720px, 62vw); flex: none; }
+.work-pin.is-pinned .cluster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.work-pin.is-pinned .cluster-item { gap: .35rem; padding: .8rem 1rem; align-items: flex-start; background: var(--surface-solid); }
+.work-pin.is-pinned .cluster-item .stop-open { align-self: flex-start; padding-block: .3rem; font-size: .8rem; }
+.work-pin.is-pinned .stop-panel { display: none; }
 
-.work-pin.is-pinned .sec-head {
-    margin-bottom: clamp(1.2rem, 3vh, 2.4rem);
+/* Far: a dim shape and a name. Near: lit, with its headline and the travelling dot. */
+.work-pin.is-pinned .stop-big .stop-object { opacity: .35; filter: saturate(.3); transform: scale(.88); transform-origin: 50% 100%; transition: opacity .5s, filter .5s, transform .6s var(--ease-out); }
+.work-pin.is-pinned .stop-big .stop-headline,
+.work-pin.is-pinned .stop-big .stop-flow { opacity: 0; transition: opacity .4s; }
+.work-pin.is-pinned .stop-big.is-near .stop-object { opacity: 1; filter: none; transform: none; }
+.work-pin.is-pinned .stop-big.is-near .stop-headline,
+.work-pin.is-pinned .stop-big.is-near .stop-flow { opacity: 1; }
+.work-pin.is-pinned .stop:not(.is-near) .stop-flow::after { animation-play-state: paused; }
+
+.work-pin.is-pinned .shelf-layer {
+    display: block;
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 400%;
+    pointer-events: none;
+    background-repeat: repeat-x;
+    background-position: bottom left;
+}
+.work-pin.is-pinned .shelf-far {
+    height: 46%;
+    opacity: .13;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='200'%3E%3Cpath fill='%235fb8d8' d='M0 200V150Q60 90 120 140T250 120Q300 40 350 130T520 150V200Z'/%3E%3C/svg%3E");
+    transform: translate3d(calc(var(--walk, 0px) * .15), 0, 0);
+}
+.work-pin.is-pinned .shelf-mid {
+    height: 130px;
+    opacity: .3;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='380' height='130'%3E%3Cpath fill='%232f8f86' d='M0 130V112Q40 96 80 112T190 108T380 112V130Z'/%3E%3Cpath fill='none' stroke='%233fbf8a' stroke-width='4' stroke-linecap='round' d='M60 108Q44 84 62 64T58 24M78 108Q92 90 80 72M250 108Q268 86 252 66T262 40'/%3E%3C/svg%3E");
+    transform: translate3d(calc(var(--walk, 0px) * .4), 0, 0);
 }
 
-.work-pin.is-pinned .sec-head h2 {
-    font-size: clamp(2.4rem, 4.6vw, 4.4rem);
-}
-
-.work-pin.is-pinned .work-progress {
-    display: inline-flex;
-}
-
-.work-pin.is-pinned .work-viewport {
-    max-width: none;
-    padding-inline: max(var(--gutter), calc((100vw - var(--wrap)) / 2 + var(--gutter)));
-}
-
-.work-pin.is-pinned .work-track {
-    display: flex;
-    align-items: flex-start;
-    gap: 2.2rem;
-    width: max-content;
-    padding-block: 1rem 2rem;
-    will-change: transform;
-}
-
-.work-pin.is-pinned .specimen {
-    width: clamp(380px, 34vw, 500px);
-    flex: none;
-}
-
-.work-pin.is-pinned .card-desc {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
+.work-pin.is-pinned .shelf-map { display: flex; justify-content: center; margin-top: clamp(.4rem, 2vh, 1.4rem); }
+.shelf-map button { position: relative; width: 56px; height: 28px; border: 0; background: none; cursor: pointer; }
+.shelf-map button::before { content: ''; position: absolute; top: 13px; left: 0; right: 0; height: 1.5px; background: var(--line-2); }
+.shelf-map button:first-child::before { left: 50%; }
+.shelf-map button:last-child::before { right: 50%; }
+.shelf-map button::after { content: ''; position: absolute; top: 8px; left: 22px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ice); background: var(--deep); }
+.shelf-map button[aria-current]::after { background: var(--ice); box-shadow: 0 0 12px var(--glow); }
 
 @media (max-height: 940px) {
-    .work-pin.is-pinned .sec-sub,
-    .work-pin.is-pinned .card-desc { display: none; }
+    .work-pin.is-pinned .sec-sub { display: none; }
     .work-pin.is-pinned .sec-head h2 { font-size: clamp(2.2rem, 4.2vw, 3.6rem); }
 }
 
-@media (max-height: 800px) {
-    .work-pin.is-pinned .card-mission { display: none; }
-    .work-pin.is-pinned .work-sticky { padding-top: 56px; }
+@media (max-height: 700px) {
+    .work-pin.is-pinned .work-sticky { padding-top: 64px; }
+    .work-pin.is-pinned .work-head { grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1rem; margin-bottom: .5rem; }
+    .work-pin.is-pinned .depth-tag { display: none; }
+    .work-pin.is-pinned .sec-head h2 { font-size: 2rem; }
+    .work-pin.is-pinned .work-bar { display: none; }
+    .work-pin.is-pinned .shelf-obj { height: 18vh; }
+    .work-pin.is-pinned .stop { gap: .35rem; }
+    .work-pin.is-pinned .cluster { gap: .5rem; }
+    .work-pin.is-pinned .cluster-item { gap: .15rem; padding: .5rem .8rem; }
+    .work-pin.is-pinned .cluster-item h3 { font-size: 1.05rem; }
+    .work-pin.is-pinned .cluster-item .stop-headline { font-size: .78rem; line-height: 1.35; }
+    .work-pin.is-pinned .cluster-item .stop-open { padding-block: .1rem; }
 }
 
-.specimen {
-    position: relative;
-}
-
-.specimen-float {
-    position: relative;
-    will-change: transform;
-}
+/* Amber and the dim grey are too pale for text on the day theme's water. */
+[data-theme="light"] .stop-headline,
+[data-theme="light"] .entry .when { color: #6b3800; }
+[data-theme="light"] .stop-badge { border-color: #8c1429; color: #8c1429; }
+[data-theme="light"] .stop-flow,
+[data-theme="light"] .stop-type,
+[data-theme="light"] .stop-metric,
+[data-theme="light"] .stop-private,
+[data-theme="light"] .demo-label,
+[data-theme="light"] .gate-slots small,
+[data-theme="light"] .entry .where,
+[data-theme="light"] .entry .note,
+[data-theme="light"] .coins p { color: #1f3e57; }
+[data-theme="light"] .stop-panel .card-repo,
+[data-theme="light"] .demo-label a { color: #065b75; }
 
 .ice-block {
     position: relative;
@@ -1458,7 +1602,7 @@ a.ice-chip:hover {
     transition: transform .8s var(--spring), box-shadow .5s;
 }
 
-.specimen:hover .ice-block {
+.ice-block:hover {
     transform: rotate(0deg) scale(1.015);
     box-shadow:
         inset 0 0 0 1.5px rgba(200, 245, 255, .7),
@@ -1493,21 +1637,6 @@ a.ice-chip:hover {
 @keyframes shine {
     0%, 70% { background-position: 120% 0; }
     100% { background-position: -60% 0; }
-}
-
-.specimen-no {
-    position: absolute;
-    top: 12px;
-    left: 16px;
-    padding: .2rem .55rem;
-    border-radius: 6px 3px 6px 3px;
-    background: rgba(5, 14, 26, .7);
-    font-family: var(--mono);
-    font-size: .68rem;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: #cfefff;
-    pointer-events: none;
 }
 
 .ice-block .state {
@@ -1566,96 +1695,6 @@ a.ice-chip:hover {
     box-shadow: inset 0 0 0 2.5px #c9b88f;
 }
 
-.specimen:hover .specimen-tag {
-    transform: rotate(0deg) translateY(-3px);
-}
-
-.card-type {
-    font-family: var(--mono);
-    font-size: .68rem;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: var(--ink-dim);
-}
-
-.specimen-tag h3 {
-    font-family: var(--display);
-    font-size: clamp(1.6rem, 2.4vw, 2.1rem);
-    font-weight: 800;
-    line-height: 1.02;
-    letter-spacing: -.035em;
-}
-
-.card-mission {
-    font-family: var(--serif);
-    font-style: italic;
-    font-size: 1.22rem;
-    line-height: 1.25;
-}
-
-.card-desc {
-    font-size: .92rem;
-    color: var(--ink-dim);
-}
-
-.specimen-tag .tags li {
-    border-color: rgba(35, 32, 26, .25);
-    color: var(--ink-dim);
-}
-
-.card-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: .4rem;
-    margin-top: .2rem;
-    font-weight: 700;
-    font-size: .9rem;
-    color: var(--stamp);
-}
-
-.card-cta .icon {
-    transition: transform .5s var(--ease-out);
-}
-
-.specimen:hover .card-cta .icon {
-    transform: translateX(6px);
-}
-
-.card-shot {
-    width: 100%;
-    height: auto;
-    max-height: 84px;
-    object-fit: cover;
-    border: 1px solid rgba(35, 32, 26, .2);
-    border-radius: 6px;
-    background: var(--paper-2);
-}
-
-.card-badge {
-    align-self: flex-start;
-    padding: .15rem .55rem;
-    border: 1.5px solid var(--stamp);
-    border-radius: 4px;
-    font-family: var(--mono);
-    font-size: .68rem;
-    font-weight: 600;
-    letter-spacing: .05em;
-    text-transform: uppercase;
-    color: var(--stamp);
-    transform: rotate(-2deg);
-}
-
-.card-metric {
-    font-family: var(--mono);
-    font-size: .8rem;
-    font-weight: 600;
-}
-
-.card-metric::before {
-    content: '▸ ';
-    color: var(--stamp);
-}
-
 .card-links {
     display: flex;
     flex-wrap: wrap;
@@ -1672,127 +1711,6 @@ a.ice-chip:hover {
 }
 
 .card-repo:hover { color: var(--stamp); }
-
-.specimen-empty .specimen-float {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 1rem;
-    min-height: 360px;
-    padding: clamp(1.6rem, 3vw, 2.4rem);
-    border: 2px dashed var(--line-2);
-    border-radius: 26px 12px 30px 16px / 16px 30px 12px 26px;
-    background: radial-gradient(circle at 100% 0, rgba(159, 240, 255, .08), transparent 60%);
-}
-
-.specimen-empty h3 {
-    font-family: var(--display);
-    font-size: clamp(2rem, 3.2vw, 2.8rem);
-    font-weight: 800;
-    letter-spacing: -.04em;
-    line-height: 1.02;
-}
-
-.specimen-empty p:not(.kicker) {
-    color: var(--dim);
-}
-
-.card-end-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .6rem;
-    margin-top: .4rem;
-}
-
-/* The pinned track must fit one screen: drop the thumbnail on short windows. */
-@media (max-height: 800px) and (min-width: 900px) {
-    .specimen .card-shot { display: none; }
-}
-
-/* The rest of the fleet: uneven sizes by weight, lit by a searchlight that follows the cursor. */
-.fleet-wrap {
-    padding-block: 1rem clamp(3rem, 6vw, 5rem);
-}
-
-.block-title {
-    margin-bottom: 1.6rem;
-    font-family: var(--display);
-    font-size: clamp(1.7rem, 3.4vw, 2.6rem);
-    font-weight: 800;
-    letter-spacing: -.035em;
-    line-height: 1.1;
-}
-
-.fleet {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 1.1rem;
-}
-
-.vessel {
-    position: relative;
-    isolation: isolate;
-    grid-column: span 2;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: .6rem;
-    padding: 1.3rem;
-    border: 1px solid var(--line-2);
-    border-radius: var(--ice-radius);
-    background: var(--surface);
-}
-
-.vessel::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: radial-gradient(320px circle at var(--mx, -400px) var(--my, -400px), var(--glow), transparent 70%);
-    opacity: .55;
-    pointer-events: none;
-}
-
-.vessel:focus-within { border-color: var(--ice); }
-.vessel-reconcile-ai,
-.vessel-agent-pengu { grid-column: span 3; }
-.vessel-forming { grid-column: 1 / -1; border-style: dashed; background: none; }
-
-.vessel h4 { font-family: var(--display); font-size: 1.45rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
-.vessel h4 a:hover { color: var(--ice); }
-.vessel-reconcile-ai h4 { font-size: clamp(1.8rem, 3.4vw, 2.7rem); }
-.vessel-type,
-.vessel-mission { font-size: .9rem; color: var(--dim); }
-.vessel-mission { max-width: 60ch; color: var(--text); }
-.vessel-metric { max-width: 60ch; font-size: .95rem; font-weight: 700; color: var(--beak); }
-.vessel-reconcile-ai .vessel-metric { margin-block: auto; font-family: var(--serif); font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-weight: 400; line-height: 1.2; }
-.vessel-badge { padding: .1rem .55rem; border: 1.5px solid var(--coral); border-radius: 4px; font-size: .75rem; font-weight: 700; color: var(--coral); }
-.vessel-shot { width: 100%; height: auto; border: 1px solid var(--line-2); border-radius: 10px; }
-.vessel .tags { margin-top: auto; padding-top: .4rem; }
-.vessel .card-repo { color: var(--dim); }
-.vessel .card-repo:hover { color: var(--ice); }
-
-/* Amber, coral and the dim grey are too pale for text on the day theme's water. */
-[data-theme="light"] .vessel-metric,
-[data-theme="light"] .entry .when { color: #6b3800; }
-[data-theme="light"] .vessel-badge { border-color: #8c1429; color: #8c1429; }
-[data-theme="light"] .vessel-type,
-[data-theme="light"] .entry .where,
-[data-theme="light"] .entry .note,
-[data-theme="light"] .coins p { color: #1f3e57; }
-
-@media (max-width: 1000px) {
-    .vessel,
-    .vessel-reconcile-ai,
-    .vessel-agent-pengu { grid-column: span 3; }
-    .vessel-reconcile-ai,
-    .vessel-agent-pengu { grid-column: 1 / -1; }
-}
-
-@media (max-width: 640px) {
-    .vessel { grid-column: 1 / -1; }
-}
 
 /* ---------- 02 · Stack: pressure zones ---------- */
 .stack {

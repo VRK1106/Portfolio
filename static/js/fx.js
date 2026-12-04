@@ -1,6 +1,6 @@
 /* fx.js — motion and interaction: one animation loop drives the cursor, the bubbles and snow on
    every click, magnetic buttons, text effects, the hero name's letter physics, the pinned
-   specimen gallery, the swinging crew badge and the message in a bottle.
+   shelf walk, the swinging crew badge and the message in a bottle.
    Everything here is decoration; the page works without it. */
 
 (function () {
@@ -381,31 +381,57 @@
         els.forEach(el => { el.textContent = '0'; io.observe(el); });
     }
 
-    /* ---------- Work: pinned; vertical scroll slides the specimens sideways, and they bob ---------- */
+    /* ---------- Work: the shelf walk. Wide screens pin it and vertical scroll walks along the stops;
+       everywhere else (and on request) the same markup is a plain list. ---------- */
     function initWork() {
+        const section = $('#work');
         const pin = $('#work-pin');
         const track = $('#work-track');
         if (!pin || !track) return;
         const indexEl = $('#work-index');
         const bar = $('#work-bar');
-        const projects = $$('.specimen.project', track);
-        const floats = $$('.specimen-float', track);
-        let distance = 0, x = 0, enabled = false;
+        const listBtn = $('#work-list');
+        const dialog = $('#stop-dialog');
+        const dialogBody = $('.stop-dialog-body', dialog);
+        const stops = $$('.stop', track);
+        const dots = $$('#shelf-map button');
+        let distance = 0, x = 0, enabled = false, asList = false, current = -1, opened = null;
 
-        const canPin = () => !reduce && innerWidth >= 900 && innerHeight >= 560;
+        const canPin = () => !reduce && !!dialog.showModal && innerWidth >= 900 && innerHeight >= 560;
+        // How far along the walk a stop sits in the middle of the screen.
+        const offsetOf = (stop) => clamp(stop.offsetLeft + stop.offsetWidth / 2 - track.parentElement.clientWidth / 2, 0, distance);
+        const goStop = (i) => {
+            const stop = stops[clamp(i, 0, stops.length - 1)];
+            window.scrollTo(0, pin.getBoundingClientRect().top + scrollY + offsetOf(stop));
+        };
+        function setCurrent(i) {
+            if (i === current) return;
+            current = i;
+            stops.forEach((s, n) => s.classList.toggle('is-near', n === i));
+            dots.forEach((d, n) => d.toggleAttribute('aria-current', n === i));
+            if (indexEl) indexEl.textContent = String(i + 1).padStart(2, '0');
+        }
 
         function layout() {
-            const want = canPin();
+            const want = canPin() && !asList;
+            if (!want && dialog.open) dialog.close();
             pin.classList.toggle('is-pinned', want);
             enabled = want;
+            listBtn.hidden = !canPin();
+            $$('.stop-open', track).forEach(b => { b.hidden = !want; });
             if (!want) {
                 pin.style.height = '';
                 track.style.transform = '';
+                current = -1;
+                stops.forEach(s => s.classList.remove('is-near'));
             } else {
-                const pad = parseFloat(getComputedStyle(track.parentElement).paddingLeft) || 0;
-                distance = Math.max(0, track.scrollWidth - innerWidth + pad * 2);
+                // The walk starts and ends with a stop in the middle of the screen.
+                const viewport = track.parentElement;
+                track.style.paddingInline = `${Math.max(0, (viewport.clientWidth - stops[0].offsetWidth) / 2)}px ${Math.max(0, (viewport.clientWidth - stops[stops.length - 1].offsetWidth) / 2)}px`;
+                distance = Math.max(0, track.scrollWidth - viewport.clientWidth);
                 pin.style.height = `${innerHeight + distance}px`;
             }
+            if (!want) track.style.paddingInline = '';
             document.dispatchEvent(new Event('portfolio:layout'));
         }
 
@@ -414,30 +440,87 @@
         window.addEventListener('load', layout);
         if (document.fonts) document.fonts.ready.then(layout);
 
-        whileVisible(pin, (now) => {
-            if (!reduce) {
-                floats.forEach((f, i) => {
-                    const y = Math.sin(now / 900 + i * 1.7) * 7;
-                    const r = Math.sin(now / 1300 + i * 2.1) * 0.7;
-                    f.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) rotate(${r.toFixed(2)}deg)`;
-                });
-            }
+        listBtn.addEventListener('click', () => {
+            asList = !asList;
+            listBtn.setAttribute('aria-pressed', String(asList));
+            listBtn.textContent = asList ? 'Walk the shelf' : 'See all as a list';
+            layout();
+            section.scrollIntoView();
+        });
+
+        whileVisible(pin, () => {
             if (!enabled) return;
             const p = distance ? clamp(-pin.getBoundingClientRect().top / distance, 0, 1) : 0;
             x = lerp(x, -p * distance, 0.18);
             track.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+            pin.style.setProperty('--walk', `${x.toFixed(1)}px`);
             if (bar) bar.style.setProperty('--p', p.toFixed(3));
-            if (indexEl) indexEl.textContent = String(Math.min(projects.length, Math.round(p * (projects.length - 1)) + 1)).padStart(2, '0');
+            let near = 0, best = Infinity;
+            stops.forEach((s, i) => {
+                const d = Math.abs(offsetOf(s) - p * distance);
+                if (d < best) { best = d; near = i; }
+            });
+            setCurrent(near);
         });
 
-        // Keyboard users tabbing into an off-screen specimen get scrolled to it.
-        track.addEventListener('focusin', e => {
-            if (!enabled) return;
-            const card = e.target.closest('.specimen');
-            if (!card) return;
-            const target = clamp(card.offsetLeft - innerWidth * 0.2, 0, distance);
-            window.scrollTo(0, pin.getBoundingClientRect().top + scrollY + target);
+        dots.forEach((d, i) => d.addEventListener('click', () => goStop(i)));
+
+        // Left and right walk between stops, only while focus is inside the section.
+        section.addEventListener('keydown', e => {
+            if (!enabled || dialog.open || e.altKey || e.ctrlKey || e.metaKey) return;
+            const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+            if (!step || e.target.closest('input, textarea, select')) return;
+            e.preventDefault();
+            goStop(current + step);
         });
+
+        // Keyboard users tabbing into an off-screen stop get walked to it.
+        track.addEventListener('focusin', e => {
+            if (!enabled || !e.target.matches(':focus-visible')) return;
+            const i = stops.indexOf(e.target.closest('.stop'));
+            if (i >= 0 && i !== current) goStop(i);
+        });
+
+        // Opening a stop moves its panel into one modal dialog; closing puts it back.
+        track.addEventListener('click', e => {
+            const btn = e.target.closest('.stop-open');
+            if (!btn) return;
+            const panel = btn.nextElementSibling;
+            opened = { panel, home: panel.parentElement, btn };
+            const name = btn.getAttribute('aria-label').replace(/^Open /, '');
+            dialog.setAttribute('aria-label', name);
+            const title = document.createElement('h3');
+            title.textContent = name;
+            dialogBody.replaceChildren(title, panel);
+            loadDemos();
+            dialog.showModal();
+        });
+        $('.stop-close', dialog).addEventListener('click', () => dialog.close());
+        dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+        dialog.addEventListener('close', () => {
+            if (!opened) return;
+            opened.home.appendChild(opened.panel);
+            opened.btn.focus({ preventScroll: true });
+            opened = null;
+        });
+
+        // The demos load only when the section is near.
+        let loading = false;
+        function loadDemos() {
+            if (loading) return;
+            loading = true;
+            const script = document.createElement('script');
+            script.src = section.dataset.demos;
+            document.head.appendChild(script);
+        }
+        if ('IntersectionObserver' in window) {
+            const io = new IntersectionObserver(([entry]) => {
+                if (entry.isIntersecting) { io.disconnect(); loadDemos(); }
+            }, { rootMargin: '600px' });
+            io.observe(section);
+        } else {
+            loadDemos();
+        }
     }
 
     /* ---------- About: the crew badge hangs on a lanyard; grab it, swing it, throw it ---------- */
@@ -557,21 +640,6 @@
         });
     }
 
-    /* ---------- Fleet: a searchlight follows the cursor across the other projects ---------- */
-    function initSearchlight() {
-        $$('[data-searchlight]').forEach(grid => {
-            const cards = Array.from(grid.children);
-            grid.addEventListener('pointermove', e => {
-                cards.forEach(card => {
-                    const r = card.getBoundingClientRect();
-                    card.style.setProperty('--mx', `${e.clientX - r.left}px`);
-                    card.style.setProperty('--my', `${e.clientY - r.top}px`);
-                });
-            });
-            grid.addEventListener('pointerleave', () => cards.forEach(card => card.style.removeProperty('--mx')));
-        });
-    }
-
     /* ---------- Experience: the depth line fills down to the middle of the screen ---------- */
     function initDiveLog() {
         const log = $('[data-divelog]');
@@ -603,7 +671,6 @@
         initWork();
         initBadge();
         initBottle();
-        initSearchlight();
         initDiveLog();
     });
 })();

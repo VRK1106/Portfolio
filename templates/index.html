@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% from '_icons.html' import icon, group_icon %}
 {% from '_tux.html' import tux %}
+{% from '_shelf.html' import shelf_object %}
 {% macro status(project) -%}
 {{ project.status | replace('[', '') | replace(']', '') | title }}
 {%- endmacro %}
@@ -10,6 +11,31 @@
 {%- endmacro %}
 {% macro depth_tag(layer) -%}
 <p class="depth-tag"><b>{{ '−' if layer.depth else '' }}{{ '{:,}'.format(layer.depth) }} m</b><span>{{ layer.zone }}</span><span class="depth-n">0{{ layer.n }} · {{ layer.name | title }}</span></p>
+{%- endmacro %}
+
+{% macro stop_panel(project) -%}
+<button class="btn stop-open" type="button" aria-haspopup="dialog" aria-label="Open {{ project.name }}" hidden>Open</button>
+<div class="stop-panel">
+    {% if project.badge %}<p class="stop-badge">★ {{ project.badge }}</p>{% endif %}
+    <p class="stop-type">{{ project.type }}, {{ status(project) | lower }}</p>
+    <p class="stop-mission">{{ project.mission }}</p>
+    <p class="stop-metric">{{ project.metric }}</p>
+    {% if has_shot(project) %}<img class="stop-shot" src="{{ shot(project) }}" alt="Screenshot of {{ project.name }}" width="1200" height="675" loading="lazy" decoding="async">{% endif %}
+    <ul class="tags" aria-label="Tech stack">
+        {% for t in project.tech_stack %}<li>{{ t }}</li>{% endfor %}
+    </ul>
+    {% if project.id == 'yardlogic' %}
+    <div class="demo" data-demo="yardlogic">
+        <noscript><p>The gate demo needs JavaScript. The case study explains the rule.</p></noscript>
+        <p class="demo-label">Copies the rules in <a href="{{ project.repo }}/blob/86a3285/AIML_Assignment/app/agents/allocation.py" target="_blank" rel="noopener"><code>allocation.py</code></a>. Sample data, runs in your browser.</p>
+    </div>
+    {% endif %}
+    <p class="card-links">
+        <a class="card-repo" href="{{ url_for('project_details', project_id=project.id) }}">{{ 'Read the case study' if project.case else 'Read more' }} {{ icon('arrow-right') }}</a>
+        {{ proj_links(project) }}
+        {% if not project.repo %}<span class="stop-private">{{ 'Not built yet' if project.status == '[IN PROGRESS]' else 'Source private' }}</span>{% endif %}
+    </p>
+</div>
 {%- endmacro %}
 
 {% block body_class %}page-home{% endblock %}
@@ -113,84 +139,64 @@
 </section>
 
 <!-- 01 · SUNLIGHT ZONE · WORK -->
-<section id="work" class="layer work" data-layer="1" data-path="/usr/projects" aria-labelledby="h-work">
+<section id="work" class="layer work" data-layer="1" data-path="/usr/projects" data-demos="{{ asset('js/shelf-demos.js') }}" aria-labelledby="h-work">
+    {% set big = data.projects | selectattr('shelf.tier', 'equalto', 'big') | list %}
+    {# A project added later without shelf data lands in the cluster. #}
+    {% set cluster = data.projects | rejectattr('shelf.tier', 'defined') | list + data.projects | selectattr('shelf.tier', 'defined') | rejectattr('shelf.tier', 'equalto', 'big') | list %}
     <div class="work-pin" id="work-pin">
         <div class="work-sticky">
+            <div class="shelf-layer shelf-far" aria-hidden="true"></div>
+            <div class="shelf-layer shelf-mid" aria-hidden="true"></div>
             <header class="wrap sec-head work-head">
                 <div>
                     {{ depth_tag(layers[1]) }}
                     <h2 id="h-work" data-split>Projects I've <em>built</em></h2>
                 </div>
                 <div class="work-meta">
-                    <p class="sec-sub">Anything still in development is kept on ice. <b>Wipe the frost off</b> with your cursor to watch it work, or open it for the full specimen file.</p>
-                    <p class="work-progress" aria-hidden="true"><b id="work-index">01</b> / {{ '%02d' % featured | length }} <span class="work-bar"><i id="work-bar"></i></span></p>
+                    <p class="sec-sub">Every system stands on the continental shelf. <b>Open a stop</b> to see how it works, or try its rules yourself.</p>
+                    <div class="work-tools">
+                        <p class="work-progress" aria-hidden="true"><b id="work-index">01</b> / {{ '%02d' % (big | length + 1) }} <span class="work-bar"><i id="work-bar"></i></span></p>
+                        <button class="btn btn-ghost" type="button" id="work-list" aria-pressed="false" hidden>See all as a list</button>
+                    </div>
                 </div>
             </header>
             <div class="work-viewport">
-                <div class="work-track" id="work-track">
-                    {% for project in featured %}
-                    <article class="specimen project reveal" id="proc-{{ project.id }}" style="--d: {{ loop.index0 }}; --tilt: {{ [-1.4, 1.1, -0.8, 1.5, -1.2][loop.index0 % 5] }}deg" data-href="{{ url_for('project_details', project_id=project.id) }}">
-                        <div class="specimen-float">
-                            <div class="ice-block" data-cursor="wipe">
-                                <canvas data-visual="{{ project.visual | default('network') }}" data-seed="{{ loop.index0 }}" aria-hidden="true"></canvas>
-                                <canvas class="frost" aria-hidden="true"></canvas>
-                                <span class="ice-shine" aria-hidden="true"></span>
-                                <span class="specimen-no">Specimen {{ '%02d' % loop.index }}</span>
-                                <span class="state"><i></i>{{ status(project) }}</span>
-                            </div>
-                            <div class="specimen-tag" data-cursor="open">
-                                <span class="tag-hole" aria-hidden="true"></span>
-                                <img class="card-shot" src="{{ shot(project) }}" alt="Screenshot of {{ project.name }}" width="1200" height="675" loading="lazy" decoding="async">
-                                {% if project.badge %}<p class="card-badge">★ {{ project.badge }}</p>{% endif %}
-                                <p class="card-type">{{ project.type }}</p>
-                                <h3 style="view-transition-name: title-{{ project.id }}"><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h3>
-                                <p class="card-mission">{{ project.mission }}</p>
-                                <p class="card-metric">{{ project.metric }}</p>
-                                <ul class="tags" aria-label="Tech stack">
-                                    {% for t in project.tech_stack %}<li>{{ t }}</li>{% endfor %}
-                                </ul>
-                                <span class="card-cta">Read the case study {{ icon('arrow-right') }}</span>
-                                <span class="card-links">{{ proj_links(project) }}</span>
-                            </div>
-                        </div>
-                    </article>
+                <ol class="work-track" id="work-track">
+                    {% for project in big %}
+                    <li class="stop stop-big" id="stop-{{ project.id }}" data-name="{{ project.name }}">
+                        <div class="stop-object">{{ shelf_object(project.id) }}</div>
+                        <h3 style="view-transition-name: title-{{ project.id }}"><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h3>
+                        <p class="stop-headline">{{ project.shelf.headline }}</p>
+                        {% if project.case %}
+                        <ol class="stop-flow" aria-label="How {{ project.name }} works" style="--n: {{ project.case.flow | length }}">
+                            {% for step in project.case.flow %}<li>{{ step.label }}</li>{% endfor %}
+                        </ol>
+                        {% endif %}
+                        {{ stop_panel(project) }}
+                    </li>
                     {% endfor %}
-                    <article class="specimen specimen-empty reveal" style="--d: {{ featured | length }}; --tilt: 0deg">
-                        <div class="specimen-float">
-                            <p class="kicker">Specimen {{ '%02d' % (featured | length + 1) }}</p>
-                            <h3>This block of ice is <em>empty.</em></h3>
-                            <p>Your project could go here. I'm always up for a hard backend, infrastructure or hardware problem.</p>
-                            <div class="card-end-actions">
-                                <a class="btn btn-beak magnetic" href="#contact">Start a conversation {{ icon('arrow-right') }}</a>
-                                <button class="btn btn-ghost" type="button" data-run="ls /usr/projects">{{ icon('terminal') }} ls /usr/projects</button>
-                            </div>
-                        </div>
-                    </article>
-                </div>
+                    <li class="stop stop-cluster" data-name="More projects">
+                        <ul class="cluster">
+                            {% for project in cluster %}
+                            <li class="cluster-item" id="stop-{{ project.id }}">
+                                <h3><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h3>
+                                <p class="stop-headline">{{ project.shelf.headline if project.shelf else project.metric }}</p>
+                                {{ stop_panel(project) }}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+                </ol>
             </div>
+            <nav class="shelf-map" id="shelf-map" aria-label="Shelf stops">
+                {% for project in big %}<button type="button" aria-label="Go to {{ project.name }}"></button>{% endfor %}<button type="button" aria-label="Go to more projects"></button>
+            </nav>
         </div>
     </div>
-
-    <div class="wrap fleet-wrap">
-        <h3 class="block-title reveal">More from the dive</h3>
-        <div class="fleet" data-searchlight>
-            {% for project in more %}
-            {% set picture = has_shot(project) %}
-            <article class="vessel vessel-{{ project.id }}{{ ' vessel-forming' if project.status == '[IN PROGRESS]' }} reveal" style="--d: {{ loop.index0 % 3 }}">
-                {% if picture %}<img class="vessel-shot" src="{{ shot(project) }}" alt="Screenshot of {{ project.name }}" width="1200" height="675" loading="lazy" decoding="async">{% endif %}
-                <h4><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h4>
-                <p class="vessel-type">{{ project.type }}, {{ status(project) | lower }}</p>
-                {% if project.badge %}<p class="vessel-badge">{{ project.badge }}</p>{% endif %}
-                <p class="vessel-mission">{{ project.mission }}</p>
-                <p class="vessel-metric">{{ project.metric }}</p>
-                <ul class="tags" aria-label="Tech stack">
-                    {% for t in project.tech_stack %}<li>{{ t }}</li>{% endfor %}
-                </ul>
-                <span class="card-links">{{ proj_links(project) }}</span>
-            </article>
-            {% endfor %}
-        </div>
-    </div>
+    <dialog class="stop-dialog" id="stop-dialog">
+        <button class="btn btn-ghost stop-close" type="button">Close</button>
+        <div class="stop-dialog-body"></div>
+    </dialog>
 </section>
 
 <!-- 02 · TWILIGHT ZONE · STACK -->

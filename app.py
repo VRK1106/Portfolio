@@ -70,14 +70,7 @@ def inject_globals():
 
 @app.route('/')
 def home():
-    projects = portfolio_data['projects']
-    return render_template(
-        'index.html',
-        skill_usage=skill_usage(),
-        top_skills=top_skills(),
-        featured=[p for p in projects if p.get('featured')],
-        more=[p for p in projects if not p.get('featured')],
-    )
+    return render_template('index.html', skill_usage=skill_usage(), top_skills=top_skills())
 
 
 # Project ids that were renamed; the old URL forwards to the new one.

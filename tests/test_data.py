@@ -28,9 +28,17 @@ def test_statuses_and_only_shellsense_live():
 
 def test_featured_projects_first_with_case_study():
     featured = [p for p in PROJECTS if p.get("featured")]
-    assert PROJECTS[:len(featured)] == featured and len(featured) == 3
+    assert PROJECTS[:len(featured)] == featured and len(featured) == 4
     for p in featured:
         assert p["metric"] and set(p["case"]) == {"problem", "flow", "result", "broke", "fix"}, p["id"]
+
+
+def test_shelf_fields():
+    for p in PROJECTS:
+        shelf = p["shelf"]
+        assert shelf["tier"] in {"big", "small", "unbuilt"} and shelf["headline"], p["id"]
+        assert (shelf["tier"] == "big") == bool(p.get("featured")), p["id"]
+        assert (shelf["tier"] == "unbuilt") == (p["status"] == "[IN PROGRESS]"), p["id"]
 
 
 def test_every_project_has_a_metric_line():

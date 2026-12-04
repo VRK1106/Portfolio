@@ -1,0 +1,20 @@
+{# Objects that stand on the shelf, keyed by project id. A project without its own art gets the
+   fallback crate, so adding a project never breaks the page. #}
+{% macro shelf_object(id) -%}
+{% if id == 'yardlogic' -%}
+<svg class="shelf-obj obj-gate" viewBox="0 0 240 160" aria-hidden="true">
+    <path class="o-sand" d="M0 150 Q60 138 120 148 T240 146 V160 H0 Z" />
+    <path class="o-body" d="M24 148 V34 H44 V148 Z M196 148 V34 H216 V148 Z M16 34 H224 V18 H16 Z" />
+    <g class="o-arm"><path d="M44 78 H176 V90 H44 Z" /><path class="o-stripe" d="M62 78 H78 L70 90 H54 Z M102 78 H118 L110 90 H94 Z M142 78 H158 L150 90 H134 Z" /></g>
+    <circle class="o-lamp" cx="34" cy="50" r="5" />
+    <g class="o-slots">{% for row in range(2) %}{% for col in range(6) %}<rect x="{{ 56 + col * 22 }}" y="{{ 104 + row * 20 }}" width="16" height="14" rx="2" />{% endfor %}{% endfor %}</g>
+    <path class="o-weed" d="M12 150 Q2 128 14 112 Q22 100 14 86 M228 150 Q238 130 226 116" />
+</svg>
+{%- else -%}
+<svg class="shelf-obj obj-crate" viewBox="0 0 240 160" aria-hidden="true">
+    <path class="o-sand" d="M0 150 Q60 138 120 148 T240 146 V160 H0 Z" />
+    <path class="o-body" d="M62 148 V66 L120 46 L178 66 V148 Z" />
+    <path class="o-line" d="M62 66 L120 86 L178 66 M120 86 V148 M76 94 L106 138 M164 94 L134 138" />
+</svg>
+{%- endif %}
+{%- endmacro %}
