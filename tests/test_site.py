@@ -135,3 +135,9 @@ def test_cv_buttons_only_when_file_exists(client, monkeypatch):
     monkeypatch.setattr(app_module, "CV_FILE", "missing.pdf")
     html = client.get("/").get_data(as_text=True)
     assert "Download CV" not in html and "Resume (PDF)" not in html
+
+
+def test_design_stage_projects_back_no_skill():
+    from app import skill_usage
+    unbuilt = {p["id"] for p in portfolio_data["projects"] if p["status"] == "[IN PROGRESS]"}
+    assert not unbuilt & {p["id"] for used in skill_usage().values() for p in used}

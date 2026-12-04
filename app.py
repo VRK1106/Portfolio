@@ -27,7 +27,8 @@ def skill_usage():
             name = skill["name"].lower()
             usage[skill["name"]] = [
                 p for p in portfolio_data["projects"]
-                if any(name in tech.lower() for tech in p["tech_stack"])
+                # A design-stage project hasn't used anything yet, so it backs no skill.
+                if p["status"] != "[IN PROGRESS]" and any(name in tech.lower() for tech in p["tech_stack"])
             ]
     return usage
 

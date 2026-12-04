@@ -100,7 +100,7 @@
 
     function usedBy(skillName) {
         const name = skillName.toLowerCase();
-        return D.projects.filter(p => p.tech_stack.some(t => t.toLowerCase().includes(name))).map(p => p.id);
+        return D.projects.filter(p => p.status !== '[IN PROGRESS]' && p.tech_stack.some(t => t.toLowerCase().includes(name))).map(p => p.id);
     }
 
     /* ---------- Paths ---------- */

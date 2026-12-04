@@ -435,19 +435,24 @@
         "repo": null,
         "featured": false,
         "demo": null,
-        "metric": "TODO: one number, once there is one",
-        "mission": "TODO: one line: who it helps",
+        "metric": "Design stage. Planned pilot: 50 MSMEs, one cluster, one lender, checked against repayments over 6–12 months",
+        "mission": "Give small businesses with no credit history a way to show lenders how well they actually run.",
         "tech_stack": [
           "Python",
-          "TODO: rest of stack"
+          "FastAPI",
+          "PostgreSQL (Supabase)",
+          "XGBoost",
+          "SHAP",
+          "React",
+          "Docker"
         ],
-        "description": "TODO: two sentences: the problem (how MSME credit is underwritten today) and your approach",
+        "description": "Healthy MSMEs get rejected for loans because CIBIL looks at past borrowing, not how the business is performing today. A 0–100 Business Health Score (BHS), built from consented GST, bank/UPI, e-invoice, e-way bill and utility data, is shown alongside CIBIL with the reasons behind it.",
         "details": {
-          "architecture": "TODO: how the engine is put together",
+          "architecture": "Design stage. Five steps: consent, collect, verify, score and deliver. The score weighs revenue health (25%), cash flow (25%), payment discipline (20%), business network (15%), and activity and compliance (15%), compared against sector peers and adjusted for season. Planned data sources are Account Aggregator and GSTN.",
           "features": [
-            "TODO: what it does"
+            "Every score comes with reason codes and a \"how to improve\" plan, so the owner knows what to fix"
           ],
-          "challenges": "TODO: the hard part"
+          "challenges": "Catching fake or circular invoices: GST sales, bank inflows and e-way bills have to agree, while genuine mismatches such as credit sales and delayed payments shouldn't be punished."
         }
       }
     ],
@@ -494,8 +499,20 @@
         "detail": "Institutional exhibition. GPS-free edge-AI parking navigation (YardLogic), validated live on hardware."
       },
       {
-        "title": "MEDICNIK",
-        "detail": "TODO: what you won or achieved at MEDICNIK"
+        "title": "1st Place, InnovSense 2025",
+        "detail": "Smart IV system integrated with VitalSense Pro. KPRIET."
+      },
+      {
+        "title": "1st Place, MEDICNIK 2K25",
+        "detail": "Med & Tech Project Expo, team entry. Karpagam Academy of Higher Education."
+      },
+      {
+        "title": "Winner, STEM Innovators Expo 2025",
+        "detail": "KPRIET."
+      },
+      {
+        "title": "3rd Prize, POWVAZ 2K25",
+        "detail": "Project presentation. P.A. College of Engineering and Technology."
       },
       {
         "title": "Patent filed",
@@ -503,18 +520,33 @@
       },
       {
         "title": "Hackathons",
-        "detail": "TODO: list each hackathon and the result"
+        "detail": "HackVega 2.0, Adobe University Hackathon, and HackWithAmypo (Ramakrishna Engineering College)."
       }
     ],
     "certifications": [
       {
+        "title": "NPTEL: Industry 4.0 and Industrial IoT (Elite)"
+      },
+      {
+        "title": "Samsung Innovation Campus: Artificial Intelligence"
+      },
+      {
+        "title": "CCNA: Introduction to Networks"
+      },
+      {
+        "title": "Udacity: AWS AI Practitioner Challenge"
+      },
+      {
+        "title": "MongoDB: From Relational Model to Document Model"
+      },
+      {
+        "title": "Infosys Springboard: Python Foundation and Database Management (Part 1)"
+      },
+      {
         "title": "Google Developer Program: Full Stack Development"
       },
       {
-        "title": "NPTEL: Industry 4.0 and IoT (Elite)"
-      },
-      {
-        "title": "CCNA: Introduction to Networking"
+        "title": "CodSoft: Java Programming virtual internship (4 weeks)"
       }
     ]
   },
