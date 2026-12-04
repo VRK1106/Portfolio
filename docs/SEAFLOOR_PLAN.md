@@ -46,7 +46,7 @@ Scroll length is capped at four big stops and one compact cluster for the rest.
 | YardLogic | Big | Sunken parking gate, 12 slots | Sends a small, medium or large car | `AIML_Assignment/app/agents/allocation.py`, slots from `db_setup.sql` (commit `86a3285`) | GitHub |
 | ReconcileAI | Big (promoted) | Balance scale | Drops a good, bad or duplicate invoice | `src/guardrails.py` (commit `8b1a63a`) | GitHub |
 | Placement QA | Big | Locked chest | Picks a role key, then a preset question | `src/scopes.py`, `src/structured_query.py` | GitHub |
-| ShellSense | Big | Giant shell with a keyboard bar | Types a sum such as `15% of 80` | Behaviour of `services/math_parser.py` (commit `5919a08`) | GitHub |
+| ShellSense | Big | Giant shell with a keyboard bar | Types a sum such as `15% of 80` | A subset of `src/shellsense/services/math_parser.py` (commit `5919a08`) | GitHub |
 | Agent Pengu | Small | Diving helmet | Opens the real terminal screenshot | No demo | "Source private" |
 | GDC Attendance | Small | Roll-call board | Reads what each role can do | No demo | "Source private" |
 | Campity | Small | Stacked crates | Adds an errand and watches the queue reorder | Priority queue in `app.py` (read before building) | GitHub |
@@ -66,7 +66,9 @@ Scroll length is capped at four big stops and one compact cluster for the rest.
   documents and all records. A developer has the placement reach plus administration. Preset questions
   only; the refusal rules are not re-implemented.
 - **ShellSense:** a small recursive-descent parser for numbers, `+ - * / ( )` and `x% of y`.
-  Never `eval` or `Function`. Anything else is refused, which is the point the case study makes.
+  Never `eval` or `Function`. Anything else is refused, which is the point the case study makes. The real
+  parser rewrites `x% of y`, checks an allowlist of syntax-tree nodes and also handles functions and
+  words; the demo label must say it is a subset.
 
 Every demo carries the label "Copies the rules in `<file>`. Sample data, runs in your browser."
 Pin each source link to the commit listed, and re-check the rule if the repository moves on.
@@ -84,6 +86,8 @@ Pin each source link to the commit listed, and re-check the rule if the reposito
 | `static/js/shelf-demos.js` (new) | The demos, loaded only when the section is near |
 | `static/style.css` | Shelf layers, stop states, vertical layout |
 | `templates/project_details.html` | Should need no change; the fourth case study reuses the layout |
+| `static/js/core.js` | New secret in `SECRETS` (the total is counted from it) and its unlock; rewrite the Tux hint |
+| `templates/base.html` | The placeholder `10` in the secrets counter becomes `11` |
 | `static/js/scenes.js`, `static/js/shell.js` | Check only: frost and `canvas[data-visual]` also serve case pages; shell lists `/usr/projects` |
 | `profile/README.md`, `tests/test_data.py`, `tests/test_site.py` | "First three" becomes four; replace the `vessel-` check |
 
@@ -106,6 +110,7 @@ The data shape change in `master_profile.json` (new `shelf` field). No deploymen
 
 - Without JavaScript, with reduced motion, below 900 px wide or 560 px tall: the plain vertical list.
 - A visible "See all as a list" button, since recruiters in a hurry should not have to walk.
+- Tux's "Wipe the ice, or press ← →" hint in `core.js` refers to the frosted cards this replaces.
 - A project added later with no object gets the fallback and must not break the page.
 - Left and right arrows move between stops only while focus is inside the section. They must not block
   page scrolling or the arrow-key easter egg. Case pages already use the arrows; leave them alone.
@@ -119,8 +124,8 @@ The data shape change in `master_profile.json` (new `shelf` field). No deploymen
 
 | Phase | Delivers | Done when |
 | --- | --- | --- |
-| 1 | Shelf scaffold, list fallback, ReconcileAI promoted, YardLogic gate and demo | Owner has tried it and approves the look |
-| 2 | ReconcileAI, Placement QA and ShellSense objects and demos; fourth case study | All four demos pass parity checks |
+| 1 | Shelf scaffold, list fallback, ReconcileAI promoted with its case study, YardLogic gate and demo | Tests pass; owner has tried it and approves the look |
+| 2 | ReconcileAI, Placement QA and ShellSense objects and demos | All four demos pass their rule checks |
 | 3 | Small cluster, Campity queue, MSME frame, end-of-walk secret | All nine reachable by mouse, touch and keyboard |
 
 The ReconcileAI "what broke" text must come from its history. Candidate: commit `8b1a63a`, "auto-hydrate
