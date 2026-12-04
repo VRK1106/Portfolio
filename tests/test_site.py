@@ -1,5 +1,6 @@
 import json
 import re
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -141,3 +142,19 @@ def test_design_stage_projects_back_no_skill():
     from app import skill_usage
     unbuilt = {p["id"] for p in portfolio_data["projects"] if p["status"] == "[IN PROGRESS]"}
     assert not unbuilt & {p["id"] for used in skill_usage().values() for p in used}
+
+
+def test_every_non_featured_project_is_visible(client):
+    page = _visible(client.get("/").get_data(as_text=True))
+    assert "<details" not in page
+    for p in portfolio_data["projects"]:
+        if not p.get("featured"):
+            assert f"vessel-{p['id']}" in page, p["id"]
+
+
+def test_every_award_and_certificate_is_shown(client):
+    page = unescape(_visible(client.get("/").get_data(as_text=True)))
+    for a in portfolio_data["awards"]:
+        assert a["detail"] in page, a["title"]
+    for c in portfolio_data["certifications"]:
+        assert c["course"] in page, c["title"]

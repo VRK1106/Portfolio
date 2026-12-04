@@ -92,13 +92,14 @@
                         <div class="reveal" style="--d: 0"><dt>Role</dt><dd>{{ spec.get('Role', data.tagline.split('|')[0].strip()) }}</dd></div>
                         <div class="reveal" style="--d: 1"><dt>Diet</dt><dd>{{ top_skills | join(', ') }}</dd></div>
                         <div class="reveal" style="--d: 2"><dt>Habitat</dt><dd>{{ spec.get('OS', 'Linux') }}</dd></div>
-                        <div class="reveal" style="--d: 3"><dt>Sightings</dt><dd>{% for p in data.projects %}<a href="{{ url_for('project_details', project_id=p.id) }}">{{ p.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</dd></div>
+                        <div class="reveal" style="--d: 3"><dt>Sightings</dt><dd>{% for p in data.projects if p.status != "[IN PROGRESS]" %}<a href="{{ url_for('project_details', project_id=p.id) }}">{{ p.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</dd></div>
                         <div class="reveal" style="--d: 4"><dt>Behaviour</dt><dd>{{ data.profile.status }}</dd></div>
                     </dl>
                 </div>
             </div>
             <footer class="guide-foot">
-                <div class="stat"><b data-count="{{ data.projects | length }}">{{ data.projects | length }}</b><span>projects built</span></div>
+                {% set built = data.projects | rejectattr("status", "equalto", "[IN PROGRESS]") | list %}
+                <div class="stat"><b data-count="{{ built | length }}">{{ built | length }}</b><span>projects built</span></div>
                 <div class="stat"><b data-count="{{ skill_total }}">{{ skill_total }}</b><span>technologies</span></div>
                 <div class="stat"><b data-count="{{ data.skills | length }}">{{ data.skills | length }}</b><span>zones of the stack</span></div>
                 <div class="guide-cta">
@@ -170,25 +171,25 @@
         </div>
     </div>
 
-    <div class="wrap more-wrap">
-        <details class="more">
-            <summary><span>More projects</span><span class="more-count">{{ more | length }}</span></summary>
-            <div class="more-grid">
-                {% for project in more %}
-                <article class="more-card">
-                    <img class="card-shot" src="{{ shot(project) }}" alt="Screenshot of {{ project.name }}" width="1200" height="675" loading="lazy" decoding="async">
-                    <p class="card-type">{{ project.type }} · {{ status(project) }}</p>
-                    <h3><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h3>
-                    {% if project.badge %}<p class="card-badge">★ {{ project.badge }}</p>{% endif %}
-                    <p class="card-metric">{{ project.metric }}</p>
-                    <ul class="tags" aria-label="Tech stack">
-                        {% for t in project.tech_stack %}<li>{{ t }}</li>{% endfor %}
-                    </ul>
-                    <span class="card-links"><a class="card-repo" href="{{ url_for('project_details', project_id=project.id) }}">Details {{ icon('arrow-right') }}</a>{{ proj_links(project) }}</span>
-                </article>
-                {% endfor %}
-            </div>
-        </details>
+    <div class="wrap fleet-wrap">
+        <h3 class="block-title reveal">More from the dive</h3>
+        <div class="fleet" data-searchlight>
+            {% for project in more %}
+            {% set picture = has_shot(project) %}
+            <article class="vessel vessel-{{ project.id }}{{ ' vessel-forming' if project.status == '[IN PROGRESS]' }} reveal" style="--d: {{ loop.index0 % 3 }}">
+                {% if picture %}<img class="vessel-shot" src="{{ shot(project) }}" alt="Screenshot of {{ project.name }}" width="1200" height="675" loading="lazy" decoding="async">{% endif %}
+                <h4><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h4>
+                <p class="vessel-type">{{ project.type }}, {{ status(project) | lower }}</p>
+                {% if project.badge %}<p class="vessel-badge">{{ project.badge }}</p>{% endif %}
+                <p class="vessel-mission">{{ project.mission }}</p>
+                <p class="vessel-metric">{{ project.metric }}</p>
+                <ul class="tags" aria-label="Tech stack">
+                    {% for t in project.tech_stack %}<li>{{ t }}</li>{% endfor %}
+                </ul>
+                <span class="card-links">{{ proj_links(project) }}</span>
+            </article>
+            {% endfor %}
+        </div>
     </div>
 </section>
 
@@ -267,28 +268,57 @@
             </div>
         </div>
 
-        <div class="about-extra">
-            <section class="extra reveal" aria-labelledby="h-timeline">
-                <h3 id="h-timeline">Timeline</h3>
-                <ol class="timeline">
-                    {% for item in data.timeline %}
-                    <li><span class="when">{{ item.when }}</span><b>{{ item.what }}</b><span class="where">{{ item.where }}</span>{% if item.note %}<span class="note">{{ item.note }}</span>{% endif %}</li>
-                    {% endfor %}
-                </ol>
-            </section>
-            <section class="extra reveal" aria-labelledby="h-awards">
-                <h3 id="h-awards">Awards</h3>
-                <ul class="plain-list">
-                    {% for item in data.awards %}<li><b>{{ item.title }}</b><span>{{ item.detail }}</span></li>{% endfor %}
-                </ul>
-            </section>
-            <section class="extra reveal" aria-labelledby="h-certs">
-                <h3 id="h-certs">Certifications</h3>
-                <ul class="plain-list">
-                    {% for item in data.certifications %}<li><b>{{ item.title }}</b></li>{% endfor %}
-                </ul>
-            </section>
-        </div>
+        <section class="divelog-block" aria-labelledby="h-timeline">
+            <h3 class="block-title reveal" id="h-timeline">Experience, newest at the surface</h3>
+            <ol class="divelog" data-divelog>
+                {% for item in data.timeline %}
+                <li class="reveal">
+                    <span class="ping" aria-hidden="true"></span>
+                    <div class="entry">
+                        <p class="when">{{ item.when }}</p>
+                        <h4>{{ item.what }}</h4>
+                        <p class="where">{{ item.where }}</p>
+                        {% if item.note %}<p class="note">{{ item.note }}</p>{% endif %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ol>
+        </section>
+
+        <section class="hoard" aria-labelledby="h-awards">
+            <h3 class="block-title reveal" id="h-awards">Awards</h3>
+            <ul class="coins">
+                {% for item in data.awards if item.place in ['1st', 'Winner'] %}
+                <li class="reveal" style="--d: {{ loop.index0 }}">
+                    <span class="coin"><span>{{ item.place }}</span></span>
+                    <h4>{{ item.event }}</h4>
+                    <p>{{ item.detail }}</p>
+                </li>
+                {% endfor %}
+            </ul>
+            <ul class="ribbons">
+                {% for item in data.awards if item.place not in ['1st', 'Winner'] %}
+                <li class="ribbon ribbon-{{ item.place | lower | replace(' ', '-') }} reveal" style="--d: {{ loop.index0 }}">
+                    <b>{{ item.place }}</b>
+                    <div><h4>{{ item.event }}</h4><p>{{ item.detail }}</p></div>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section class="buoys-block" aria-labelledby="h-certs">
+            <h3 class="block-title reveal" id="h-certs">Certifications</h3>
+            <div class="buoys">
+                {% for group, items in data.certifications | groupby('group') %}
+                <div class="buoy-line reveal" style="--d: {{ loop.index0 }}">
+                    <h4><span class="buoy" aria-hidden="true"></span>{{ group }}</h4>
+                    <ul>
+                        {% for item in items %}<li><b>{{ item.issuer }}</b><span>{{ item.course }}</span></li>{% endfor %}
+                    </ul>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
     </div>
 </section>
 

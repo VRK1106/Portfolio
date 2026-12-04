@@ -557,6 +557,39 @@
         });
     }
 
+    /* ---------- Fleet: a searchlight follows the cursor across the other projects ---------- */
+    function initSearchlight() {
+        $$('[data-searchlight]').forEach(grid => {
+            const cards = Array.from(grid.children);
+            grid.addEventListener('pointermove', e => {
+                cards.forEach(card => {
+                    const r = card.getBoundingClientRect();
+                    card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+                    card.style.setProperty('--my', `${e.clientY - r.top}px`);
+                });
+            });
+            grid.addEventListener('pointerleave', () => cards.forEach(card => card.style.removeProperty('--mx')));
+        });
+    }
+
+    /* ---------- Experience: the depth line fills down to the middle of the screen ---------- */
+    function initDiveLog() {
+        const log = $('[data-divelog]');
+        if (!log) return;
+        if (reduce) {
+            log.style.setProperty('--p', 1);
+            return;
+        }
+        const update = () => {
+            const r = log.getBoundingClientRect();
+            const p = Math.min(1, Math.max(0, (innerHeight * 0.65 - r.top) / r.height));
+            log.style.setProperty('--p', p.toFixed(3));
+        };
+        window.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update);
+        update();
+    }
+
     // Splitting happens now, before core.js observes the headings.
     $$('[data-split]').forEach(splitWords);
     initScrub();
@@ -570,5 +603,7 @@
         initWork();
         initBadge();
         initBottle();
+        initSearchlight();
+        initDiveLog();
     });
 })();

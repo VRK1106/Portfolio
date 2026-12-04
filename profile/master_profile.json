@@ -131,50 +131,45 @@
         "name": "YardLogic",
         "type": "Smart City Infrastructure / IoT",
         "status": "[IN DEVELOPMENT]",
-        "repo": "https://github.com/VRK1106/Optislot",
-        "mission": "Replacing hardware sensors with AI logic.",
-        "tech_stack": [
-          "Kubernetes",
-          "Docker",
-          "Python",
-          "OpenCV"
-        ],
-        "description": "Architected a 'Gate-Centric' system utilizing Bin-Packing algorithms to optimize parking density. Orchestrated microservices on K8s.",
+        "repo": "https://github.com/VRK1106/YardLogic",
+        "mission": "A camera at the gate instead of a sensor in every slot.",
+        "tech_stack": ["Python", "FastAPI", "YOLOv8", "OpenCV", "Docker"],
+        "description": "A gate-centric parking system. A camera at the entry reads the vehicle, a bin-packing allocator picks a slot, and the driver gets a QR code with step-by-step directions, so no GPS is needed.",
         "details": {
-          "architecture": "Edge-computing setup with cameras processing feeds locally before sending metadata to cloud.",
+          "architecture": "Vision agents on FastAPI detect the vehicle with YOLOv8 and read the plate with EasyOCR. An optimization agent allocates the slot, and a guest web app scans a QR code to show the route.",
           "features": [
-            "License plate recognition",
-            "Real-time parking slot availability",
-            "Bin-packing algorithm for optimal space usage"
+            "Number plate recognition at the gate",
+            "Bin-packing slot allocation by vehicle size",
+            "QR code directions to the assigned slot, with a dashboard for staff"
           ],
-          "challenges": "Optimizing OpenCV models to run efficiently on low-power edge devices."
+          "challenges": "Running vision models on low-power edge hardware."
         },
         "featured": true,
         "badge": "1st place, IDeatex 2026",
         "demo": null,
         "metric": "1st place at IDeatex 2026, validated live on hardware",
         "case": {
-          "problem": "Parking lots and yards waste space because nobody knows where free slots are, and fixing that usually means buying a sensor for every slot. YardLogic replaces those sensors with logic: cameras at the gate and a packing algorithm decide where each vehicle should go, and navigation works without GPS.",
+          "problem": "Parking lots and yards waste space because nobody knows where free slots are, and fixing that usually means buying a sensor for every slot. YardLogic replaces those sensors with logic: a camera at the gate and a packing algorithm decide where each vehicle should go.",
           "flow": [
             {
               "label": "Gate camera",
-              "sub": "edge device"
+              "sub": "one point of entry"
             },
             {
-              "label": "OpenCV",
-              "sub": "plate + vehicle detection"
-            },
-            {
-              "label": "Metadata",
-              "sub": "edge to cloud"
+              "label": "YOLOv8 + EasyOCR",
+              "sub": "vehicle and plate"
             },
             {
               "label": "Bin-packing",
-              "sub": "slot allocator"
+              "sub": "picks the slot"
             },
             {
-              "label": "Guidance",
-              "sub": "live availability"
+              "label": "QR code",
+              "sub": "guest web app"
+            },
+            {
+              "label": "Directions",
+              "sub": "step by step, no GPS"
             }
           ],
           "result": [
@@ -183,87 +178,86 @@
               "label": "place, IDeatex 2026 institutional exhibition"
             },
             {
-              "value": "Live",
-              "label": "validated on real hardware, GPS-free dead reckoning"
+              "value": "0",
+              "label": "sensors needed in individual slots"
             },
             {
-              "value": "Edge",
-              "label": "camera feeds processed on-device; only metadata goes to the cloud"
+              "value": "QR",
+              "label": "directions to the slot without GPS"
             }
           ],
-          "broke": "The OpenCV models were too heavy for low-power edge devices.",
-          "fix": "Optimizing OpenCV models to run efficiently on low-power edge devices."
+          "broke": "The vision models were heavy for low-power edge hardware.",
+          "fix": "Optimizing the OpenCV pipeline to run efficiently on low-power edge devices."
         }
       },
       {
         "id": "shellsense",
         "visual": "palette",
         "name": "ShellSense",
-        "type": "AI Command Agent for Windows",
+        "type": "Keyboard Command Palette for Windows",
         "status": "[LIVE]",
         "repo": "https://github.com/VRK1106/ShellSense",
         "mission": "Turn plain-language requests into system actions from one keyboard bar.",
         "tech_stack": [
           "Python",
-          "FastAPI",
-          "Groq LLM",
-          "scikit-learn",
           "PyQt6",
+          "scikit-learn",
+          "FastAPI",
           "Firestore"
         ],
-        "description": "A keyboard-first command palette for Windows, in the spirit of Spotlight or Raycast. A scikit-learn intent classifier (94% accuracy) takes the fast first pass, and a Groq LLM handles the rest.",
+        "description": "A keyboard-first command palette for Windows, in the spirit of Spotlight or Raycast. A scikit-learn intent classifier reads plain-language requests, and dedicated parsers handle math, units, currency, timezones and files.",
         "details": {
-          "architecture": "A PyQt6 frosted-glass bar runs from the system tray. Each request goes through the intent classifier first and falls back to the Groq LLM. A FastAPI web dashboard on Firestore manages snippets and shortcuts, with client-side AES-GCM encryption for anything sensitive.",
+          "architecture": "A PyQt6 frosted-glass bar runs from the system tray. Requests go through phrase parsers and a TF-IDF plus neural network (MLP) intent classifier. A local web dashboard manages snippets and shortcuts, with client-side encryption for anything sensitive.",
           "features": [
             "Calculations, unit, currency and timezone conversion",
-            "Recent downloads, timers and startup app cleanup",
-            "Whitelist safety layer that blocks unapproved admin commands"
+            "App and folder launcher, recent downloads, timers and startup cleanup",
+            "Snippet vault with client-side encryption"
           ],
-          "challenges": "Letting a language model trigger system actions safely: a whitelist checked against 200+ validated parameters stops admin commands that were never approved."
+          "challenges": "Typed math must never run as arbitrary code."
         },
         "featured": true,
         "demo": null,
-        "metric": "94% intent-classifier accuracy, 200+ validated safety parameters",
+        "metric": "Release v1.5.1, 44 tests, open source (MIT)",
         "case": {
-          "problem": "Small jobs on Windows (convert a unit, find a download, kill a startup app) mean hunting through apps and menus. A language model can do them from plain words, but letting one trigger system actions unchecked is unsafe.",
+          "problem": "Small jobs on Windows (convert a unit, find a download, kill a startup app) mean hunting through apps and menus. One keyboard bar that understands plain words removes the hunting.",
           "flow": [
             {
               "label": "Keyboard bar",
               "sub": "PyQt6, from the tray"
             },
             {
+              "label": "Phrase parsers",
+              "sub": "math, units, time, files"
+            },
+            {
               "label": "Intent classifier",
-              "sub": "scikit-learn, fast pass"
+              "sub": "TF-IDF + MLP"
             },
             {
-              "label": "Groq LLM",
-              "sub": "handles the rest"
-            },
-            {
-              "label": "Whitelist",
-              "sub": "200+ validated params"
+              "label": "Confidence check",
+              "sub": "flags unsure matches"
             },
             {
               "label": "System action",
-              "sub": "runs only if approved"
+              "sub": "runs on Windows"
             }
           ],
           "result": [
             {
-              "value": "94%",
-              "label": "intent-classifier accuracy"
+              "value": "v1.5.1",
+              "label": "latest release, open source (MIT)"
             },
             {
-              "value": "200+",
-              "label": "validated parameters behind the whitelist"
+              "value": "116",
+              "label": "commits since April 2026"
             },
             {
-              "value": "v1.3.0",
-              "label": "open source (MIT), dashboard live on Render"
+              "value": "44",
+              "label": "test functions in the repository"
             }
           ],
-          "broke": "A model that can trigger system actions can be talked into admin commands that were never approved.",
-          "fix": "Letting a language model trigger system actions safely: a whitelist checked against 200+ validated parameters stops admin commands that were never approved."
+          "broke": "Evaluating typed math naively would let a crafted expression run arbitrary Python.",
+          "fix": "Expressions are parsed into a syntax tree and only allowed operators and functions are evaluated; everything else is refused."
         }
       },
       {
@@ -338,63 +332,33 @@
         }
       },
       {
-        "id": "ai-learning-platform",
-        "visual": "voice",
-        "name": "AI Learning Platform",
-        "type": "Talent Management / EdTech",
-        "status": "[IN DEVELOPMENT]",
-        "repo": "https://github.com/VRK1106/Talent-Management-Platform-for-Employee-Performance-and-Career-Growth",
-        "mission": "Train, test and track employees with AI in one place.",
-        "tech_stack": [
-          "Python",
-          "Flask",
-          "Groq (Whisper, Llama)",
-          "NVIDIA NIM",
-          "JavaScript",
-          "face-api.js"
-        ],
-        "description": "A training platform with document Q&A on uploaded files, AI-generated exams with webcam proctoring, and a voice assistant that chains speech-to-text, an LLM and text-to-speech.",
-        "details": {
-          "architecture": "A Flask MVC app with separate trainee, manager and admin portals. PDFs feed a RAG engine for Q&A and exam generation; the voice assistant uses tool calling to fetch metrics, list exams or create announcements.",
-          "features": [
-            "AI exam and 6-day sprint plan generation from PDFs",
-            "Webcam proctoring with face-api.js",
-            "Voice chatbot: speech-to-text, LLM, text-to-speech"
-          ],
-          "challenges": "Keeping a UI with many modules consistent, solved with a reusable CSS design-token system shared across all of them."
-        },
-        "featured": false,
-        "demo": null,
-        "metric": "AI exams, webcam proctoring and a voice assistant in 3 portals"
-      },
-      {
-        "id": "campity",
+        "id": "reconcile-ai",
         "visual": "network",
-        "name": "Campity",
-        "type": "Campus Digital Platform",
+        "name": "ReconcileAI",
+        "type": "FinTech / Invoice Reconciliation",
         "status": "[IN DEVELOPMENT]",
-        "repo": "https://github.com/VRK1106/Campity",
-        "mission": "Solving urgent daily student problems.",
+        "repo": "https://github.com/VRK1106/Reconcile-ai",
+        "demo": null,
+        "featured": false,
+        "mission": "Match GST invoices to bank entries, and ask a human only when it is unsure.",
         "tech_stack": [
           "Python",
           "FastAPI",
-          "MongoDB",
+          "SQLite",
+          "Prometheus",
           "Docker"
         ],
-        "description": "An async FastAPI and MongoDB backend that matches student help requests to campus microtasks. Services are containerized with Docker and load-tested at peak traffic.",
+        "description": "A HackSprint Manipal submission that reconciles invoices against bank statements. Fixed rules block bad invoices first, a rule-based agent with tools resolves the rest, and anything doubtful goes to a person.",
+        "metric": "14 of 25 test invoices resolved untouched, with no false auto-matches (own test set)",
         "details": {
-          "architecture": "Microservices architecture checking in with a central auth service.",
+          "architecture": "Three layers: intake and normalization, deterministic guardrails, then tool-based reasoning, on a FastAPI backend with SQLite in WAL mode.",
           "features": [
-            "Real-time updates for campus events",
-            "Student marketplace for books and tools",
-            "Secure authentication system"
+            "GSTIN format, tax arithmetic and duplicate-invoice checks",
+            "Human review queue and approval-gated supplier emails",
+            "Prometheus metrics and latency tracking"
           ],
-          "challenges": "Handling spikes in traffic during exam seasons and ensuring low-latency database queries."
-        },
-        "featured": false,
-        "badge": "Patent filed",
-        "demo": null,
-        "metric": "Async FastAPI microservices, load-tested at peak traffic"
+          "challenges": "An automatic match that is wrong costs more than no match, so doubtful cases are escalated instead of guessed."
+        }
       },
       {
         "id": "agent-pengu",
@@ -425,6 +389,97 @@
         "featured": false,
         "demo": null,
         "metric": "73 Windows tools, fully local, one-step undo"
+      },
+      {
+        "id": "gdc-attendance",
+        "visual": "palette",
+        "name": "GDC Attendance",
+        "type": "Club Operations Web App",
+        "status": "[IN DEVELOPMENT]",
+        "repo": null,
+        "demo": null,
+        "featured": false,
+        "mission": "Attendance, warnings and engagement for the Game Development Cell.",
+        "tech_stack": [
+          "TypeScript",
+          "Next.js",
+          "Supabase (PostgreSQL)",
+          "SQL",
+          "Nodemailer"
+        ],
+        "description": "A web app for the Game Development Cell president and office bearers to register members, run sessions, mark attendance by team, send warning emails and rank engagement.",
+        "metric": "Row-level security for president and office-bearer roles",
+        "details": {
+          "architecture": "Next.js with TypeScript on Supabase. Database migrations define the schema and row-level security policies, and email is sent only from the server.",
+          "features": [
+            "Member and team directory with session attendance",
+            "Warning emails over SMTP",
+            "Engagement leaderboard and audit log"
+          ],
+          "challenges": "Office bearers need to mark attendance without gaining the president's rights over records and mail settings."
+        }
+      },
+      {
+        "id": "ai-learning-platform",
+        "visual": "voice",
+        "name": "AI Learning Platform",
+        "type": "Talent Management / EdTech",
+        "status": "[IN DEVELOPMENT]",
+        "repo": "https://github.com/VRK1106/Talent-Management-Platform-for-Employee-Performance-and-Career-Growth",
+        "mission": "Train, test and track employees with AI in one place.",
+        "tech_stack": [
+          "Python",
+          "Flask",
+          "ChromaDB",
+          "Sentence-Transformers",
+          "Ollama",
+          "Groq (Whisper, Llama)",
+          "face-api.js"
+        ],
+        "description": "A training platform with document Q&A on uploaded files, AI-generated exams with webcam proctoring, and a voice assistant that chains speech-to-text, an LLM and text-to-speech.",
+        "details": {
+          "architecture": "A Flask MVC app with separate trainee, manager and admin portals. PDFs feed a RAG engine for Q&A and exam generation; the voice assistant uses tool calling to fetch metrics, list exams or create announcements.",
+          "features": [
+            "AI exam and 6-day sprint plan generation from PDFs",
+            "Webcam proctoring with face-api.js",
+            "Voice chatbot: speech-to-text, LLM, text-to-speech"
+          ],
+          "challenges": "Keeping a UI with many modules consistent, solved with a reusable CSS design-token system shared across all of them."
+        },
+        "featured": false,
+        "demo": null,
+        "metric": "175 commits: AI exams, webcam proctoring and a voice assistant in 3 portals"
+      },
+      {
+        "id": "campity",
+        "visual": "network",
+        "name": "Campity",
+        "type": "Campus Errand Platform",
+        "status": "[IN DEVELOPMENT]",
+        "repo": "https://github.com/VRK1106/Campity",
+        "mission": "Urgent campus errands, handled by a fellow student.",
+        "tech_stack": [
+          "Python",
+          "Flask",
+          "SQLAlchemy",
+          "Redis",
+          "Socket.IO",
+          "Docker"
+        ],
+        "description": "A student-only platform for urgent errands such as printing or parcel pickup. Students post a task with a cash or favor reward, and a priority queue puts the most urgent ones first.",
+        "details": {
+          "architecture": "A Flask app with SQLAlchemy models, live updates over Socket.IO, hashed passwords and a Docker setup.",
+          "features": [
+            "Priority queue built on Python's heapq",
+            "Cash or favor rewards with a tracked task status",
+            "User ranks and badges to build trust"
+          ],
+          "challenges": "Keeping peer-to-peer help accountable, which is why every task moves through an enforced status."
+        },
+        "featured": false,
+        "badge": "Patent filed",
+        "demo": null,
+        "metric": "Patent filed. A priority queue ranks errands by category and reward"
       },
       {
         "id": "msme-underwriting",
@@ -502,61 +557,101 @@
     "awards": [
       {
         "title": "1st Place, IDeatex 2026",
-        "detail": "Institutional exhibition. GPS-free edge-AI parking navigation (YardLogic), validated live on hardware."
+        "detail": "Institutional exhibition. GPS-free edge-AI parking navigation (YardLogic), validated live on hardware.",
+        "place": "1st",
+        "event": "IDeatex 2026"
       },
       {
         "title": "1st Place, InnovSense 2025",
-        "detail": "Smart IV system integrated with VitalSense Pro. KPRIET."
+        "detail": "Smart IV system integrated with VitalSense Pro. KPRIET.",
+        "place": "1st",
+        "event": "InnovSense 2025"
       },
       {
         "title": "1st Place, MEDICNIK 2K25",
-        "detail": "Med & Tech Project Expo, team entry. Karpagam Academy of Higher Education."
+        "detail": "Med & Tech Project Expo, team entry. Karpagam Academy of Higher Education.",
+        "place": "1st",
+        "event": "MEDICNIK 2K25"
       },
       {
         "title": "Winner, STEM Innovators Expo 2025",
-        "detail": "KPRIET."
+        "detail": "KPRIET.",
+        "place": "Winner",
+        "event": "STEM Innovators Expo 2025"
       },
       {
         "title": "3rd Prize, POWVAZ 2K25",
-        "detail": "Project presentation. P.A. College of Engineering and Technology."
+        "detail": "Project presentation. P.A. College of Engineering and Technology.",
+        "place": "3rd",
+        "event": "POWVAZ 2K25"
       },
       {
         "title": "Finalist, HackWithAmypo",
-        "detail": "Shortlisted for the finale (Ramakrishna Engineering College). Finale coming up."
+        "detail": "Shortlisted for the finale (Ramakrishna Engineering College). Finale coming up.",
+        "place": "Finalist",
+        "event": "HackWithAmypo"
       },
       {
         "title": "Patent filed",
-        "detail": "Campity, the campus platform."
+        "detail": "Campity, the campus platform.",
+        "place": "Patent",
+        "event": "Campity"
       },
       {
         "title": "Hackathons",
-        "detail": "HackVega 2.0 and Adobe University Hackathon."
+        "detail": "Took part in both.",
+        "place": "Entered",
+        "event": "HackVega 2.0 and Adobe University Hackathon"
       }
     ],
     "certifications": [
       {
-        "title": "NPTEL: Industry 4.0 and Industrial IoT (Elite)"
+        "title": "Samsung Innovation Campus: Artificial Intelligence",
+        "group": "Cloud and AI",
+        "issuer": "Samsung Innovation Campus",
+        "course": "Artificial Intelligence"
       },
       {
-        "title": "Samsung Innovation Campus: Artificial Intelligence"
+        "title": "Udacity: AWS AI Practitioner Challenge",
+        "group": "Cloud and AI",
+        "issuer": "Udacity",
+        "course": "AWS AI Practitioner Challenge"
       },
       {
-        "title": "CCNA: Introduction to Networks"
+        "title": "MongoDB: From Relational Model to Document Model",
+        "group": "Data and backend",
+        "issuer": "MongoDB",
+        "course": "From Relational Model to Document Model"
       },
       {
-        "title": "Udacity: AWS AI Practitioner Challenge"
+        "title": "Infosys Springboard: Python Foundation and Database Management (Part 1)",
+        "group": "Data and backend",
+        "issuer": "Infosys Springboard",
+        "course": "Python Foundation and Database Management (Part 1)"
       },
       {
-        "title": "MongoDB: From Relational Model to Document Model"
+        "title": "NPTEL: Industry 4.0 and Industrial IoT (Elite)",
+        "group": "Networks and IoT",
+        "issuer": "NPTEL",
+        "course": "Industry 4.0 and Industrial IoT (Elite)"
       },
       {
-        "title": "Infosys Springboard: Python Foundation and Database Management (Part 1)"
+        "title": "Cisco CCNA: Introduction to Networks",
+        "group": "Networks and IoT",
+        "issuer": "Cisco CCNA",
+        "course": "Introduction to Networks"
       },
       {
-        "title": "Google Developer Program: Full Stack Development"
+        "title": "Google Developer Program: Full Stack Development",
+        "group": "Web and Java",
+        "issuer": "Google Developer Program",
+        "course": "Full Stack Development"
       },
       {
-        "title": "CodSoft: Java Programming virtual internship (4 weeks)"
+        "title": "CodSoft: Java Programming virtual internship (4 weeks)",
+        "group": "Web and Java",
+        "issuer": "CodSoft",
+        "course": "Java Programming virtual internship (4 weeks)"
       }
     ]
   },

@@ -58,12 +58,14 @@ def inject_globals():
     # The CV is dropped into static/ by hand; until it exists the buttons stay hidden instead of 404ing.
     has_cv = os.path.isfile(os.path.join(app.static_folder, CV_FILE))
     cv_url = url_for("static", filename=CV_FILE) if has_cv else None
+    def has_shot(project):
+        return os.path.isfile(os.path.join(app.static_folder, f"img/{project['id']}.webp"))
+
     def shot(project):
         # Screenshot for a project card: static/img/<id>.webp, or the placeholder until it's dropped in.
-        name = f"img/{project['id']}.webp"
-        return asset(name if os.path.isfile(os.path.join(app.static_folder, name)) else "img/placeholder.webp")
+        return asset(f"img/{project['id']}.webp" if has_shot(project) else "img/placeholder.webp")
 
-    return {"data": portfolio_data, "layers": LAYERS, "asset": asset, "cv_url": cv_url, "shot": shot}
+    return {"data": portfolio_data, "layers": LAYERS, "asset": asset, "cv_url": cv_url, "shot": shot, "has_shot": has_shot}
 
 
 @app.route('/')
