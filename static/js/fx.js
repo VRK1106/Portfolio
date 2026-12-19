@@ -536,6 +536,8 @@
             const title = document.createElement('h3');
             title.textContent = name;
             dialogBody.replaceChildren(title, panel);
+            // A lazy image in a panel that was hidden until now may never start loading.
+            $$('img[loading="lazy"]', panel).forEach(img => { img.loading = 'eager'; });
             loadDemos();
             dialog.showModal();
         });
