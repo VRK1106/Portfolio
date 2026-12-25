@@ -30,11 +30,15 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('style.css') }}">
+    <script type="importmap">{{ {"imports": modules()} | tojson }}</script>
     <script src="{{ asset('js/core.js') }}"></script>
+    <script src="{{ asset('js/sound.js') }}" defer></script>
     <script src="{{ asset('js/shell.js') }}" defer></script>
     <script src="{{ asset('js/fx.js') }}" defer></script>
     <script src="{{ asset('js/scenes.js') }}" defer></script>
     <script src="{{ asset('js/tux.js') }}" defer></script>
+    <script src="{{ asset('js/shelf-demos.js') }}" defer></script>
+    <script type="module">import '3d/main';</script>
 
     <script type="application/ld+json">
     {{ {"@context": "https://schema.org", "@type": "Person", "name": data.name, "jobTitle": data.tagline.split('|')[0].strip(), "description": data.about, "url": data.site_url, "email": "mailto:" ~ data.contact.email, "sameAs": [data.contact.linkedin, data.contact.github] | select | list}|tojson }}
@@ -57,7 +61,10 @@
                 <span class="boot-tux" id="boot-tux">{{ tux('boot') }}</span>
                 <span class="boot-count"><span id="boot-count">000</span>%</span>
             </div>
-            <button class="boot-skip" type="button" tabindex="-1">Skip <kbd>any key</kbd></button>
+            <div class="boot-keys">
+                <button class="boot-skip boot-loud" id="boot-sound" type="button" tabindex="-1">Enter with the band</button>
+                <button class="boot-skip" type="button" tabindex="-1">Quietly <kbd>any key</kbd></button>
+            </div>
         </div>
     </div>
 
@@ -68,7 +75,12 @@
 
     <div class="controls">
         <button class="ice-chip chip-secrets sb-secrets" type="button" data-run="secrets" title="Secrets found (the shell has clues)" data-cursor="secrets">
-            {{ icon('fish') }}<span class="sr-only">Secrets found:</span><b id="secret-count">0</b>/<span id="secret-total">11</span>
+            {{ icon('fish') }}<span class="sr-only">Secrets found:</span><b id="secret-count">0</b>/<span id="secret-total">13</span>
+        </button>
+        {# core.js shows this where 3D is possible: off means drawings and lists, for slow devices. #}
+        <button class="ice-chip chip-icon chip-3d" type="button" id="scene-toggle" aria-pressed="true" aria-label="3D scenes" title="3D scenes on or off" data-cursor="3D" hidden>3D</button>
+        <button class="ice-chip chip-icon chip-sound" type="button" id="sound-toggle" aria-pressed="false" aria-label="Sound and music" data-cursor="band">
+            {{ icon('sound', 'i-sound') }}<span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
         </button>
         <button class="ice-chip chip-icon" type="button" id="theme-toggle" aria-label="Switch between polar night and polar day" data-cursor="day / night">
             {{ icon('sun', 'i-sun') }}{{ icon('moon', 'i-moon') }}
@@ -99,7 +111,7 @@
     {% endblock %}
 
     <button class="pod ice-chip" type="button" id="menu-toggle" aria-controls="menu" aria-expanded="false">
-        {{ icon('waves') }}<span class="pod-zone" id="pod-zone">{{ layers[0].zone }}</span><span class="pod-depth"><span id="pod-depth">0</span> m</span>
+        {{ icon('waves') }}{% if request.endpoint == 'home' %}<span class="pod-zone" id="pod-zone">{{ layers[0].zone }}</span><span class="pod-depth"><span id="pod-depth">0</span> m</span>{% else %}<span class="pod-zone">Dive map</span>{% endif %}
     </button>
 
     <div class="menu" id="menu" hidden>

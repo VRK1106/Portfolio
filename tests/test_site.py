@@ -152,45 +152,53 @@ def test_every_project_is_on_the_shelf(client):
         assert p["shelf"]["headline"] in page and f'/project/{p["id"]}/' in page, p["id"]
 
 
-def test_project_without_shelf_data_joins_the_cluster(client, monkeypatch):
+def test_project_without_shelf_data_still_gets_a_stop(client, monkeypatch):
     projects = portfolio_data["projects"]
     bare = {k: v for k, v in projects[-1].items() if k != "shelf"} | {"id": "brand-new"}
     monkeypatch.setitem(portfolio_data, "projects", projects + [bare])
     response = client.get("/")
     assert response.status_code == 200
-    page = _visible(response.get_data(as_text=True))
-    assert page.index('class="stop stop-cluster"') < page.index('id="stop-brand-new"')
+    page = response.get_data(as_text=True)
+    assert 'id="stop-brand-new"' in page and "room:brand-new" not in page
 
 
-DEMOS = {
-    "yardlogic": ("obj-gate", ["blob/86a3285/AIML_Assignment/app/agents/allocation.py"]),
-    "reconcile-ai": ("obj-scale", ["blob/8b1a63a/src/guardrails.py"]),
-    "placement-qa": ("obj-chest", ["blob/b39ecc4/src/scopes.py", "blob/b39ecc4/src/structured_query.py"]),
-    "shellsense": ("obj-shell", ["blob/5919a08/src/shellsense/services/math_parser.py"]),
-    "campity": ("obj-crates", ["blob/50f39d7/app.py"]),
+SOURCES = {
+    "yardlogic": ["blob/86a3285/AIML_Assignment/app/agents/allocation.py"],
+    "reconcile-ai": ["blob/8b1a63a/src/guardrails.py"],
+    "placement-qa": ["blob/b39ecc4/src/scopes.py", "blob/b39ecc4/src/structured_query.py"],
+    "shellsense": ["blob/5919a08/src/shellsense/services/math_parser.py"],
+    "campity": ["blob/50f39d7/app.py"],
+    "ai-learning-platform": ["blob/8f1e1da/templates/exams.html"],
 }
 
 
-@pytest.mark.parametrize("pid,art,links", [(k, *v) for k, v in DEMOS.items()])
-def test_each_demo_has_art_and_is_pinned_to_its_source(client, pid, art, links):
+@pytest.mark.parametrize("pid", PROJECT_IDS)
+def test_every_project_has_a_demo_and_a_room(client, pid):
+    """On the iceberg and on its own page. The rules live in shelf-demos.js; the room only acts them out."""
+    assert Path(f"static/js/3d/rooms/{pid}.js").exists()
+    script = Path("static/js/shelf-demos.js").read_text(encoding="utf-8")
+    assert re.search(rf"[\s']{re.escape(pid)}'?: mount", script), pid
+    home, own = (client.get(path).get_data(as_text=True) for path in ("/", f"/project/{pid}/"))
+    for page in (home, own):
+        assert page.count(f'data-demo="{pid}"') == 1 and f'data-stage="room:{pid}"' in page
+
+
+@pytest.mark.parametrize("pid,links", SOURCES.items())
+def test_each_demo_is_pinned_to_its_source(client, pid, links):
     page = client.get("/").get_data(as_text=True)
-    assert f'data-demo="{pid}"' in page and art in page
     repo = next(p["repo"] for p in portfolio_data["projects"] if p["id"] == pid)
     for link in links:
         assert f"{repo}/{link}" in page
 
 
-@pytest.mark.parametrize("pid,art", [
-    ("agent-pengu", "obj-helmet"), ("gdc-attendance", "obj-board"), ("campity", "obj-crates"),
-    ("ai-learning-platform", "obj-buoy"), ("msme-underwriting", "obj-hull"),
-])
-def test_each_cluster_project_has_its_own_art(client, pid, art):
-    page = _visible(client.get("/").get_data(as_text=True))
-    card = page[page.index(f'id="stop-{pid}"'):]
-    assert art in card[:card.index("<h3>")]
+def test_every_demo_button_a_room_presses_exists():
+    script = Path("static/js/shelf-demos.js").read_text(encoding="utf-8")
+    for path in Path("static/js/3d/rooms").glob("*.js"):
+        for action in re.findall(r"action: '([\w-]+)'", path.read_text(encoding="utf-8")):
+            assert re.search(rf"['\"`]{re.escape(action)}['\"`]|\b{re.escape(action)}:", script), (path.name, action)
 
 
-def test_cluster_panels_tell_roles_and_the_unbuilt_design(client):
+def test_panels_tell_roles_and_the_unbuilt_design(client):
     page = unescape(_visible(client.get("/").get_data(as_text=True)))
     projects = {p["id"]: p for p in portfolio_data["projects"]}
     for role, can in projects["gdc-attendance"]["shelf"]["roles"]:
@@ -207,7 +215,7 @@ def test_secret_counter_placeholder_matches_the_secrets(client):
     core = Path("static/js/core.js").read_text(encoding="utf-8")
     block = core[core.index("const SECRETS = {"):core.index("function foundSecrets")]
     total = len(re.findall(r"^\s+\w+: \{ label:", block, re.M))
-    assert total == 11
+    assert total == 13
     assert f'<span id="secret-total">{total}</span>' in client.get("/").get_data(as_text=True)
 
 
@@ -217,3 +225,60 @@ def test_every_award_and_certificate_is_shown(client):
         assert a["detail"] in page, a["title"]
     for c in portfolio_data["certifications"]:
         assert c["course"] in page, c["title"]
+
+
+def test_iceberg_sits_behind_the_hero_and_the_projects(client):
+    page = _visible(client.get("/").get_data(as_text=True))
+    berg, home, work, stack = (page.index(m) for m in ('id="berg"', 'id="home"', 'id="work"', 'id="stack"'))
+    assert berg < home < work < stack
+    # Every project has a place in the ice, or the camera would have nowhere to go.
+    scene = Path("static/js/3d/iceberg.js").read_text(encoding="utf-8")
+    places = re.search(r"const PLACES = \{(.*?)\};", scene, re.S).group(1)
+    assert set(re.findall(r"'([\w-]+)':", places)) == set(PROJECT_IDS)
+
+
+def test_xray_steps_match_the_case_studies():
+    """The X-ray pins one label per step of the project's flow."""
+    for p in portfolio_data["projects"]:
+        steps = re.search(r"steps: \[(\[.*?\])\],?\s*\n", Path(f"static/js/3d/rooms/{p['id']}.js").read_text(encoding="utf-8"), re.S)
+        flow = p.get("case", {}).get("flow", [])
+        assert (steps.group(1).count("[") if steps else 0) == len(flow), p["id"]
+
+
+def _exports(path):
+    text = path.read_text(encoding="utf-8")
+    names = set(re.findall(r"^export (?:async )?(?:const|let|function|class) (\w+)", text, re.M))
+    for group in re.findall(r"export\s*\{(.*?)\}", text, re.S):
+        names |= {part.split(" as ")[-1].strip() for part in group.split(",") if part.strip()}
+    return names
+
+
+def test_every_3d_import_resolves(client):
+    """There is no build step to catch a wrong name, and one would stop a whole scene."""
+    root = Path("static/js/3d")
+    three = _exports(Path("static/js/vendor/three.min.js"))
+    kit = _exports(root / "kit.js") | (three if "export * from 'three'" in (root / "kit.js").read_text(encoding="utf-8") else set())
+    imports = re.search(r'type="importmap">(.*?)</script>', client.get("/").get_data(as_text=True)).group(1)
+    for path in root.rglob("*.js"):
+        for names, source in re.findall(r"^import \{(.*?)\} from '(.*?)';", path.read_text(encoding="utf-8"), re.S | re.M):
+            assert f'"{source}"' in imports, (path.name, source)
+            known = three if source == "three" else kit if source == "3d/kit" else _exports(root.parent / f"{source}.js")
+            wanted = {n.split(" as ")[0].strip() for n in names.split(",") if n.strip()}
+            assert wanted <= known, (path.name, source, wanted - known)
+
+
+def test_speech_bubbles_can_wrap_on_the_iceberg():
+    """Bubbles share the label layer. A rule for every span in it once kept them on one line, wider than the bubble."""
+    css = Path("static/style.css").read_text(encoding="utf-8")
+    assert not re.search(r"\.berg-labels\s+(span|\*)", css)
+
+
+def test_one_place_decides_how_much_3d_a_device_gets(client):
+    """core.js decides; a scene that probed for WebGL itself would ignore the visitor's choice and slow devices."""
+    for path in ("/", "/project/campity/"):
+        assert re.search(r'<button[^>]*id="scene-toggle"[^>]*\bhidden>', client.get(path).get_data(as_text=True))
+    for name in ("fx.js", "3d/main.js"):
+        script = Path("static/js", name).read_text(encoding="utf-8")
+        assert "scene3d.flat" in script and "webgl2" not in script, name
+    for name in ("3d/stage.js", "3d/iceberg.js"):
+        assert "pace(now)" in Path("static/js", name).read_text(encoding="utf-8"), name

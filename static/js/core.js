@@ -21,6 +21,66 @@
     const local = storage('localStorage');
     const session = storage('sessionStorage');
 
+    /* ---------- How much 3D this device gets ----------
+       'full'; 'light': no shadows, fewer pixels; 'flat': the drawings and lists that are already in the page, and
+       no 3D code downloaded. The visitor's own choice wins. Otherwise a weak device starts lower, and 3d/stage.js
+       calls lower() when the frames really are slow. That is kept for this visit only: a busy moment is not a verdict. */
+    const scene3d = (() => {
+        // What draws the 3D here: '' if nothing can, 'cpu' if the processor would have to, else 'gpu'.
+        const drawnBy = () => {
+            try {
+                const gl = document.createElement('canvas').getContext('webgl2');
+                if (!gl) return '';
+                const names = gl.getExtension('WEBGL_debug_renderer_info'), free = gl.getExtension('WEBGL_lose_context');
+                const name = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+                if (free) free.loseContext();
+                return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name) ? 'cpu' : 'gpu';
+            } catch (e) { return ''; }
+        };
+        const saver = !!(navigator.connection && navigator.connection.saveData);
+        const weak = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
+        let now = null, gl = null;
+        function first() {
+            const wish = local.get('scene'), before = session.get('scene');
+            // With 3D asked for by name, it never goes lower than light.
+            if (wish === '3d') return before || weak ? 'light' : 'full';
+            if (wish === 'flat' || saver || gl === 'cpu') return 'flat';
+            return before || (weak ? 'light' : 'full');
+        }
+        const set = (level) => { now = level; root.dataset.scene = level; };
+        const api = {
+            get able() { if (gl === null) gl = reduceMotion ? '' : drawnBy(); return !!gl; },
+            get level() { if (!now) set(api.able ? first() : 'flat'); return now; },
+            get flat() { return api.level === 'flat'; },
+            lower() {
+                const next = api.level === 'full' ? 'light' : 'flat';
+                if (next === now || (next === 'flat' && local.get('scene') === '3d')) return;
+                session.set('scene', next);
+                set(next);
+                document.dispatchEvent(new Event('portfolio:scene'));
+                if (next === 'flat') toast('Switched to the <b>simple view</b>: the 3D was too slow on this device. The <b>3D</b> button at the top brings it back.', 8000);
+            },
+            choose(wish) {
+                local.set('scene', wish);
+                session.set('scene', '');
+                if (wish === '3d') { location.reload(); return; }
+                set('flat');
+                document.dispatchEvent(new Event('portfolio:scene'));
+            },
+        };
+        return api;
+    })();
+
+    function initScene3d() {
+        const btn = $('#scene-toggle');
+        if (!btn || !scene3d.able) return;
+        const show = () => btn.setAttribute('aria-pressed', String(!scene3d.flat));
+        btn.hidden = false;
+        show();
+        document.addEventListener('portfolio:scene', show);
+        btn.addEventListener('click', () => scene3d.choose(scene3d.flat ? '3d' : 'flat'));
+    }
+
     /* ---------- Theme: saved choice, else the OS preference ---------- */
     const savedTheme = local.get('theme');
     const systemLight = window.matchMedia('(prefers-color-scheme: light)').matches;
@@ -50,7 +110,9 @@
         tux: { label: 'tux', hint: 'Tux likes attention. A lot of it.' },
         fish: { label: 'well fed', hint: 'Fish swim past now and then. Tux is always hungry.' },
         flyer: { label: 'frequent flyer', hint: "Penguins can't fly. Unless someone throws them." },
-        shelf: { label: 'shelf walker', hint: 'Four big systems stand on the continental shelf. Visit every one.' },
+        shelf: { label: 'every room', hint: 'Every project has a room inside the iceberg. Visit all of them.' },
+        band: { label: 'the whole set', hint: 'The DJ on the iceberg knows three songs. Hear them all.' },
+        diver: { label: 'no pushing', hint: 'Somebody on the diving board needs encouragement.' },
     };
 
     function foundSecrets() {
@@ -123,7 +185,7 @@
         watchMailHandoff(email, subject);
     }
 
-    /* ---------- Boot screen (first visit only, ~1.3s, skippable) ---------- */
+    /* ---------- Boot screen (first visit only, about 3s, skippable, offers the sound) ---------- */
     function runBoot(site, done) {
         const boot = $('#boot');
         const log = $('#boot-log');
@@ -148,12 +210,13 @@
         let shown = 0;
         let raf;
         const events = ['keydown', 'pointerdown', 'wheel', 'touchstart'];
+        const skip = (e) => { if (!e.target.closest || !e.target.closest('#boot-sound')) finish(); };
 
         function finish() {
             if (finished) return;
             finished = true;
             cancelAnimationFrame(raf);
-            events.forEach(ev => window.removeEventListener(ev, finish));
+            events.forEach(ev => window.removeEventListener(ev, skip));
             session.set('booted', '1');
             if (count) count.textContent = '100';
             boot.classList.add('done');
@@ -174,10 +237,12 @@
                 log.appendChild(row);
             }
             if (t < 1) raf = requestAnimationFrame(tick);
-            else setTimeout(finish, 180);
+            else setTimeout(finish, isHome() ? 1900 : 180); // on the landing page, long enough to choose the sound
         }
 
-        events.forEach(ev => window.addEventListener(ev, finish, { passive: true }));
+        const loud = $('#boot-sound');
+        if (loud) loud.addEventListener('click', () => { window.Portfolio.sound.set(true); finish(); });
+        events.forEach(ev => window.addEventListener(ev, skip, { passive: true }));
         raf = requestAnimationFrame(tick);
     }
 
@@ -335,6 +400,7 @@
         const update = () => {
             ticking = false;
             root.classList.toggle('scrolled', window.scrollY > window.innerHeight * 0.6);
+            root.classList.toggle('moved', window.scrollY > 40);
             const layers = Portfolio.site.layers || [];
             if (!isHome() || tops.length !== layers.length || !layers.length) return;
             // The probe point eases from the top of the screen to its middle over the first screenful,
@@ -504,11 +570,19 @@
 
     /* ---------- Tux ---------- */
     const LAYER_HINTS = [
-        "Hi, I'm Tux! This is my human's portfolio. Scroll down and we'll dive in together.",
-        "Sunlight zone. The projects stand on the shelf. Scroll to walk it, and open a stop to try it.",
-        'Twilight zone. The tags are skills, grouped from backend down to hardware. Each one links to a project that used it.',
-        "Midnight zone. That's my human's crew badge. Go on, grab it and swing it.",
-        "The abyss. Bottom of the stack! Send a message in a bottle and I'll carry it up.",
+        "Hi, I'm Tux! That lot on the ice run this website. I'm the one with the plan. Scroll down.",
+        'Nine projects, nine rooms, one small staff. Press the buttons and watch them cope.',
+        'Those towers are his skills. Please do not touch the waiters. Or do.',
+        "Midnight zone. You can dress up the specimen, and swing my human's badge.",
+        'The bottom of the stack, and the post office. We fire the mail. From a cannon.',
+    ];
+    // Without the 3D scenes there is no small staff to talk about.
+    const PLAIN_HINTS = [
+        "Hi, I'm Tux! I keep this website afloat. Scroll down and follow me into the deep.",
+        'Nine projects. The buttons work, so press them.',
+        'Every skill here names the projects that used it. No decoration, only evidence.',
+        "Midnight zone. That is my human's field guide entry.",
+        'The bottom of the stack. If you made it this far, say hello.',
     ];
     const POKE_HINTS = [
         'Drag me and let go. I dare you.',
@@ -520,7 +594,7 @@
         'The fish counter up top counts secrets. Click it for clues.',
     ];
     const shownHints = new Set();
-    let bubbleTimer;
+    let bubbleTimer, dismissBubble;
     let pokes = 0;
 
     function tuxSay(html, ms = 6500) {
@@ -533,25 +607,29 @@
         clearTimeout(bubbleTimer);
         bubbleTimer = setTimeout(() => bubble.classList.remove('show'), ms);
 
-        // On small screens the bubble covers content, so the first scroll dismisses it.
-        if (window.innerWidth < 760) {
-            const shownAt = window.scrollY;
-            const dismiss = () => {
-                if (Math.abs(window.scrollY - shownAt) < 60) return;
-                bubble.classList.remove('show');
-                window.removeEventListener('scroll', dismiss);
-            };
-            window.addEventListener('scroll', dismiss, { passive: true });
-        }
+        // The bubble covers content, so scrolling on dismisses it: at once on a small screen, after there
+        // was time to read it on a large one.
+        window.removeEventListener('scroll', dismissBubble);
+        const small = window.innerWidth < 760, from = window.scrollY, since = performance.now();
+        dismissBubble = () => {
+            if (Math.abs(window.scrollY - from) < (small ? 60 : 200) || (!small && performance.now() - since < 2500)) return;
+            bubble.classList.remove('show');
+            window.removeEventListener('scroll', dismissBubble);
+        };
+        window.addEventListener('scroll', dismissBubble, { passive: true });
     }
+
+    // Wide enough for Tux's bubble beside the content. The same width as in style.css (.tux-bubble).
+    const hasMargin = () => window.matchMedia('(min-width: 1480px)').matches;
 
     function layerHint(n) {
         if (!isHome() || shownHints.has(n) || !LAYER_HINTS[n]) return;
-        // Small screens get only the welcome and the last-section nudge; bubbles would cover the content.
-        if (window.innerWidth < 760 && n !== 0 && n !== LAYER_HINTS.length - 1) return;
+        // Down the page a bubble needs a margin of its own; without one it would cover the content. In the iceberg
+        // it has room below the rooms.
+        if (n !== 0 && !hasMargin() && !(n === 1 && root.classList.contains('berg-on'))) return;
         shownHints.add(n);
         // The first hint waits for the hero to settle.
-        setTimeout(() => tuxSay(LAYER_HINTS[n]), n === 0 ? 3200 : 600);
+        setTimeout(() => tuxSay(($('[data-stage].is-flat') ? PLAIN_HINTS : LAYER_HINTS)[n]), n === 0 ? 3200 : 600);
     }
 
     // Tux's next hint, used when he's poked (tux.js); the fifth poke unlocks a secret.
@@ -569,7 +647,7 @@
         if (!$('#tux')) return;
 
         if (document.body.classList.contains('page-case')) {
-            setTimeout(() => tuxSay('A specimen file! Wipe the ice, or press <kbd>←</kbd> <kbd>→</kbd> for the next one.'), 1800);
+            if (hasMargin()) setTimeout(() => tuxSay(`${$('[data-stage].is-flat') ? 'The buttons work.' : 'This room is staffed. Barely.'} Press <kbd>←</kbd> <kbd>→</kbd> for the next ${$('[data-stage].is-flat') ? 'project' : 'one'}.`), 1800);
         } else if (document.body.classList.contains('page-panic')) {
             setTimeout(() => tuxSay("I think we drifted off the map. Let's swim back to the surface."), 1200);
         }
@@ -586,7 +664,7 @@
     }
 
     window.Portfolio = {
-        SECRETS, unlock, foundSecrets, toast, openMail, webMailLinks, tuxSay, pokeTux, goTo, smoothScrollTo, visibleLayer, reduceMotion, finePointer,
+        SECRETS, unlock, foundSecrets, toast, openMail, webMailLinks, tuxSay, pokeTux, goTo, smoothScrollTo, visibleLayer, reduceMotion, finePointer, scene3d,
         storage: { local, session }, currentLayer: 0, site: null, startedAt: Date.now(),
     };
 
@@ -598,6 +676,7 @@
         renderSecretCount();
         initMisc();
         initTheme();
+        initScene3d();
         initMenu();
         initNavigation();
         initDepth();

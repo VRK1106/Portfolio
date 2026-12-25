@@ -24,7 +24,6 @@
     --line-2: rgba(159, 240, 255, 0.26);
     --glow: rgba(159, 240, 255, 0.35);
     --shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.85);
-    --chip-bg: linear-gradient(160deg, rgba(220, 248, 255, 0.14), rgba(140, 210, 240, 0.04));
     color-scheme: dark;
 }
 
@@ -46,7 +45,6 @@
     --line-2: rgba(6, 32, 51, 0.2);
     --glow: rgba(10, 135, 171, 0.25);
     --shadow: 0 30px 70px -35px rgba(10, 40, 70, 0.4);
-    --chip-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.85), rgba(225, 244, 252, 0.6));
     color-scheme: light;
 }
 
@@ -98,6 +96,9 @@ html {
     scroll-behavior: smooth;
     scroll-padding-top: 40px;
     -webkit-text-size-adjust: 100%;
+    /* With a rule of its own here, the body's clip applies to the body. Without it the clip moves to the
+       window, where touch browsers widen the page to fit whatever sticks out. */
+    overflow-x: hidden;
 }
 
 html.smooth-scroll {
@@ -310,9 +311,7 @@ em {
     gap: .5rem;
     border: 1px solid var(--line-2);
     border-radius: var(--ice-radius);
-    background: var(--chip-bg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: var(--surface-solid); /* solid: the page scrolls by underneath */
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 12px 30px -14px rgba(0, 0, 0, .6);
     transition: transform .5s var(--spring), border-color .3s, background .3s, box-shadow .3s;
 }
@@ -627,6 +626,21 @@ a.ice-chip:hover {
     transform: rotate(-90deg) scale(.4);
 }
 
+/* The sound chip: a note while muted, dancing bars while the band plays. */
+.bars { display: none; align-items: flex-end; gap: 3px; height: 16px; }
+.bars i { width: 4px; height: 100%; border-radius: 2px; background: var(--beak); transform-origin: 50% 100%; animation: bars .7s ease-in-out infinite alternate; }
+.bars i:nth-child(2) { animation-duration: .5s; }
+.bars i:nth-child(3) { animation-duration: .85s; }
+.chip-sound[aria-pressed="true"] .icon { display: none; }
+.chip-sound[aria-pressed="true"] .bars { display: flex; }
+@keyframes bars { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+
+/* 3D on or off: struck out while the page shows its simple view. */
+.chip-3d { position: relative; font-weight: 700; color: var(--text); }
+.chip-3d[hidden] { display: none !important; }
+.chip-3d[aria-pressed="false"] { color: var(--dim); }
+.chip-3d[aria-pressed="false"]::before { content: ''; position: absolute; left: 22%; right: 22%; top: calc(50% - 1px); height: 2px; background: var(--coral); rotate: -24deg; }
+
 .chip-shell kbd {
     padding: 0 .35em;
 }
@@ -917,7 +931,7 @@ a.ice-chip:hover {
     font-weight: 800;
     font-variation-settings: 'opsz' 96;
     line-height: .98;
-    letter-spacing: -.045em;
+    letter-spacing: -.03em;
 }
 
 .sec-head h2 em,
@@ -970,7 +984,7 @@ a.ice-chip:hover {
     font-weight: 800;
     font-variation-settings: 'opsz' 96;
     line-height: .9;
-    letter-spacing: -.05em;
+    letter-spacing: -.025em;
     cursor: pointer;
     user-select: none;
 }
@@ -1037,6 +1051,8 @@ a.ice-chip:hover {
     color: var(--text);
 }
 
+.hero-joke { margin-top: .5rem; font-size: clamp(1rem, 1.25vw, 1.2rem); font-weight: 700; color: var(--beak); }
+
 .hero-actions {
     display: flex;
     flex-wrap: wrap;
@@ -1077,6 +1093,14 @@ a.ice-chip:hover {
     height: clamp(120px, 15vw, 220px);
     filter: drop-shadow(0 18px 30px rgba(0, 20, 40, .35));
 }
+
+/* Phones and small windows get the colony in a box of its own (3d/shore.js); Tux floats up beside it. */
+.hero-stage .shore { position: absolute; inset: 0; }
+.shore.is-flat,
+.berg-on .shore,
+html:not(.js) .shore { display: none; }
+.hero-stage:has(.shore.is-live) { height: clamp(400px, 62vw, 620px); }
+.shore.is-live ~ .floe { top: calc(var(--water, 75%) - 47px); bottom: auto; left: auto; right: 0; width: 170px; height: 76px; }
 
 .hero-foot {
     position: relative;
@@ -1173,7 +1197,7 @@ a.ice-chip:hover {
 
 .guide-body {
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 300px minmax(0, 1fr);
     gap: clamp(1.4rem, 4vw, 3rem);
     padding-block: 1.6rem;
 }
@@ -1187,6 +1211,13 @@ a.ice-chip:hover {
     transform: rotate(1.4deg);
 }
 
+.guide-sketch { height: 320px; }
+.guide-sketch.is-live { cursor: grab; }
+.guide-wear { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .8rem; }
+.guide-wear[hidden] { display: none; }
+.guide-wear button { padding: .3rem .7rem; border: 1.5px solid var(--ink); border-radius: 999px; font-size: .82rem; font-weight: 600; color: var(--ink); }
+.guide-wear [aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
 .guide-sketch svg {
     width: 100%;
     height: auto;
@@ -1195,8 +1226,10 @@ a.ice-chip:hover {
 
 .guide-stamp {
     position: absolute;
-    right: -18px;
-    bottom: -14px;
+    right: -14px;
+    top: -12px;
+    z-index: 2;
+    pointer-events: none;
     padding: .35rem .6rem;
     border: 2.5px solid var(--stamp);
     border-radius: 6px;
@@ -1307,7 +1340,7 @@ a.ice-chip:hover {
     border-color: var(--ink);
 }
 
-/* ---------- 01 · Work: the continental shelf ---------- */
+/* ---------- 01 · Work: the rooms of the iceberg ---------- */
 .work {
     padding-top: clamp(4rem, 9vw, 7rem);
 }
@@ -1329,45 +1362,13 @@ a.ice-chip:hover {
     justify-items: start;
 }
 
-.work-progress {
-    display: none;
-    align-items: center;
-    gap: .6rem;
-    font-family: var(--mono);
-    font-size: .8rem;
-    color: var(--dim);
-}
-
-.work-progress b {
-    color: var(--text);
-    font-weight: 600;
-}
-
-.work-bar {
-    display: inline-block;
-    width: 140px;
-    height: 2px;
-    margin-left: .4rem;
-    background: var(--line-2);
-    overflow: hidden;
-}
-
-.work-bar i {
-    display: block;
-    height: 100%;
-    background: var(--ice);
-    transform: scaleX(var(--p, 0));
-    transform-origin: 0 50%;
-}
-
 /* ---------- The shelf: a plain list by default ---------- */
 .work-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; }
 .work-tools [hidden], .stop-open[hidden] { display: none; }
 
 .work-viewport { max-width: var(--wrap); margin-inline: auto; padding: 0 var(--gutter) clamp(3rem, 6vw, 5rem); }
 
-.work-track,
-.cluster { list-style: none; }
+.work-track { list-style: none; }
 
 .work-track {
     display: grid;
@@ -1375,8 +1376,7 @@ a.ice-chip:hover {
     gap: 1.4rem;
 }
 
-.stop,
-.cluster-item {
+.stop {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -1384,19 +1384,15 @@ a.ice-chip:hover {
     min-width: 0;
 }
 
-.stop-big,
-.cluster-item {
+.stop {
     padding: 1.3rem;
     border: 1px solid var(--line-2);
     border-radius: var(--ice-radius);
     background: var(--surface);
 }
 
-.stop-cluster { grid-column: 1 / -1; }
-.cluster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1.1rem; }
-
 .stop h3 { font-family: var(--display); font-size: clamp(1.6rem, 2.6vw, 2.2rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.05; }
-.cluster-item h3 { font-size: 1.3rem; }
+.stop-object.stage { width: 100%; height: clamp(260px, 40vh, 400px); display: grid; place-items: center; }
 .stop h3 a:hover { color: var(--ice); }
 .stop-headline { font-weight: 700; font-size: .95rem; color: var(--beak); }
 
@@ -1415,8 +1411,6 @@ a.ice-chip:hover {
 .o-caret { fill: none; stroke: var(--beak); stroke-width: 3; animation: caret 1.1s steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
 .o-beam { transform-origin: 120px 43px; }
-.stop.is-near .o-beam { animation: weigh 5s ease-in-out infinite; }
-@keyframes weigh { 25% { transform: rotate(3deg); } 75% { transform: rotate(-3deg); } }
 
 /* A dot travels through the project's parts. */
 .stop-flow {
@@ -1450,6 +1444,9 @@ a.ice-chip:hover {
 @keyframes travel { to { left: 90%; } }
 @media (max-width: 640px) { .stop-flow { gap: .15rem; font-size: .54rem; } .demo { padding: .7rem; } .demo-keys .btn { padding: .55rem .9rem; font-size: .85rem; } }
 
+.stop-brief { max-width: 60ch; font-size: .95rem; }
+.stop-panel .stop-mission { display: none; }
+.stop-dialog .stop-mission { display: block; }
 .stop-panel { display: flex; flex-direction: column; align-items: flex-start; gap: .65rem; }
 .stop-type { font-size: .85rem; color: var(--dim); }
 .stop-mission { max-width: 60ch; font-size: .95rem; }
@@ -1460,6 +1457,46 @@ a.ice-chip:hover {
 .stop-private { align-self: center; font-size: .85rem; color: var(--dim); }
 .stop-open { align-self: center; }
 
+/* ---------- 3D stages (static/js/3d): one scene in a box. The box needs a size of its own. ---------- */
+.stage { position: relative; isolation: isolate; }
+.stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: grab; touch-action: pan-y; transition: opacity .7s; user-select: none; -webkit-user-select: none; }
+.is-live > .stage-canvas { opacity: 1; }
+.is-live > :not(.stage-canvas, .stage-overlay, .stage-hint) { display: none; }
+.stage-overlay { position: absolute; inset: 0; z-index: 1; overflow: visible; pointer-events: none; }
+.stage-hint { display: none; }
+/* The hint goes under the scene, never over its signs. */
+.is-live:has(> .stage-hint) { margin-bottom: 2.6rem; }
+.is-live > .stage-hint { display: block; position: absolute; left: 0; right: 0; top: calc(100% + .35rem); z-index: 1; width: max-content; max-width: 94%; margin-inline: auto; padding: .2rem .8rem; border-radius: 999px; background: var(--surface-solid); font-size: .82rem; color: var(--dim); pointer-events: none; }
+
+/* A snowball that hits the visitor's screen, and slides down it. */
+.splat { position: fixed; z-index: 95; width: 190px; height: 170px; translate: -50% -50%; border-radius: 47% 53% 44% 56% / 55% 45% 55% 45%; background: radial-gradient(circle at 42% 36%, #fff 0 34%, #eaf6fd 58%, #c9e6f5 100%); box-shadow: 92px -58px 0 -62px #eef8fd, -98px -44px 0 -66px #fff, -84px 66px 0 -60px #e4f3fb, 96px 62px 0 -68px #fff, 8px -108px 0 -70px #eef8fd, 0 14px 26px -8px rgba(12, 40, 62, .35); pointer-events: none; animation: splat 2.6s ease-in forwards; }
+@keyframes splat { 0% { scale: .2; } 6% { scale: 1.12; } 10%, 38% { scale: 1; opacity: 1; transform: none; } 100% { scale: .86 1.35; opacity: 0; transform: translateY(46vh); } }
+
+/* What a penguin says. Placed by host.js; --tail points at the speaker. */
+.pengu-say {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    width: max-content;
+    max-width: 220px;
+    padding: .4rem .75rem;
+    border-radius: 14px;
+    background: #fff;
+    color: #0b1a2c;
+    font-size: .88rem;
+    font-weight: 600;
+    line-height: 1.3;
+    box-shadow: 0 8px 22px -8px rgba(2, 12, 26, .55);
+    opacity: 0;
+    scale: .7;
+    transform-origin: var(--tail, 50%) 100%;
+    transition: opacity .18s, scale .3s var(--spring);
+    pointer-events: none;
+}
+.pengu-say::after { content: ''; position: absolute; top: calc(100% - 1px); left: var(--tail, 50%); width: 14px; height: 9px; translate: -50% 0; background: inherit; clip-path: polygon(0 0, 100% 0, 40% 100%); }
+.pengu-say.show { opacity: 1; scale: 1; }
+
 /* The demos */
 .demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; width: 100%; padding: 1rem; border: 1px dashed var(--line-2); border-radius: 12px; }
 .demo-label { font-size: .78rem; color: var(--dim); }
@@ -1468,6 +1505,9 @@ a.ice-chip:hover {
 .demo-keys .btn { max-width: 100%; text-align: left; white-space: normal; }
 .demo-keys [aria-pressed="true"] { border-color: var(--aurora); box-shadow: 0 0 0 1px var(--aurora); }
 .demo-slip { font-family: var(--mono); font-size: .76rem; color: var(--dim); overflow-wrap: anywhere; }
+.demo-dials { display: grid; gap: .45rem; }
+.demo-dials label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 1fr); align-items: center; gap: .8rem; font-size: .84rem; }
+.demo-dials input { width: 100%; accent-color: var(--aurora); }
 .demo-bar { display: flex; gap: .5rem; }
 .demo-bar input { flex: 1; min-width: 0; padding: .6rem .9rem; border: 1.5px solid var(--line-2); border-radius: 10px; background: var(--surface-2); color: var(--text); font: 600 1rem var(--mono); }
 .demo-bar input:focus-visible { outline: 2px solid var(--ice); outline-offset: 1px; }
@@ -1496,101 +1536,139 @@ a.ice-chip:hover {
 .stop-dialog-body { display: grid; gap: 1rem; }
 .stop-dialog-body h3 { font-family: var(--display); font-size: 2rem; font-weight: 800; letter-spacing: -.035em; line-height: 1.05; }
 
-/* ---------- The shelf walk (wide screens, motion allowed) ---------- */
-.shelf-layer, .shelf-map { display: none; }
-/* A link to #work lands with the walk already filling the screen. */
-.work:has(.work-pin.is-pinned) { padding-top: 0; }
+/* ---------- The iceberg (wide screens, motion allowed): iceberg.js draws it, this places the page over it ---------- */
+.shelf-map, .berg-view, .berg-pick { display: none; }
+.xray[hidden], .berg-hint { display: none; }
+.berg { position: relative; }
 
-.work-pin.is-pinned .work-sticky {
+/* The view covers exactly the hero and the projects: its screen sticks while they scroll by, and
+   leaves with them, so nothing is ever drawn behind the sections below. */
+.berg-on .berg-view { display: block; position: absolute; inset: 0; z-index: 0; overflow: clip; }
+.berg-screen { position: sticky; top: 0; height: 100vh; }
+.berg-view canvas { width: 100%; height: 100%; opacity: 0; transition: opacity .9s; cursor: grab; touch-action: pan-y; }
+.berg-view canvas.is-ready { opacity: 1; }
+.berg-view canvas:active { cursor: grabbing; }
+
+/* Names over the rooms, and the steps the X-ray shows. Placed by iceberg.js. */
+.berg-labels { position: absolute; inset: 0; pointer-events: none; }
+/* Not every span in here: speech bubbles share the layer, and they must wrap. */
+.berg-name, .berg-step { position: absolute; top: 0; left: 0; opacity: 0; will-change: transform; }
+.berg-name { width: max-content; text-align: center; line-height: 1.15; padding: .12rem .4rem; border-radius: 5px; background: rgba(4, 18, 32, .82); color: #eaf8ff; font-size: clamp(.68rem, 1.7vh, .95rem); font-weight: 700; }
+.berg-name.is-hot { background: var(--beak); color: #1e1100; }
+.berg-step { white-space: nowrap; padding: .25rem .6rem; border: 1.5px solid #6dffb0; border-radius: 6px; background: #05131f; color: #e8f4ff; font-size: .85rem; font-weight: 600; transition: background .25s, color .25s; }
+.berg-step.is-lit { background: #6dffb0; color: #04160e; }
+
+/* The page lets the pointer through to the iceberg, except where there is something to use. */
+.berg-on .home, .berg-on .work { position: relative; pointer-events: none; }
+.berg-on .hero-copy > *, .berg-on .hero-foot > *, .berg-on .work-head *, .berg-on .stop.is-near, .berg-on .shelf-map button, .berg-on .stop-dialog { pointer-events: auto; }
+.berg-on .hero-grid { position: static; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.berg-on .hero > .wrap { position: static; }
+.berg-on .hero-name { font-size: clamp(3rem, 5.4vw, 5.2rem); }
+.berg-on .hero-stage { position: static; translate: none !important; filter: none !important; }
+.berg-on .floe { right: auto; bottom: auto; width: 300px; height: 110px; transition: opacity .6s; }
+.berg-on.berg-ready .floe { opacity: 0; }
+.berg-on .home { min-height: 175vh; }
+.berg-on .berg-pick { display: block; position: sticky; top: 42vh; margin-top: 12vh; padding-right: calc(min(50vw, var(--wrap) / 2) + 27vh); font-family: var(--display); font-size: clamp(1.4rem, 2.2vw, 2.1rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
+.guide-wrap { padding-top: 0; }
+.berg-on .hero-hint { display: none; }
+/* On the iceberg Tux's bubble goes beside him, low, so it covers ice and not the others. */
+.berg-ready.berg-on body[data-layer="0"] .tux-actor:not(.off-ice) .tux-bubble { left: auto; right: calc(var(--hw, 50px) + 10px); bottom: calc(var(--hh, 60px) * -2.35); border-radius: 18px 4px 18px 18px; transform-origin: top right; }
+/* In the rooms it stays beside his feet, below the buttons it talks about. */
+.berg-on body:is([data-layer="0"], [data-layer="1"]) .tux-actor.off-ice:not(.flip) .tux-bubble { right: calc(var(--hw, 50px) + 12px); bottom: calc(var(--hh, 60px) * -.45); border-radius: 18px 18px 4px 18px; }
+.berg-ready.berg-on .berg-hint { display: block; margin-right: 40px; opacity: calc(1 - var(--dive, 0) * 6); padding: .4rem .9rem; border-radius: 8px; background: var(--surface-solid); color: var(--text); font-weight: 600; }
+@media (max-height: 720px) { .berg-ready.berg-on .berg-hint { display: none; } }
+/* The rail crosses white ice, so it gets a plate of its own. */
+.berg-on body[data-layer="1"] .rail::before { content: ''; position: absolute; inset: -14px -10px; z-index: -1; border-radius: 14px; background: var(--surface-solid); }
+
+/* A link to #work lands with the first room already filling the screen. */
+.berg-on .work { padding-top: 0; }
+.is-pinned .work-sticky {
     position: sticky;
     top: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
+    gap: 1rem;
     height: 100vh;
-    padding-top: 70px;
-    overflow: hidden;
-    /* clip: focusing an off-screen stop must not scroll this box sideways on top of the walk */
-    overflow: clip;
+    padding: 84px 0 28px max(var(--gutter), calc((100vw - var(--wrap)) / 2 + var(--gutter)));
 }
-.work-pin.is-pinned .work-sticky > :not(.shelf-layer) { position: relative; z-index: 1; }
-.work-pin.is-pinned .sec-head { width: 100%; margin-bottom: clamp(.6rem, 2.5vh, 2rem); }
-.work-pin.is-pinned .sec-head h2 { font-size: clamp(2.4rem, 4.6vw, 4.4rem); }
-.work-pin.is-pinned .work-progress { display: inline-flex; }
-.work-pin.is-pinned .work-viewport { width: 100%; max-width: none; margin-inline: 0; padding: 0; }
-.work-pin.is-pinned .work-track { display: flex; align-items: flex-end; gap: clamp(3rem, 8vw, 8rem); width: max-content; will-change: transform; }
-.work-pin.is-pinned .stop-big { width: clamp(320px, 32vw, 440px); flex: none; padding: 0; border: 0; background: none; text-align: center; }
-.work-pin.is-pinned .stop-cluster { width: min(720px, 62vw); flex: none; }
-.work-pin.is-pinned .cluster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
-.work-pin.is-pinned .cluster-item { gap: .35rem; padding: .8rem 1rem; align-items: flex-start; background: var(--surface-solid); }
-.work-pin.is-pinned .cluster-item .stop-open { align-self: flex-start; padding-block: .3rem; font-size: .8rem; }
-.work-pin.is-pinned .stop-panel { display: none; }
+.is-pinned .work-sticky > * { width: clamp(330px, 32vw, 430px); margin: 0; padding: 0; }
+.is-pinned .work-head { display: flex; align-items: center; justify-content: space-between; padding: .5rem .5rem .5rem 1.4rem; border-radius: 14px; background: var(--surface-solid); }
+.is-pinned .work-head h2 { white-space: nowrap; font-size: 1.15rem; letter-spacing: -.02em; line-height: 1.2; }
+.is-pinned .work-head h2 em { font: inherit; letter-spacing: inherit; color: inherit; }
+.is-pinned .work-head .depth-tag, .is-pinned .work-head .sec-sub { display: none; }
+.is-pinned .work-tools .btn { padding: .45rem .9rem; font-size: .85rem; color: var(--text); border-color: var(--line-2); }
+/* The hidden cards share the cell, so the row takes the space left and not the tallest card's height. */
+.is-pinned .work-viewport { flex: 1; min-height: 0; }
+.is-pinned .work-track { display: grid; height: 100%; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.is-pinned .stop {
+    grid-area: 1 / 1;
+    align-self: center;
+    max-height: 100%;
+    overflow-y: auto;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity .3s, transform .5s var(--ease-out), visibility 0s .3s;
+    padding: 1.4rem;
+    border: 1px solid var(--line-2);
+    border-radius: var(--ice-radius);
+    background: var(--surface-solid);
+    box-shadow: var(--shadow);
+}
+/* In a low window the card scrolls; nothing in it is squashed to fit. */
+.is-pinned .stop > * { flex-shrink: 0; }
+.is-pinned .stop.is-near { visibility: visible; opacity: 1; transform: none; transition: opacity .4s .12s, transform .6s var(--ease-out) .12s; }
+.is-pinned .stop-object, .is-pinned .stop-panel, .is-pinned .stop-flow { display: none; }
+.is-pinned .stop h3 { font-size: clamp(1.7rem, 2.7vw, 2.5rem); }
+/* The way to the full story stays in sight while a tall card scrolls. */
+.is-pinned .stop-open { position: sticky; bottom: 0; z-index: 1; align-self: stretch; padding: .5rem 1.1rem; font-size: .9rem; background: var(--surface-solid); box-shadow: 0 0 0 .5rem var(--surface-solid), 0 1rem 0 .5rem var(--surface-solid); }
 
-/* Far: a dim shape and a name. Near: lit, with its headline and the travelling dot. */
-.work-pin.is-pinned .stop-big .stop-object { opacity: .35; filter: saturate(.3); transform: scale(.88); transform-origin: 50% 100%; transition: opacity .5s, filter .5s, transform .6s var(--ease-out); }
-.work-pin.is-pinned .stop-big .stop-headline,
-.work-pin.is-pinned .stop-big .stop-flow { opacity: 0; transition: opacity .4s; }
-.work-pin.is-pinned .stop-big.is-near .stop-object { opacity: 1; filter: none; transform: none; }
-.work-pin.is-pinned .stop-big.is-near .stop-headline,
-.work-pin.is-pinned .stop-big.is-near .stop-flow { opacity: 1; }
-.work-pin.is-pinned .stop:not(.is-near) .stop-flow::after { animation-play-state: paused; }
+/* The room is on screen, so the card needs only the controls. */
+.is-pinned .demo { padding: 0; border: 0; }
+.is-pinned .gate-slots { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.is-pinned .demo-keys .btn { padding: .42rem .78rem; font-size: .84rem; }
+.is-pinned .demo-result { min-height: 2.8em; }
+.is-pinned .stop { scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
 
-.work-pin.is-pinned .shelf-layer {
-    display: block;
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 400%;
-    pointer-events: none;
-    background-repeat: repeat-x;
-    background-position: bottom left;
+.xray { display: grid; gap: .5rem; width: 100%; font-weight: 700; }
+.xray small { font-size: .85rem; font-weight: 400; color: var(--dim); }
+.xray input {
+    appearance: none;
+    width: 100%;
+    height: 28px;
+    background: linear-gradient(var(--aurora), var(--aurora)) 0 50% / var(--v, 0%) 6px no-repeat, linear-gradient(var(--line-2), var(--line-2)) 0 50% / 100% 6px no-repeat;
+    cursor: ew-resize;
 }
-.work-pin.is-pinned .shelf-far {
-    height: 46%;
-    opacity: .13;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='200'%3E%3Cpath fill='%235fb8d8' d='M0 200V150Q60 90 120 140T250 120Q300 40 350 130T520 150V200Z'/%3E%3C/svg%3E");
-    transform: translate3d(calc(var(--walk, 0px) * .15), 0, 0);
-}
-.work-pin.is-pinned .shelf-mid {
-    height: 130px;
-    opacity: .3;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='380' height='130'%3E%3Cpath fill='%232f8f86' d='M0 130V112Q40 96 80 112T190 108T380 112V130Z'/%3E%3Cpath fill='none' stroke='%233fbf8a' stroke-width='4' stroke-linecap='round' d='M60 108Q44 84 62 64T58 24M78 108Q92 90 80 72M250 108Q268 86 252 66T262 40'/%3E%3C/svg%3E");
-    transform: translate3d(calc(var(--walk, 0px) * .4), 0, 0);
-}
+.xray input::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; border: 4px solid var(--aurora); border-radius: 50%; background: var(--surface-solid); }
+.xray input::-moz-range-thumb { width: 20px; height: 20px; border: 4px solid var(--aurora); border-radius: 50%; background: var(--surface-solid); }
 
-.work-pin.is-pinned .shelf-map { display: flex; justify-content: center; margin-top: clamp(.4rem, 2vh, 1.4rem); }
-.shelf-map button { position: relative; width: 56px; height: 28px; border: 0; background: none; cursor: pointer; }
+.is-pinned .shelf-map { display: flex; padding: .2rem .4rem; border-radius: 14px; background: var(--surface-solid); }
+.shelf-map button { position: relative; flex: 1; min-width: 34px; height: 28px; border: 0; background: none; cursor: pointer; }
 .shelf-map button::before { content: ''; position: absolute; top: 13px; left: 0; right: 0; height: 1.5px; background: var(--line-2); }
 .shelf-map button:first-child::before { left: 50%; }
 .shelf-map button:last-child::before { right: 50%; }
-.shelf-map button::after { content: ''; position: absolute; top: 8px; left: 22px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ice); background: var(--deep); }
+.shelf-map button::after { content: ''; position: absolute; top: 8px; left: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ice); background: var(--deep); }
 .shelf-map button[aria-current]::after { background: var(--ice); box-shadow: 0 0 12px var(--glow); }
 
 @media (max-height: 940px) {
-    .work-pin.is-pinned .sec-sub { display: none; }
-    .work-pin.is-pinned .sec-head h2 { font-size: clamp(2.2rem, 4.2vw, 3.6rem); }
+    .is-pinned .stop { gap: .55rem; padding: 1.1rem 1.3rem; }
+    .is-pinned .stop h3 { font-size: 1.8rem; }
+    .is-pinned .demo { gap: .55rem; }
+    .is-pinned .demo-keys { gap: .4rem; }
+    .is-pinned .demo-keys .btn { padding: .34rem .7rem; font-size: .8rem; }
+    .is-pinned .stop-brief { font-size: .9rem; }
+}
+@media (max-height: 800px) {
+    .is-pinned .work-sticky { gap: .6rem; padding: 74px 0 12px max(var(--gutter), calc((100vw - var(--wrap)) / 2 + var(--gutter))); }
+    .is-pinned .stop { gap: .5rem; padding: 1rem 1.2rem; }
+    .is-pinned .stop h3 { font-size: 1.6rem; }
+    .is-pinned .stop-brief { display: none; }
+    .is-pinned .demo { gap: .5rem; }
+    .is-pinned .demo-keys .btn { padding: .38rem .7rem; font-size: .82rem; }
+    .is-pinned .demo-label { font-size: .72rem; }
 }
 
-@media (max-height: 700px) {
-    .work-pin.is-pinned .work-sticky { padding-top: 64px; }
-    .work-pin.is-pinned .work-head { grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1rem; margin-bottom: .5rem; }
-    .work-pin.is-pinned .depth-tag { display: none; }
-    .work-pin.is-pinned .sec-head h2 { font-size: 2rem; }
-    .work-pin.is-pinned .work-bar { display: none; }
-    .work-pin.is-pinned .shelf-obj { height: 18vh; }
-    .work-pin.is-pinned .stop { gap: .35rem; }
-    .work-pin.is-pinned .cluster { gap: .5rem; }
-    .work-pin.is-pinned .cluster-item { gap: .15rem; padding: .5rem .8rem; }
-    .work-pin.is-pinned .cluster-item h3 { font-size: 1.05rem; }
-    .work-pin.is-pinned .cluster-item .stop-headline { font-size: .78rem; line-height: 1.35; }
-    .work-pin.is-pinned .cluster-item .stop-open { padding-block: .1rem; }
-}
-
-/* The small projects: a little object in the corner of each card. */
-.cluster-art { position: absolute; top: .6rem; right: .7rem; width: 72px; pointer-events: none; }
-.stop .cluster-art .shelf-obj { height: 48px; }
-.cluster-item h3,
-.cluster-item > .stop-headline { padding-right: 76px; }
 .o-frame { fill: none; stroke: var(--ice); stroke-width: 3; stroke-dasharray: 7 6; stroke-linecap: round; }
 .stop-roles { display: grid; gap: .4rem; font-size: .9rem; }
 .stop-roles dt { font-weight: 700; }
@@ -1614,72 +1692,6 @@ a.ice-chip:hover {
 [data-theme="light"] .stop-panel .card-repo,
 [data-theme="light"] .demo-label a { color: #065b75; }
 
-.ice-block {
-    position: relative;
-    aspect-ratio: 16 / 9;
-    border-radius: 26px 12px 30px 16px / 16px 30px 12px 26px;
-    background: #071322;
-    overflow: hidden;
-    transform: rotate(var(--tilt, 0deg));
-    box-shadow:
-        inset 0 0 0 1.5px rgba(200, 245, 255, .45),
-        inset 0 0 50px rgba(160, 230, 255, .22),
-        0 30px 60px -30px rgba(0, 0, 0, .85),
-        0 0 0 6px rgba(200, 245, 255, .06);
-    cursor: crosshair;
-    transition: transform .8s var(--spring), box-shadow .5s;
-}
-
-.ice-block:hover {
-    transform: rotate(0deg) scale(1.015);
-    box-shadow:
-        inset 0 0 0 1.5px rgba(200, 245, 255, .7),
-        inset 0 0 50px rgba(160, 230, 255, .3),
-        0 40px 80px -30px rgba(0, 0, 0, .9),
-        0 0 0 6px rgba(200, 245, 255, .1),
-        0 0 60px -10px var(--glow);
-}
-
-.ice-block canvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-}
-
-.ice-block .frost {
-    pointer-events: none;
-}
-
-.ice-shine {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .22) 42%, transparent 50%, transparent 60%, rgba(255, 255, 255, .1) 64%, transparent 68%);
-    background-size: 300% 100%;
-    animation: shine 7s ease-in-out infinite;
-    animation-delay: calc(var(--d, 0) * 1.3s);
-    mix-blend-mode: screen;
-}
-
-@keyframes shine {
-    0%, 70% { background-position: 120% 0; }
-    100% { background-position: -60% 0; }
-}
-
-.ice-block .state {
-    position: absolute;
-    top: 12px;
-    right: 14px;
-    padding: .22rem .6rem;
-    border-radius: 999px;
-    background: rgba(5, 14, 26, .7);
-    color: var(--t-amber);
-    pointer-events: none;
-}
-
-.ice-block .state i { background: var(--t-amber); box-shadow: 0 0 10px var(--t-amber); }
-.ice-block .state i::after { border-color: var(--t-amber); }
 
 /* Paper specimen tag, tied to the block with string. */
 .specimen-tag {
@@ -1740,143 +1752,65 @@ a.ice-chip:hover {
 
 .card-repo:hover { color: var(--stamp); }
 
-/* ---------- 02 · Stack: pressure zones ---------- */
-.stack {
-    padding-top: clamp(5rem, 12vw, 9rem);
-}
+/* ---------- 02 · Stack: four waiters, and what each one carries ---------- */
+.stack { padding-top: clamp(5rem, 12vw, 9rem); }
 
-.zone {
-    --gc: var(--aurora);
+.stack-stage { height: clamp(360px, 58vh, 600px); margin-block: 1rem 1.6rem; }
+
+.zones {
     display: grid;
-    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
-    gap: clamp(1.5rem, 4vw, 3.5rem);
-    padding-block: clamp(2rem, 5vw, 3.5rem);
-    border-top: 1px dashed var(--line-2);
+    grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+    gap: clamp(1.2rem, 2.4vw, 2.4rem);
 }
 
+.zone { --gc: var(--aurora); min-width: 0; }
 .zone:nth-of-type(2) { --gc: var(--ice); }
 .zone:nth-of-type(3) { --gc: var(--violet); }
 .zone:nth-of-type(4) { --gc: var(--beak); }
 
-.zone-head {
-    align-self: start;
-    position: sticky;
-    top: 90px;
-}
-
-.zone-depth {
-    display: flex;
-    align-items: center;
-    gap: .7rem;
-    margin-bottom: .8rem;
-    font-family: var(--mono);
-    font-size: .74rem;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: var(--gc);
-}
-
-.sonar {
-    position: relative;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--gc);
-}
-
-.sonar::before,
-.sonar::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border: 1.5px solid var(--gc);
-    border-radius: 50%;
-    animation: sonar 2.6s ease-out infinite;
-}
-
-.sonar::after {
-    animation-delay: 1.3s;
-}
-
-@keyframes sonar {
-    to { transform: scale(5); opacity: 0; }
-}
-
 .zone h3 {
     display: flex;
     align-items: center;
-    gap: .6rem;
+    gap: .55rem;
     font-family: var(--display);
-    font-size: clamp(1.6rem, 2.4vw, 2.1rem);
+    font-size: clamp(1.4rem, 2vw, 1.8rem);
     font-weight: 800;
-    letter-spacing: -.04em;
+    letter-spacing: -.035em;
     line-height: 1.05;
 }
 
-.zone h3 .icon {
-    width: 26px;
-    height: 26px;
-    color: var(--gc);
-    flex: none;
-}
-
-.zone-blurb {
-    margin-top: .5rem;
-    font-family: var(--serif);
-    font-style: italic;
-    font-size: 1.3rem;
-    color: var(--dim);
-}
-
-.skill-tags {
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    gap: .8rem;
-}
+.zone h3 .icon { width: 24px; height: 24px; color: var(--gc); flex: none; }
+.zone-blurb { margin: .4rem 0 1rem; font-size: 1rem; line-height: 1.45; color: var(--dim); }
+.skill-tags { display: grid; gap: .5rem; }
 
 .skill-tag {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .3rem .6rem;
-    padding: .5rem .9rem;
-    border: 1px solid var(--line-2);
+    display: grid;
+    gap: .3rem;
+    padding: .6rem .85rem .7rem;
     border-radius: 12px 6px 12px 6px;
     background: var(--surface);
-    transition: border-color .3s, transform .4s var(--spring);
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition: box-shadow .3s, transform .4s var(--spring);
 }
 
-.skill-tag:hover {
-    border-color: var(--gc);
-    transform: translateY(-2px);
-}
+.skill-tag:hover,
+.skill-tag.is-picked { box-shadow: inset 0 0 0 2px var(--gc); transform: translateY(-2px); }
+.skill-name { font-weight: 700; }
+.skill-used { display: flex; flex-wrap: wrap; gap: .1rem .8rem; }
+.skill-used a { font-size: .82rem; color: var(--dim); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; transition: color .2s; }
+.skill-used a:hover { color: var(--gc); }
 
-.skill-name {
-    font-family: var(--mono);
-    font-size: .85rem;
-    font-weight: 600;
-}
+/* A stage beside the list it acts out. */
+.beside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 5rem); align-items: start; }
+.beside-stage { position: sticky; top: 90px; height: min(620px, 74vh); }
+.beside-flip .beside-stage { order: 2; }
+.hoard-stage { height: clamp(320px, 52vh, 520px); margin-bottom: 1.6rem; }
+.divelog li.is-picked .entry, .buoys li.is-picked, .hoard [data-medal].is-picked { outline: 2px solid var(--beak); outline-offset: 6px; border-radius: 6px; }
 
-.skill-used {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .25rem;
-}
-
-.skill-used a {
-    padding: .1rem .5rem;
-    border-radius: 999px;
-    background: var(--surface-2);
-    font-size: .72rem;
-    color: var(--dim);
-    transition: color .2s, background .2s;
-}
-
-.skill-used a:hover {
-    color: var(--gc);
-    background: color-mix(in srgb, var(--gc) 14%, transparent);
-}
+/* A stage with nothing to show without 3D takes no room. */
+html:not(.js) .stage[data-stage]:not(:has(svg, canvas, .panic-code)),
+.stage.is-flat:not(:has(svg, canvas, .panic-code)) { display: none; }
+.beside:has(> .is-flat) { grid-template-columns: minmax(0, 1fr); }
 
 /* ---------- 03 · About: crew badge and logbook ---------- */
 .about {
@@ -2364,7 +2298,7 @@ a.ice-chip:hover {
 
 .contact-title {
     max-width: 15ch;
-    font-size: clamp(2.8rem, 8vw, 7rem);
+    font-size: clamp(2.6rem, 6.4vw, 5.6rem);
 }
 
 .contact-lede {
@@ -2375,74 +2309,36 @@ a.ice-chip:hover {
 
 .contact-grid {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     align-items: center;
     gap: clamp(1.5rem, 5vw, 4rem);
     margin-top: 1.5rem;
 }
 
-.bottle {
-    display: grid;
-    justify-items: center;
-    gap: 1rem;
-    padding: 1rem 1.4rem 1.4rem;
-    border-radius: var(--ice-radius);
-    text-align: center;
-    transition: background .3s;
-}
-
-.bottle:hover {
-    background: var(--surface-2);
-}
+/* The post office: a cannon, a clerk and the subject of your message. */
+.post { display: grid; gap: 1rem; min-width: 0; }
+.post-stage { height: clamp(320px, 50vh, 500px); }
+.post-desk { display: grid; justify-items: start; gap: .9rem; }
+.post-topics { display: flex; flex-wrap: wrap; gap: .5rem; border: 0; }
+.post-topics legend { margin-bottom: .5rem; font-weight: 700; }
+.post-topics label { position: relative; cursor: pointer; }
+.post-topics input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.post-topics span { display: block; padding: .5rem 1rem; border: 1.5px solid var(--line-2); border-radius: 10px; background: var(--surface-solid); font-weight: 600; font-size: .95rem; transition: border-color .2s, background .2s; }
+.post-topics input:checked + span { border-color: var(--beak); box-shadow: inset 0 0 0 1px var(--beak); }
+.post-topics input:focus-visible + span { outline: 2px solid var(--ice); outline-offset: 3px; }
+.post-note { font-size: .9rem; color: var(--dim); overflow-wrap: anywhere; }
 
 .bottle-art {
-    width: 92px;
-    height: 230px;
-    animation: bottle-bob 4s ease-in-out infinite;
-    filter: drop-shadow(0 20px 20px rgba(0, 0, 0, .35));
-    transition: transform .6s var(--spring);
-}
-
-.bottle:hover .bottle-art {
-    transform: rotate(-14deg) scale(1.05);
+    width: auto;
+    height: 100%;
+    margin-inline: auto;
 }
 
 .bottle-water {
     fill: rgba(120, 210, 240, .35);
 }
 
-@keyframes bottle-bob {
-    0%, 100% { translate: 0 0; rotate: -4deg; }
-    50% { translate: 0 -10px; rotate: 4deg; }
-}
-
-.bottle.sent .bottle-art {
-    visibility: hidden;
-}
-
-.bottle-text {
-    display: grid;
-    gap: .2rem;
-}
-
-.bottle-text b {
-    font-size: 1.05rem;
-}
-
-.bottle-text small {
-    font-family: var(--mono);
-    font-size: .74rem;
-    color: var(--dim);
-}
-
 /* The bottle that floats up when sent (created by fx.js). */
-.bottle-flight {
-    position: fixed;
-    z-index: 96;
-    pointer-events: none;
-    transform-origin: 50% 50%;
-}
-
 .contact-side {
     display: grid;
     gap: 1.4rem;
@@ -2454,7 +2350,7 @@ a.ice-chip:hover {
     align-items: center;
     gap: .4em;
     max-width: 100%;
-    font-size: clamp(1.5rem, 4.2vw, 3.6rem);
+    font-size: clamp(1.4rem, 2.6vw, 2.3rem);
     font-weight: 700;
     letter-spacing: -.04em;
     line-height: 1.1;
@@ -2561,7 +2457,7 @@ a.ice-chip:hover {
     font-weight: 800;
     font-variation-settings: 'opsz' 96;
     line-height: .92;
-    letter-spacing: -.055em;
+    letter-spacing: -.03em;
 }
 
 .case-type {
@@ -2581,33 +2477,30 @@ a.ice-chip:hover {
     line-height: 1.2;
 }
 
-.case-visual {
-    aspect-ratio: 21 / 9;
-    --tilt: -.5deg;
+/* The project's room beside its demo. */
+.lab {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr);
+    gap: clamp(1rem, 2.4vw, 2rem);
+    align-items: stretch;
 }
 
-.case-stack {
-    position: absolute;
-    top: 16px;
-    right: 18px;
-    z-index: 3;
+.lab-stage { min-height: clamp(380px, 62vh, 620px); border-radius: var(--ice-radius); }
+.lab-stage canvas[data-visual] { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; } /* without 3D */
+
+.lab-panel {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: .4rem;
-    max-width: 60%;
-    pointer-events: none;
+    flex-direction: column;
+    gap: 1rem;
+    padding: clamp(1.1rem, 2vw, 1.7rem);
+    border: 1px solid var(--line-2);
+    border-radius: 18px;
+    background: var(--surface-solid);
 }
 
-.case-stack li {
-    padding: .3rem .75rem;
-    border: 1px solid rgba(200, 245, 255, .25);
-    border-radius: 999px;
-    background: rgba(5, 14, 26, .7);
-    color: #e6f6ff;
-    font-family: var(--mono);
-    font-size: .72rem;
-}
+.lab-panel h2 { font-family: var(--display); font-size: 1.7rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+.lab-panel .demo { padding: 0; border: 0; }
+.lab-panel .tags { margin-top: auto; }
 
 .case-body {
     display: grid;
@@ -2937,7 +2830,7 @@ a.ice-chip:hover {
     font-family: var(--display);
     font-size: clamp(3.4rem, 10vw, 8.5rem);
     font-weight: 800;
-    letter-spacing: -.05em;
+    letter-spacing: -.03em;
     line-height: 1;
     white-space: nowrap;
 }
@@ -2951,9 +2844,9 @@ a.ice-chip:hover {
 .panic {
     display: grid;
     align-content: center;
-    gap: 1.2rem;
+    gap: 1rem;
     min-height: 100vh;
-    padding-top: 110px;
+    padding-top: 70px;
     padding-bottom: 60px;
 }
 
@@ -2995,13 +2888,7 @@ a.ice-chip:hover {
     96% { transform: translate(-2px, 1px); opacity: .9; }
 }
 
-.panic-log {
-    max-width: 100%;
-    overflow-x: auto;
-    font-family: var(--mono);
-    font-size: .78rem;
-    color: var(--ice);
-}
+.panic-stage { height: clamp(320px, 54vh, 560px); display: grid; place-content: center; }
 
 .panic h1 {
     font-family: var(--display);
@@ -3129,7 +3016,7 @@ a.ice-chip:hover {
 .boot-count {
     position: absolute;
     right: 0;
-    bottom: 18px;
+    bottom: 60px;
     font-family: var(--mono);
     font-size: clamp(1.6rem, 4vw, 2.6rem);
     font-weight: 500;
@@ -3137,7 +3024,6 @@ a.ice-chip:hover {
 }
 
 .boot-skip {
-    margin-top: 1rem;
     padding: .45rem .9rem;
     border: 1px solid rgba(159, 240, 255, .35);
     border-radius: 999px;
@@ -3148,7 +3034,10 @@ a.ice-chip:hover {
     cursor: pointer;
 }
 
-.boot-skip:hover { background: rgba(159, 240, 255, .12); }
+.boot-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: 1rem; }
+.boot-loud { border-color: transparent; background: var(--beak, #ffb52e); color: #1c1200; font-weight: 700; }
+.boot-loud:hover { background: #ffc95e; }
+.boot-skip:not(.boot-loud):hover { background: rgba(159, 240, 255, .12); }
 .boot-skip kbd { margin-left: .4rem; opacity: .6; }
 
 /* ---------- Tux, the protagonist ---------- */
@@ -3157,7 +3046,7 @@ a.ice-chip:hover {
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 80;
+    z-index: 91; /* his bubble may lie over the depth gauge, never under it */
     width: 0;
     height: 0;
     will-change: transform;
@@ -3341,7 +3230,11 @@ body[data-layer="4"] .tux-actor .acc-headset {
 .tux-bubble.show {
     opacity: 1;
     transform: none;
-    pointer-events: auto;
+}
+
+/* Beside a project's demo, and down the page, it stays in the margin, off the text and buttons. A click goes through it. */
+@media (min-width: 1480px) {
+    :is(.page-case, .page-home:is([data-layer="2"], [data-layer="3"], [data-layer="4"]), html:not(.berg-on) .page-home[data-layer="1"]) .tux-actor:not(.flip) .tux-bubble { right: calc(12px - 110px); max-width: calc((100vw - var(--wrap)) / 2 + var(--gutter) - 24px); border-radius: 18px; transform-origin: bottom center; }
 }
 
 .tux-bubble code,
@@ -3680,15 +3573,19 @@ body[data-layer="4"] .tux-actor .acc-headset {
     color: #1e1100;
 }
 
+/* What a click does, on a small tag beside the pointer: over it, the tag would hide the very thing it names. */
 .cursor.hover .cursor-ring {
-    width: 76px;
-    height: 76px;
-    margin: -38px 0 0 -38px;
+    width: max-content;
+    height: 24px;
+    margin: 16px 0 0 14px;
+    padding: 0 .65rem;
     border-color: transparent;
-    border-radius: 44% 56% 48% 52%;
+    border-radius: 4px 12px 12px 12px;
     background: var(--beak);
-    opacity: .95;
+    opacity: 1;
 }
+/* No room on the right: the tag goes to the pointer's other side. */
+.cursor.hover.at-edge .cursor-ring { margin-left: 0; translate: calc(-100% - 10px) 0; border-radius: 12px 4px 12px 12px; }
 
 .cursor.hover .cursor-ring b {
     opacity: 1;
@@ -3754,27 +3651,41 @@ body[data-layer="4"] .tux-actor .acc-headset {
     .hero-hint { display: none; }
 
     .guide-body { grid-template-columns: 1fr; }
-    .guide-figure { width: 160px; }
+    .guide-figure { width: min(100%, 320px); }
 
     .work-head { grid-template-columns: 1fr; }
 
-    .zone { grid-template-columns: 1fr; }
-    .zone-head { position: relative; top: 0; }
+    .zones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .beside { grid-template-columns: minmax(0, 1fr); }
+    .beside-stage { position: relative; top: 0; height: min(460px, 60vh); }
+    .beside-flip .beside-stage { order: 0; }
 
     .about-grid { grid-template-columns: 1fr; }
     .badge-stage { position: relative; top: 0; height: 560px; max-width: 380px; margin-inline: auto; width: 100%; }
 
-    .contact-grid { grid-template-columns: 1fr; justify-items: start; }
+    .contact-grid { grid-template-columns: minmax(0, 1fr); }
 
     .case-body { grid-template-columns: 1fr; }
     .case-aside { position: relative; top: 0; order: 2; }
-    .case-visual { aspect-ratio: 16 / 10; }
+    .lab { grid-template-columns: minmax(0, 1fr); }
+    .lab-stage { min-height: 0; aspect-ratio: 5 / 4; }
     .crumbs-cmd { display: none; }
     .site-foot { padding-bottom: 80px; }
 }
 
 @media (max-width: 600px) {
     body { font-size: 16px; }
+    .stack-stage { height: 340px; }
+    .stack-stage.is-live { margin-bottom: 4rem; } /* its hint takes two lines here */
+    /* The colony comes before the buttons, so the penguins are in the first screenful. */
+    .js .hero { padding-top: 84px; }
+    .js .hero-grid:has(.shore:not(.is-flat)) { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+    .js .hero-grid:has(.shore:not(.is-flat)) .hero-copy { display: contents; }
+    .js .hero-grid:has(.shore:not(.is-flat)) :is(.hero-actions, .proof) { order: 2; }
+    .js .hero-grid:has(.shore:not(.is-flat)) .hero-kicker { align-self: flex-start; }
+    .js .hero-grid:has(.shore:not(.is-flat)) .hero-stage { flex: none; align-self: stretch; height: 330px; min-height: 0; }
+    .js .hero-name { margin-block: .9rem .6rem; }
+    .zones { grid-template-columns: minmax(0, 1fr); }
     .controls .ice-chip { height: 40px; }
     .chip-icon { width: 40px; }
     .hero-actions .btn { flex: 1 1 auto; }
@@ -3785,6 +3696,20 @@ body[data-layer="4"] .tux-actor .acc-headset {
     .stat span { font-size: .76rem; }
     .specimen-tag { margin-inline: 2%; }
     .tux-bubble { max-width: min(230px, calc(100vw - 60px)); }
+    @media (max-width: 370px) { .chip-secrets { display: none; } } /* no room for five; the shell still lists them */
+    /* The 404 page: a shorter scene, and room below the buttons for Tux and his bubble. */
+    .panic { align-content: start; padding-bottom: 190px; }
+    .panic-stage { height: clamp(230px, 34vh, 300px); }
+    .page-panic .pod { display: none; }
+    @media (max-height: 760px) {
+        .panic .hero-actions { padding-right: 60px; } /* Tux stands beside them */
+        .page-panic .tux-bubble { display: none; }
+    }
+    /* On the first screen it goes beside Tux, below the colony. */
+    html:not(.berg-on) body[data-layer="0"] .tux-actor:not(.off-ice) .tux-bubble { max-width: min(200px, 52vw); right: calc(var(--hw, 50px) + 6px); bottom: calc(var(--hh, 60px) * -2.75); border-radius: 18px 4px 18px 18px; font-size: .82rem; }
+    /* The depth button would cover the first buttons; it comes in with the first scroll. */
+    .js:not(.moved) body:has(#home) .pod:not(:focus-visible, [aria-expanded="true"]) { opacity: 0; pointer-events: none; }
+    .pod { transition: opacity .3s; }
     .pipe { gap: 1.6rem; padding: 1rem; }
     .pipe-node:not(:last-child)::after { width: 1.6rem; }
     .contact-actions .btn { flex: 1 1 auto; }

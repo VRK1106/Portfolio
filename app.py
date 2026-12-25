@@ -1,6 +1,7 @@
 import hashlib
 import os
 from functools import lru_cache
+from pathlib import Path
 
 from flask import Flask, Response, abort, render_template, url_for
 from data import portfolio_data
@@ -65,15 +66,24 @@ def inject_globals():
         # Screenshot for a project card: static/img/<id>.webp, or the placeholder until it's dropped in.
         return asset(f"img/{project['id']}.webp" if has_shot(project) else "img/placeholder.webp")
 
-    return {"data": portfolio_data, "layers": LAYERS, "asset": asset, "cv_url": cv_url, "shot": shot, "has_shot": has_shot}
+    def asset_exists(filename):
+        return os.path.isfile(os.path.join(app.static_folder, filename))
+
+    def modules():
+        # Names the 3D code is imported by, each pointing at its hashed file: "3d/kit", "3d/rooms/campity", ...
+        folder = Path(app.static_folder, "js")
+        names = {f.relative_to(folder).as_posix() for f in (folder / "3d").rglob("*.js")}
+        return {"three": asset("js/vendor/three.min.js")} | {n.removesuffix(".js"): asset(f"js/{n}") for n in sorted(names)}
+
+    return {
+        "data": portfolio_data, "layers": LAYERS, "asset": asset, "asset_exists": asset_exists, "modules": modules,
+        "cv_url": cv_url, "shot": shot, "has_shot": has_shot,
+    }
 
 
 @app.route('/')
 def home():
-    # A project added without shelf data joins the cluster at the end of the walk.
-    big = [p for p in portfolio_data['projects'] if p.get('shelf', {}).get('tier') == 'big']
-    cluster = [p for p in portfolio_data['projects'] if p not in big]
-    return render_template('index.html', skill_usage=skill_usage(), top_skills=top_skills(), big=big, cluster=cluster)
+    return render_template('index.html', skill_usage=skill_usage(), top_skills=top_skills())
 
 
 # Project ids that were renamed; the old URL forwards to the new one.

@@ -2,6 +2,7 @@
 {% from '_icons.html' import icon, group_icon %}
 {% from '_tux.html' import tux %}
 {% from '_shelf.html' import shelf_object %}
+{% from '_demo.html' import demo_box, demos %}
 {% macro status(project) -%}
 {{ project.status | replace('[', '') | replace(']', '') | title }}
 {%- endmacro %}
@@ -13,16 +14,8 @@
 <p class="depth-tag"><b>{{ '−' if layer.depth else '' }}{{ '{:,}'.format(layer.depth) }} m</b><span>{{ layer.zone }}</span><span class="depth-n">0{{ layer.n }} · {{ layer.name | title }}</span></p>
 {%- endmacro %}
 
-{# The demos on the shelf: the source each one copies, pinned to a commit. #}
-{% set demos = {
-    'yardlogic': {'commit': '86a3285', 'files': ['AIML_Assignment/app/agents/allocation.py']},
-    'reconcile-ai': {'commit': '8b1a63a', 'files': ['src/guardrails.py'], 'note': 'This is the guardrail layer only.'},
-    'placement-qa': {'commit': 'b39ecc4', 'files': ['src/scopes.py', 'src/structured_query.py'], 'note': 'Preset questions only; the refusal rules are not re-implemented.'},
-    'shellsense': {'commit': '5919a08', 'files': ['src/shellsense/services/math_parser.py'], 'note': 'A subset: the real parser also handles functions and words.'},
-    'campity': {'commit': '50f39d7', 'files': ['app.py'], 'note': 'This is the earlier version; today’s code lists the newest errand first.'},
-} %}
 {% macro stop_panel(project) -%}
-<button class="btn stop-open" type="button" aria-haspopup="dialog" aria-label="Open {{ project.name }}" hidden>Open</button>
+<button class="btn stop-open" type="button" aria-haspopup="dialog" aria-label="How {{ project.name }} {{ 'will work' if project.status == '[IN PROGRESS]' else 'was built' }}" data-name="{{ project.name }}" hidden>{{ 'The plan' if project.status == '[IN PROGRESS]' else 'How it was built' }}</button>
 <div class="stop-panel">
     {% if project.badge %}<p class="stop-badge">★ {{ project.badge }}</p>{% endif %}
     <p class="stop-type">{{ project.type }}, {{ status(project) | lower }}</p>
@@ -36,13 +29,6 @@
     <ul class="tags" aria-label="Tech stack">
         {% for t in project.tech_stack %}<li>{{ t }}</li>{% endfor %}
     </ul>
-    {% if project.id in demos %}
-    {% set demo = demos[project.id] %}
-    <div class="demo" data-demo="{{ project.id }}">
-        <noscript><p>This demo needs JavaScript. The case study explains the rule.</p></noscript>
-        <p class="demo-label">Copies the rules in {% for path in demo.files %}<a href="{{ project.repo }}/blob/{{ demo.commit }}/{{ path }}" target="_blank" rel="noopener"><code>{{ path.split('/') | last }}</code></a>{{ ' and ' if not loop.last }}{% endfor %}. Sample data, runs in your browser.{% if demo.note %} {{ demo.note }}{% endif %}</p>
-    </div>
-    {% endif %}
     <p class="card-links">
         <a class="card-repo" href="{{ url_for('project_details', project_id=project.id) }}">{{ 'Read the case study' if project.case else 'Read more' }} {{ icon('arrow-right') }}</a>
         {{ proj_links(project) }}
@@ -56,8 +42,10 @@
 {% block content %}
 {% set skill_total = data.skills.values() | map('length') | sum %}
 {% set spec = dict(data.profile.specs) %}
-{# Each skill group sits a little deeper inside the twilight zone. #}
-{% set zone_depths = [1000, 1600, 2300, 3100, 3600, 3900] %}
+
+{# The sliced iceberg (3d/iceberg.js) is drawn behind the hero and the projects. Without it, both are a plain page. #}
+<div class="berg" id="berg">
+<div class="berg-view" aria-hidden="true"><div class="berg-screen"><canvas id="berg-canvas"></canvas><div class="berg-labels" id="berg-labels"></div></div></div>
 
 <!-- 00 · THE SURFACE -->
 <section id="home" class="layer home" data-layer="0" data-path="~" aria-labelledby="hero-name">
@@ -71,11 +59,12 @@
                     {%- endfor %}
                 </h1>
                 <p class="hero-headline enter" style="--e: 2">{{ data.headline }}</p>
+                <p class="hero-joke enter" style="--e: 3">The penguins run this website. They are only just coping.</p>
                 <div class="hero-actions enter" style="--e: 4">
                     <a class="btn btn-beak magnetic" href="#work" data-cursor="dive">Dive in {{ icon('arrow-down') }}</a>
+                    <button class="btn magnetic" type="button" data-sound data-cursor="band">{{ icon('sound') }} <span>Wake the band</span></button>
                     {% if cv_url %}<a class="btn magnetic" href="{{ cv_url }}" download data-cursor="download">{{ icon('download') }} Download CV</a>{% endif %}
                     <a class="btn magnetic" href="#contact" data-cursor="say hi">Send a message</a>
-                    <button class="btn btn-ghost magnetic" type="button" data-open-shell data-cursor="shell">{{ icon('terminal') }} Open the shell</button>
                 </div>
                 <ul class="proof enter" style="--e: 5" aria-label="Highlights">
                     {% for item in data.proof %}<li>{{ item }}</li>{% endfor %}
@@ -83,6 +72,7 @@
             </div>
 
             <div class="hero-stage enter" style="--e: 2" aria-hidden="true">
+                <div class="shore stage" data-stage="shore"></div>
                 <svg class="floe" id="floe" viewBox="0 0 400 160" preserveAspectRatio="none">
                     <defs>
                         <linearGradient id="floe-top" x1="0" y1="0" x2="0" y2="1">
@@ -109,10 +99,100 @@
 
         <div class="wrap hero-foot enter" style="--e: 6">
             <a class="scroll-cue" href="#work"><span class="cue-bubbles"><i></i><i></i><i></i></span>scroll to dive</a>
-            <p class="hero-hint">Psst — <b>drag Tux</b> and throw him. Developers: press <kbd>`</kbd> for a real shell.</p>
+            <p class="berg-hint">Poke a penguin. Push the diver. Click the snow to throw some.</p>
+            <p class="hero-hint">Psst: <b>drag Tux</b> and throw him. Developers: press <kbd>`</kbd> for a real shell.</p>
         </div>
     </div>
+    <p class="wrap berg-pick" aria-hidden="true">Nine projects, nine rooms, one small staff. <b>Pick a room.</b></p>
+</section>
 
+<!-- 01 · SUNLIGHT ZONE · WORK -->
+<section id="work" class="layer work" data-layer="1" data-path="/usr/projects" aria-labelledby="h-work">
+    <div class="work-pin" id="work-pin">
+        <div class="work-sticky">
+            <header class="wrap sec-head work-head">
+                <div>
+                    {{ depth_tag(layers[1]) }}
+                    <h2 id="h-work" data-split>Projects I've <em>built</em></h2>
+                </div>
+                <div class="work-meta">
+                    <p class="sec-sub">The part of the iceberg nobody sees. Each room runs one project, staffed by penguins. <b>Press the buttons</b> and watch them cope.</p>
+                    <div class="work-tools">
+                        <button class="btn btn-ghost" type="button" id="work-list" aria-pressed="false" hidden>See all as a list</button>
+                    </div>
+                </div>
+            </header>
+            <div class="work-viewport">
+                <ol class="work-track" id="work-track">
+                    {% for project in data.projects %}
+                    <li class="stop" id="stop-{{ project.id }}" data-name="{{ project.name }}">
+                        <div class="stop-object stage" id="room-{{ project.id }}"{% if asset_exists('js/3d/rooms/' ~ project.id ~ '.js') %} data-stage="room:{{ project.id }}" data-steps='{{ (project.case.flow | map(attribute="label") | list if project.case else []) | tojson }}'{% endif %}>{{ shelf_object(project.id) }}</div>
+                        <h3 style="view-transition-name: title-{{ project.id }}"><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h3>
+                        <p class="stop-headline">{{ project.shelf.headline if project.shelf else project.metric }}</p>
+                        {% if project.case %}
+                        <ol class="stop-flow" aria-label="How {{ project.name }} works" style="--n: {{ project.case.flow | length }}">
+                            {% for step in project.case.flow %}<li>{{ step.label }}</li>{% endfor %}
+                        </ol>
+                        {% endif %}
+                        <p class="stop-brief">{{ project.mission }}</p>
+                        {{ demo_box(project) }}
+                        {% if project.case %}<label class="xray" data-for="room-{{ project.id }}" hidden><span>X-ray <small>see the steps inside</small></span><input type="range" min="0" max="100" value="0"></label>{% endif %}
+                        {{ stop_panel(project) }}
+                    </li>
+                    {% endfor %}
+                </ol>
+            </div>
+            <nav class="shelf-map" id="shelf-map" aria-label="Rooms">
+                {% for project in data.projects %}<button type="button" aria-label="Go to {{ project.name }}" title="{{ project.name }}"></button>{% endfor %}
+            </nav>
+        </div>
+    </div>
+    <dialog class="stop-dialog" id="stop-dialog">
+        <button class="btn btn-ghost stop-close" type="button">Close</button>
+        <div class="stop-dialog-body"></div>
+    </dialog>
+</section>
+</div>
+
+<!-- 02 · TWILIGHT ZONE · STACK -->
+<section id="stack" class="layer stack" data-layer="2" data-path="/kernel/modules" aria-labelledby="h-stack">
+    <div class="wrap">
+        <header class="sec-head">
+            {{ depth_tag(layers[2]) }}
+            <h2 id="h-stack" data-split>Skills, <em>under pressure</em></h2>
+            <p class="sec-sub">Four layers of the system, from the backend down to the hardware. Every skill lists the projects where I actually used it.</p>
+        </header>
+
+        {% set trays = [] %}
+        {% for category, skills in data.skills.items() %}
+        {% set crates = [] %}
+        {% for skill in skills %}{% set _ = crates.append({'name': skill.name, 'used': skill_usage[skill.name] | map(attribute='name') | list}) %}{% endfor %}
+        {% set _ = trays.append({'name': category, 'skills': crates}) %}
+        {% endfor %}
+        <div class="stack-stage stage" data-stage="stack" data-groups='{{ trays | tojson }}'><p class="stage-hint" aria-hidden="true">Click a crate to see where it was used. Do not bump the waiters.</p></div>
+
+        <div class="zones" style="--n: {{ data.skills | length }}">
+            {% for category, skills in data.skills.items() %}
+            <div class="zone reveal" style="--d: {{ loop.index0 }}">
+                <h3>{{ group_icon(category) }}<span>{{ category | e | replace('/', '/<wbr>' | safe) }}</span></h3>
+                <p class="zone-blurb">{{ data.skill_blurbs.get(category, '') }}</p>
+                <ul class="skill-tags">
+                    {% for skill in skills %}
+                    {% set used = skill_usage[skill.name] %}
+                    <li class="skill-tag" data-skill="{{ skill.name }}">
+                        <span class="skill-name">{{ skill.name }}</span>
+                        {% if used %}<span class="skill-used" aria-label="Used in">{% for project in used[:3] %}<a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a>{% endfor %}{% if used | length > 3 %}<a class="skill-more" href="#work">+{{ used | length - 3 }}</a>{% endif %}</span>{% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- 03 · MIDNIGHT ZONE · ABOUT -->
+<section id="about" class="layer about" data-layer="3" data-path="/bios" aria-labelledby="h-about">
     <div class="wrap guide-wrap">
         <article class="guide reveal" aria-labelledby="guide-title">
             <header class="guide-head">
@@ -121,8 +201,11 @@
             </header>
             <div class="guide-body">
                 <div class="guide-figure">
-                    <div class="guide-sketch">{{ tux('guide') }}</div>
+                    <div class="guide-sketch stage" data-stage="specimen">{{ tux('guide') }}</div>
                     <p class="guide-stamp">Observed<br>in the wild</p>
+                    <div class="guide-wear" role="group" aria-label="Dress the specimen" hidden>
+                        {% for look, label in [('backend', 'At work'), ('president', 'Club president'), ('hardware', 'With a soldering iron'), ('off', 'Off duty')] %}<button type="button" data-look="{{ look }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>{% endfor %}
+                    </div>
                 </div>
                 <div class="guide-main">
                     <h2 id="guide-title" class="guide-name">{{ data.name }}</h2>
@@ -149,99 +232,7 @@
             </footer>
         </article>
     </div>
-</section>
 
-<!-- 01 · SUNLIGHT ZONE · WORK -->
-<section id="work" class="layer work" data-layer="1" data-path="/usr/projects" data-demos="{{ asset('js/shelf-demos.js') }}" aria-labelledby="h-work">
-    <div class="work-pin" id="work-pin">
-        <div class="work-sticky">
-            <div class="shelf-layer shelf-far" aria-hidden="true"></div>
-            <div class="shelf-layer shelf-mid" aria-hidden="true"></div>
-            <header class="wrap sec-head work-head">
-                <div>
-                    {{ depth_tag(layers[1]) }}
-                    <h2 id="h-work" data-split>Projects I've <em>built</em></h2>
-                </div>
-                <div class="work-meta">
-                    <p class="sec-sub">Every system stands on the continental shelf. <b>Open a stop</b> to see how it works, or try its rules yourself.</p>
-                    <div class="work-tools">
-                        <p class="work-progress" aria-hidden="true"><b id="work-index">01</b> / {{ '%02d' % (big | length + 1) }} <span class="work-bar"><i id="work-bar"></i></span></p>
-                        <button class="btn btn-ghost" type="button" id="work-list" aria-pressed="false" hidden>See all as a list</button>
-                    </div>
-                </div>
-            </header>
-            <div class="work-viewport">
-                <ol class="work-track" id="work-track">
-                    {% for project in big %}
-                    <li class="stop stop-big" id="stop-{{ project.id }}" data-name="{{ project.name }}">
-                        <div class="stop-object">{{ shelf_object(project.id) }}</div>
-                        <h3 style="view-transition-name: title-{{ project.id }}"><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h3>
-                        <p class="stop-headline">{{ project.shelf.headline }}</p>
-                        {% if project.case %}
-                        <ol class="stop-flow" aria-label="How {{ project.name }} works" style="--n: {{ project.case.flow | length }}">
-                            {% for step in project.case.flow %}<li>{{ step.label }}</li>{% endfor %}
-                        </ol>
-                        {% endif %}
-                        {{ stop_panel(project) }}
-                    </li>
-                    {% endfor %}
-                    <li class="stop stop-cluster" data-name="More projects">
-                        <ul class="cluster">
-                            {% for project in cluster %}
-                            <li class="cluster-item" id="stop-{{ project.id }}">
-                                <div class="cluster-art">{{ shelf_object(project.id) }}</div>
-                                <h3><a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a></h3>
-                                <p class="stop-headline">{{ project.shelf.headline if project.shelf else project.metric }}</p>
-                                {{ stop_panel(project) }}
-                            </li>
-                            {% endfor %}
-                        </ul>
-                    </li>
-                </ol>
-            </div>
-            <nav class="shelf-map" id="shelf-map" aria-label="Shelf stops">
-                {% for project in big %}<button type="button" aria-label="Go to {{ project.name }}"></button>{% endfor %}<button type="button" aria-label="Go to more projects"></button>
-            </nav>
-        </div>
-    </div>
-    <dialog class="stop-dialog" id="stop-dialog">
-        <button class="btn btn-ghost stop-close" type="button">Close</button>
-        <div class="stop-dialog-body"></div>
-    </dialog>
-</section>
-
-<!-- 02 · TWILIGHT ZONE · STACK -->
-<section id="stack" class="layer stack" data-layer="2" data-path="/kernel/modules" aria-labelledby="h-stack">
-    <div class="wrap">
-        <header class="sec-head">
-            {{ depth_tag(layers[2]) }}
-            <h2 id="h-stack" data-split>Skills, <em>under pressure</em></h2>
-            <p class="sec-sub">Each zone is one layer of a system, from the backend down to the hardware. Each tag links to the projects where I actually used it.</p>
-        </header>
-
-        {% for category, skills in data.skills.items() %}
-        <div class="zone reveal" style="--z: {{ loop.index0 }}">
-            <div class="zone-head">
-                <p class="zone-depth"><span class="sonar" aria-hidden="true"></span>−{{ '{:,}'.format(zone_depths[loop.index0]) }} m · Layer {{ loop.index0 }}</p>
-                <h3>{{ group_icon(category) }}<span>{{ category | e | replace('/', '/<wbr>' | safe) }}</span></h3>
-                <p class="zone-blurb">{{ data.skill_blurbs.get(category, '') }}</p>
-            </div>
-            <ul class="skill-tags">
-                {% for skill in skills %}
-                {% set used = skill_usage[skill.name] %}
-                <li class="skill-tag" style="--d: {{ loop.index0 }}">
-                    <span class="skill-name">{{ skill.name }}</span>
-                    {% if used %}<span class="skill-used" aria-label="Used in">{% for project in used[:3] %}<a href="{{ url_for('project_details', project_id=project.id) }}">{{ project.name }}</a>{% endfor %}{% if used | length > 3 %}<a class="skill-more" href="#work">+{{ used | length - 3 }}</a>{% endif %}</span>{% endif %}
-                </li>
-                {% endfor %}
-            </ul>
-        </div>
-        {% endfor %}
-    </div>
-</section>
-
-<!-- 03 · MIDNIGHT ZONE · ABOUT -->
-<section id="about" class="layer about" data-layer="3" data-path="/bios" aria-labelledby="h-about">
     <div class="wrap">
         <header class="sec-head">
             {{ depth_tag(layers[3]) }}
@@ -287,9 +278,11 @@
 
         <section class="divelog-block" aria-labelledby="h-timeline">
             <h3 class="block-title reveal" id="h-timeline">Experience, newest at the surface</h3>
+            <div class="beside">
+            <div class="beside-stage stage" data-stage="climb" data-steps='{{ data.timeline | tojson }}'><p class="stage-hint" aria-hidden="true">Click a step and somebody will climb to it.</p></div>
             <ol class="divelog" data-divelog>
                 {% for item in data.timeline %}
-                <li class="reveal">
+                <li class="reveal" data-step="{{ loop.index0 }}">
                     <span class="ping" aria-hidden="true"></span>
                     <div class="entry">
                         <p class="when">{{ item.when }}</p>
@@ -300,13 +293,15 @@
                 </li>
                 {% endfor %}
             </ol>
+            </div>
         </section>
 
         <section class="hoard" aria-labelledby="h-awards">
             <h3 class="block-title reveal" id="h-awards">Awards</h3>
+            <div class="hoard-stage stage" data-stage="trophies" data-awards='{{ data.awards | tojson }}'><p class="stage-hint" aria-hidden="true">Click a trophy. The guard is mostly asleep.</p></div>
             <ul class="coins">
                 {% for item in data.awards if item.place in ['1st', 'Winner'] %}
-                <li class="reveal" style="--d: {{ loop.index0 }}">
+                <li data-medal class="reveal" style="--d: {{ loop.index0 }}">
                     <span class="coin"><span>{{ item.place }}</span></span>
                     <h4>{{ item.event }}</h4>
                     <p>{{ item.detail }}</p>
@@ -315,7 +310,7 @@
             </ul>
             <ul class="ribbons">
                 {% for item in data.awards if item.place not in ['1st', 'Winner'] %}
-                <li class="ribbon ribbon-{{ item.place | lower | replace(' ', '-') }} reveal" style="--d: {{ loop.index0 }}">
+                <li data-medal class="ribbon ribbon-{{ item.place | lower | replace(' ', '-') }} reveal" style="--d: {{ loop.index0 }}">
                     <b>{{ item.place }}</b>
                     <div><h4>{{ item.event }}</h4><p>{{ item.detail }}</p></div>
                 </li>
@@ -325,15 +320,18 @@
 
         <section class="buoys-block" aria-labelledby="h-certs">
             <h3 class="block-title reveal" id="h-certs">Certifications</h3>
+            <div class="beside beside-flip">
+            <div class="beside-stage stage" data-stage="fishing" data-certs='{{ data.certifications | tojson }}'><p class="stage-hint" aria-hidden="true">Click the water to cast the line.</p></div>
             <div class="buoys">
                 {% for group, items in data.certifications | groupby('group') %}
                 <div class="buoy-line reveal" style="--d: {{ loop.index0 }}">
                     <h4><span class="buoy" aria-hidden="true"></span>{{ group }}</h4>
                     <ul>
-                        {% for item in items %}<li><b>{{ item.issuer }}</b><span>{{ item.course }}</span></li>{% endfor %}
+                        {% for item in items %}<li data-cert="{{ item.title }}"><b>{{ item.issuer }}</b><span>{{ item.course }}</span></li>{% endfor %}
                     </ul>
                 </div>
                 {% endfor %}
+            </div>
             </div>
         </section>
     </div>
@@ -348,16 +346,27 @@
         <p class="contact-lede reveal">Down here it's all hardware. If what you saw on the way down would help your team, send something back up to the surface.</p>
 
         <div class="contact-grid">
-            <button class="bottle reveal" type="button" id="bottle" data-email="{{ data.contact.email }}" data-cursor="send">
-                <svg class="bottle-art" viewBox="0 0 80 200" aria-hidden="true">
-                    <rect x="31" y="6" width="18" height="16" rx="3" fill="#b07a45" />
-                    <path d="M33 22 H47 V48 Q47 58 58 66 Q70 76 70 96 V180 Q70 194 56 194 H24 Q10 194 10 180 V96 Q10 76 22 66 Q33 58 33 48 Z" fill="rgba(159,240,255,.16)" stroke="rgba(200,248,255,.75)" stroke-width="2.5" />
-                    <path class="bottle-water" d="M12 150 Q26 144 40 150 T68 150 V180 Q68 192 56 192 H24 Q12 192 12 180 Z" />
-                    <g class="bottle-note"><rect x="24" y="92" width="32" height="62" rx="5" fill="#f4e7c8" /><path d="M30 104 H50 M30 112 H50 M30 120 H46 M30 128 H50 M30 136 H42" stroke="#b9a37a" stroke-width="2" /><rect x="22" y="118" width="36" height="6" fill="#e5484d" /></g>
-                    <path d="M20 84 Q16 120 18 170" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45" fill="none" />
-                </svg>
-                <span class="bottle-text"><b>Send a message in a bottle</b><small>{{ data.contact.email }}</small></span>
-            </button>
+            <div class="post reveal">
+                <div class="post-stage stage" data-stage="post">
+                    <svg class="bottle-art" viewBox="0 0 80 200" aria-hidden="true">
+                        <rect x="31" y="6" width="18" height="16" rx="3" fill="#b07a45" />
+                        <path d="M33 22 H47 V48 Q47 58 58 66 Q70 76 70 96 V180 Q70 194 56 194 H24 Q10 194 10 180 V96 Q10 76 22 66 Q33 58 33 48 Z" fill="rgba(159,240,255,.16)" stroke="rgba(200,248,255,.75)" stroke-width="2.5" />
+                        <path class="bottle-water" d="M12 150 Q26 144 40 150 T68 150 V180 Q68 192 56 192 H24 Q12 192 12 180 Z" />
+                        <g class="bottle-note"><rect x="24" y="92" width="32" height="62" rx="5" fill="#f4e7c8" /><path d="M30 104 H50 M30 112 H50 M30 120 H46 M30 128 H50 M30 136 H42" stroke="#b9a37a" stroke-width="2" /><rect x="22" y="118" width="36" height="6" fill="#e5484d" /></g>
+                        <path d="M20 84 Q16 120 18 170" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45" fill="none" />
+                    </svg>
+                </div>
+                <div class="post-desk">
+                    <fieldset class="post-topics">
+                        <legend>What is it about?</legend>
+                        {% for label, subject in [('A job', 'A role on our team'), ('A project', 'A project for you'), ('A bug I found', 'I found a bug on your site'), ('Just hello', 'Hello from the bottom of your stack')] %}
+                        <label><input type="radio" name="topic" value="{{ subject }}"{{ ' checked' if loop.first }}><span>{{ label }}</span></label>
+                        {% endfor %}
+                    </fieldset>
+                    <button class="btn btn-beak bottle" type="button" id="bottle" data-email="{{ data.contact.email }}" data-cursor="fire">Fire the message bottle</button>
+                    <p class="post-note">Opens your mail app with {{ data.contact.email }} filled in. The cannon is for morale.</p>
+                </div>
+            </div>
 
             <div class="contact-side">
                 <a class="mega-link reveal" href="mailto:{{ data.contact.email }}" data-cursor="write">

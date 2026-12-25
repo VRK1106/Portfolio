@@ -22,10 +22,11 @@
         const pupils = $('.tux-pupils', actor);
         const floe = $('#floe');
         const home = document.body.classList.contains('page-home');
+        const panic = document.body.classList.contains('page-panic');
 
         const t = { x: innerWidth - 120, y: innerHeight - 120, vx: 0, vy: 0, rot: 0, s: 0.8 };
         let shownScale = -1;
-        let dragging = false, pressed = false, press = null, grabOff = { x: 0, y: 0 };
+        let dragging = false, loose = false, pressed = false, press = null, grabOff = { x: 0, y: 0 };
         let trail = [];
         let returnAt = 0, spinUntil = 0, spinFrom = 0;
         let chase = null;
@@ -41,7 +42,7 @@
         const cornerScale = () => (wide() ? 0.7 : 0.5);
         const corner = () => {
             const s = cornerScale();
-            return { x: innerWidth - (wide() ? 110 : 52), y: innerHeight - 70 * s - (wide() ? 26 : 74), s };
+            return { x: innerWidth - (wide() ? 110 : 52), y: innerHeight - 70 * s - (wide() ? 26 : panic ? 74 : 8), s }; // on a phone, in line with the depth button; on the 404 page his bubble goes below him
         };
         // Standing on the ice floe (home page only).
         const stage = () => {
@@ -78,6 +79,8 @@
             setTimeout(() => actor.classList.remove(cls), ms);
         }
 
+        const sound = (name, opts) => { if (P.sound) P.sound.play(name, opts); };
+
         /* ----- Fish ----- */
         const underwaterNow = () => !home || scrollY > innerHeight * 0.6;
 
@@ -113,6 +116,7 @@
             f.caught = true;
             chase = { fish: f, until: performance.now() + 3000 };
             setMood('happy');
+            sound('squawk', { pitch: 1.3 });
             P.tuxSay('Fish!!', 1200);
         }
 
@@ -122,6 +126,7 @@
             f.el.remove();
             chase = null;
             FX.burst(f.x, f.y, 'bubble', 14, 1);
+            sound('chomp');
             flash('chomp', 450);
             setMood('happy', 1600);
             let n = 0;
@@ -142,6 +147,7 @@
         /* ----- Interaction ----- */
         function poke() {
             lastInput = performance.now();
+            sound('squawk', { pitch: 0.9 + Math.random() * 0.3 });
             if (mood === 'sleep') { setMood('happy', 1200); P.tuxSay('Huh?! I was just resting my eyes.'); return; }
             if (diveProgress() >= 1) t.vy -= 9;
             flash('waving', 1500);
@@ -161,8 +167,9 @@
 
         body.addEventListener('pointermove', e => {
             if (!pressed) return;
-            if (!dragging && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6 && diveProgress() >= 1 && !reduce) {
-                dragging = true;
+            if (!dragging && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6 && !reduce) {
+                dragging = loose = true;
+                sound('honk');
                 actor.classList.add('dragging');
                 chase = null;
                 if (mood === 'sleep') setMood('');
@@ -186,6 +193,7 @@
             t.vy = clamp(((b.y - a.y) / dt) * 16, -60, 60);
             returnAt = performance.now() + 1500;
             const speed = Math.hypot(t.vx, t.vy);
+            sound(speed > 22 ? 'whoosh' : 'pop');
             if (speed > 22) {
                 setMood('dizzy', 2400);
                 P.tuxSay(FLYING_LINES[flights % FLYING_LINES.length], 2400);
@@ -225,7 +233,14 @@
             const c = corner();
             let rotTarget = 0;
 
-            if (st && p < 1 && !dragging) {
+            // Picked up off the ice, he flies free until he lands back on his feet.
+            const onIce = st && p < 1;
+            if (loose && !dragging && now > returnAt && (!onIce || Math.hypot(st.x - t.x, st.y - t.y) < 14)) {
+                loose = false;
+                if (onIce) sound('thud');
+            }
+
+            if (onIce && !loose) {
                 // On the ice, then the dive: a hop up and a head-first plunge to the corner.
                 const e = p * p * (3 - 2 * p);
                 t.x = lerp(st.x, c.x, e);
@@ -236,7 +251,8 @@
                 if (p === 0 && !reduce) t.y += Math.sin(now / 900) * 1.5;
                 t.rot = reduce ? rotTarget : lerp(t.rot, rotTarget, 0.35);
             } else {
-                let tx = c.x, ty = c.y;
+                const rest = onIce ? st : c;
+                let tx = rest.x, ty = rest.y;
                 if (chase) {
                     tx = chase.fish.x; ty = chase.fish.y;
                     if (Math.hypot(tx - t.x, ty - t.y) < 30 + 40 * t.s || now > chase.until) eat(chase.fish);
@@ -255,12 +271,13 @@
                     t.x += t.vx; t.y += t.vy;
                     // Bounce off the edges of the screen.
                     const mx = 60 * t.s, my = 70 * t.s;
+                    if ((t.x < mx || t.x > innerWidth - mx || t.y < my || t.y > innerHeight - my) && Math.hypot(t.vx, t.vy) > 6) sound('boing');
                     if (t.x < mx) { t.x = mx; t.vx = Math.abs(t.vx) * 0.6; }
                     if (t.x > innerWidth - mx) { t.x = innerWidth - mx; t.vx = -Math.abs(t.vx) * 0.6; }
                     if (t.y < my) { t.y = my; t.vy = Math.abs(t.vy) * 0.6; }
                     if (t.y > innerHeight - my) { t.y = innerHeight - my; t.vy = -Math.abs(t.vy) * 0.6; }
                 }
-                t.s = lerp(t.s, c.s, 0.08);
+                t.s = lerp(t.s, rest.s, 0.08);
                 const swim = Math.hypot(t.vx, t.vy);
                 rotTarget = clamp(t.vx * 2.4, -55, 55) + (swim > 1.5 ? Math.sin(now / 140) * 4 : 0);
                 if (Math.abs(scroll.v) > 3 && !dragging) rotTarget += clamp(scroll.v * 1.2, -25, 25);
@@ -271,7 +288,8 @@
 
             const swimming = !reduce && p > 0 && (Math.hypot(t.vx, t.vy) > 1.5 || Math.abs(scroll.v) > 3 || (p > 0 && p < 1));
             actor.classList.toggle('swimming', swimming);
-            actor.classList.toggle('flip', t.x < 340);
+            actor.classList.toggle('off-ice', diveProgress() > .5); // his bubble no longer fits below him (style.css)
+            actor.classList.toggle('flip', t.x < Math.min(340, innerWidth / 2));
             applyScale(t.s);
             actor.style.transform = `translate3d(${t.x.toFixed(1)}px, ${t.y.toFixed(1)}px, 0)`;
             figure.style.transform = `scale(${t.s.toFixed(3)}) translate(60px, 70px) rotate(${t.rot.toFixed(1)}deg) translate(-60px, -70px)`;
@@ -280,6 +298,7 @@
             if (FX.surfaceY !== -Infinity) {
                 const above = t.y < FX.surfaceY;
                 if (wasAbove !== null && above !== wasAbove) {
+                    sound('splash', { vol: 0.7 });
                     FX.burst(t.x, FX.surfaceY, 'drop', 22, 1.3);
                     FX.burst(t.x, FX.surfaceY + 20, 'bubble', 10, 1);
                 }
@@ -297,7 +316,7 @@
             }
 
             // Asleep after a while with nothing happening.
-            if (!mood && !dragging && !chase && now - lastInput > 40000) setMood('sleep');
+            if (!mood && !dragging && !chase && now - lastInput > 40000) { setMood('sleep'); sound('snore'); }
 
             // Fish swim across.
             for (let i = fishes.length - 1; i >= 0; i--) {

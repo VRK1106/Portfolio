@@ -1,5 +1,9 @@
-/* shelf-demos.js — small demos on the project shelf, loaded when the work section is near.
-   Each rule is a copy of the real project's; nothing typed or clicked leaves the browser. */
+/* shelf-demos.js — one small demo per project: the rules, and the buttons that run them.
+   Where a project's source is public the rule is a copy of it; the page says which demos only act
+   out a design. Nothing typed or clicked leaves the browser.
+
+   The 3D rooms never decide anything. They press these buttons (each has a data-do name), hear every
+   result as a `demo:<project id>` event, and read Portfolio.demos[id].state() when they start late. */
 
 (function () {
     function el(tag, className, text) {
@@ -8,9 +12,10 @@
         if (text) node.textContent = text;
         return node;
     }
-    function button(label, onClick) {
+    function button(label, onClick, action) {
         const b = el('button', 'btn', label);
         b.type = 'button';
+        if (action) b.dataset.do = action;
         if (onClick) b.addEventListener('click', onClick);
         return b;
     }
@@ -21,6 +26,8 @@
         line.setAttribute('aria-live', 'polite');
         return line;
     }
+
+    const tell = (id, detail) => document.dispatchEvent(new CustomEvent(`demo:${id}`, { detail }));
 
     /* ---------- YardLogic: AIML_Assignment/app/agents/allocation.py at 86a3285 ---------- */
     const SIZES = { A: 'Small', B: 'Medium', C: 'Large' };
@@ -61,15 +68,18 @@
                 result.textContent = `Parking full for a ${size.toLowerCase()} car: ${why}. Try another size or empty the yard.`;
             }
             draw(slot && slot.id);
-        })));
+            tell('yardlogic', { action: 'car', size, slot: slot && slot.id });
+        }, size.toLowerCase())));
         cars.appendChild(button('Empty the yard', () => {
             taken.clear();
             result.textContent = 'All 12 slots are free.';
             draw();
-        }));
+            tell('yardlogic', { action: 'reset' });
+        }, 'reset'));
 
         draw();
         root.prepend(cars, grid, result);
+        return { state: () => ({ taken: [...taken] }) };
     }
 
     /* ---------- ReconcileAI: the guardrail layer in src/guardrails.py at 8b1a63a ---------- */
@@ -110,10 +120,10 @@
     const GOOD = { supplier_gstin: '29ABCDE1234F1Z5', invoice_number: 'DEMO/042', subtotal: 10000, tax_amount: 1800, total_amount: 11800 };
     const SEEN = { ...GOOD, invoice_number: 'DEMO/041' };
     const INVOICES = [
-        ['Good invoice', GOOD],
-        ['Wrong total', { ...GOOD, invoice_number: 'DEMO/043', total_amount: 12800 }],
-        ['Bad GSTIN', { ...GOOD, invoice_number: 'DEMO/044', supplier_gstin: '29ABCDE1234F1Y5' }],
-        ['Duplicate', SEEN],
+        ['Good invoice', GOOD, 'good'],
+        ['Wrong total', { ...GOOD, invoice_number: 'DEMO/043', total_amount: 12800 }, 'total'],
+        ['Bad GSTIN', { ...GOOD, invoice_number: 'DEMO/044', supplier_gstin: '29ABCDE1234F1Y5' }, 'gstin'],
+        ['Duplicate', SEEN, 'duplicate'],
     ];
 
     function mountScale(root) {
@@ -121,21 +131,24 @@
         const keys = el('div', 'demo-keys');
         const slip = el('p', 'demo-slip', 'No invoice on the scale yet.');
         const result = status('Drop an invoice. One earlier invoice, DEMO/041, is already in the ledger.');
-        INVOICES.forEach(([label, inv]) => keys.appendChild(button(label, () => {
+        INVOICES.forEach(([label, inv, key]) => keys.appendChild(button(label, () => {
             const found = checkInvoice(inv, ledger);
             slip.textContent = `${inv.invoice_number} · GSTIN ${inv.supplier_gstin} · ${inv.subtotal} + ${inv.tax_amount} tax = ${inv.total_amount}`;
             if (!found.length) ledger.add(invoiceKey(inv));
             result.textContent = found.length
                 ? `Blocked and sent to a person: ${found.map(f => f.text).join('; ')}.`
                 : 'Passes the guardrails and moves on to matching.';
-        })));
+            tell('reconcile-ai', { action: 'invoice', key, ok: !found.length, found: found.map(f => f.type), number: inv.invoice_number });
+        }, key)));
         keys.appendChild(button('Reset the ledger', () => {
             ledger.clear();
             ledger.add(invoiceKey(SEEN));
             slip.textContent = 'No invoice on the scale yet.';
             result.textContent = 'Ledger reset. Only DEMO/041 is in it.';
-        }));
+            tell('reconcile-ai', { action: 'reset' });
+        }, 'reset'));
         root.prepend(keys, slip, result);
+        return { state: () => ({ ledger: ledger.size }) };
     }
 
     /* ---------- Placement QA: the reach of each role in src/scopes.py at b39ecc4 ----------
@@ -176,15 +189,18 @@
                 Array.from(keys.children).forEach(k => k.setAttribute('aria-pressed', String(k === b)));
                 reach.textContent = r.reach;
                 result.textContent = `${r.name} picked. Now ask a question.`;
-            });
+                tell('placement-qa', { action: 'role', role: r.id });
+            }, `role-${r.id}`);
             b.setAttribute('aria-pressed', String(r === role));
             keys.appendChild(b);
         });
-        QUESTIONS.forEach(q => list.appendChild(button(q.text, () => {
+        QUESTIONS.forEach((q, i) => list.appendChild(button(q.text, () => {
             const answer = ask(role.id, q.needs);
             result.textContent = `${answer.open ? '🔓' : '🔒'} ${answer.text}`;
-        })));
+            tell('placement-qa', { action: 'ask', question: i, text: q.text, needs: q.needs, role: role.id, open: answer.open });
+        }, `ask-${i}`)));
         root.prepend(keys, reach, list, result);
+        return { state: () => ({ role: role.id }) };
     }
 
     /* ---------- ShellSense: a subset of src/shellsense/services/math_parser.py at 5919a08 ----------
@@ -270,8 +286,17 @@
             e.preventDefault();
             const out = calculate(input.value);
             result.textContent = out.ok ? `= ${out.value}` : out.text;
+            tell('shellsense', { action: 'run', text: input.value, ok: out.ok, value: out.ok ? out.value : null });
         });
-        root.prepend(form, result);
+        input.addEventListener('input', () => tell('shellsense', { action: 'type', text: input.value }));
+        // Ready-made sums, one of them hostile.
+        const tries = el('div', 'demo-keys');
+        ['15% of 80', '(12 + 8) * 3', '1 / 0', 'import os'].forEach((sum, i) => tries.appendChild(button(sum, () => {
+            input.value = sum;
+            form.requestSubmit();
+        }, `sum-${i}`)));
+        root.prepend(form, tries, result);
+        return { state: () => ({ text: input.value }) };
     }
 
     /* ---------- Campity: prioritize_tasks in app.py at 50f39d7, the first version ----------
@@ -285,9 +310,9 @@
         { name: 'Parcel pickup', category: 'delivery', reward: 60 },
     ];
     const NEW_ERRANDS = [
-        { name: 'Medicine pickup', category: 'medical', reward: 30 },
-        { name: 'Lab record binding', category: 'printing', reward: 120 },
-        { name: 'Canteen run', category: 'food', reward: 25 },
+        { name: 'Medicine pickup', category: 'medical', reward: 30, key: 'medical' },
+        { name: 'Lab record binding', category: 'printing', reward: 120, key: 'binding' },
+        { name: 'Canteen run', category: 'food', reward: 25, key: 'canteen' },
     ];
 
     function mountCrates(root) {
@@ -308,24 +333,194 @@
             const why = errand.category === 'medical' ? 'medical adds 1000 to its reward' : 'ranked by its reward';
             result.textContent = `${errand.name} ${again ? 'is already waiting, at' : 'joins at'} place ${place} of ${posted.length}: ${why}.`;
             draw(errand);
-        })));
+            tell('campity', { action: 'post', name: errand.name, again, place, queue: prioritize(posted) });
+        }, `post-${errand.key}`)));
         keys.appendChild(button('Reset the queue', () => {
             posted = [...WAITING];
             result.textContent = 'Queue reset to two errands.';
             draw();
-        }));
+            tell('campity', { action: 'reset', queue: prioritize(posted) });
+        }, 'reset'));
 
         draw();
         root.prepend(keys, queue, result);
+        return { state: () => ({ queue: prioritize(posted) }) };
     }
 
-    const MOUNTS = { yardlogic: mountGate, 'reconcile-ai': mountScale, 'placement-qa': mountChest, shellsense: mountShell, campity: mountCrates };
+    /* ---------- AI Learning Platform: the proctor in templates/exams.html at 8f1e1da ----------
+       Every check looks at one webcam picture. No face, a second person or a phone is an infraction,
+       and so is leaving the tab. The first gets a warning; the second closes the exam with 0. */
+    const SIGHTS = {
+        behave: { label: 'Sit still', ok: true, text: 'One face, no phone. Nothing to report.' },
+        absent: { label: 'Leave the desk', text: 'You were detected as absent from the camera frame.' },
+        second_person: { label: 'Bring a friend', text: 'A second person was detected in your webcam feed.' },
+        phone: { label: 'Check a phone', text: 'A mobile phone was detected in your webcam feed.' },
+        tab_switch: { label: 'Switch tabs', text: 'A tab switch was detected.' },
+    };
+    // Takes the infractions so far and what the proctor sees; an exam that is closed stays closed.
+    function proctor(infractions, sight) {
+        if (infractions >= 2) return { infractions, closed: true, violation: false };
+        const violation = !SIGHTS[sight].ok;
+        const total = infractions + (violation ? 1 : 0);
+        return { infractions: total, closed: total >= 2, violation };
+    }
+    function mountExam(root) {
+        let infractions = 0;
+        const keys = el('div', 'demo-keys');
+        const slip = el('p', 'demo-slip');
+        const result = status('The exam is running. Behave, or don’t.');
+        const draw = () => { slip.textContent = infractions >= 2 ? 'Exam closed · score 0' : `Infractions: ${infractions} of 2`; };
+        Object.entries(SIGHTS).forEach(([sight, { label, text }]) => keys.appendChild(button(label, () => {
+            const after = proctor(infractions, sight);
+            const wasClosed = infractions >= 2;
+            infractions = after.infractions;
+            result.textContent = wasClosed ? 'This exam is already closed. Start a new one.'
+                : !after.violation ? text
+                    : after.closed ? `${text} Second infraction: the exam closes with a score of 0.`
+                        : `${text} First infraction: a warning. The next one closes the exam.`;
+            draw();
+            tell('ai-learning-platform', { action: 'check', sight, violation: after.violation, infractions, closed: after.closed, wasClosed });
+        }, sight)));
+        keys.appendChild(button('New exam', () => {
+            infractions = 0;
+            result.textContent = 'New exam, clean record.';
+            draw();
+            tell('ai-learning-platform', { action: 'reset' });
+        }, 'reset'));
+        draw();
+        root.prepend(keys, slip, result);
+        return { state: () => ({ infractions, closed: infractions >= 2 }) };
+    }
+
+    /* ---------- Agent Pengu: acts out the design (router, intent guard, undo journal) ---------- */
+    const REQUESTS = [
+        { key: 'chat', label: 'What is RAM?', kind: 'chat', text: 'Chat: answered straight from the local model. No tool is even offered.' },
+        { key: 'lookup', label: 'Find my resume', kind: 'lookup', text: 'Lookup: gets read-only tools, so it can look but not touch.' },
+        { key: 'task', label: 'Merge these PDFs', kind: 'task', change: 'merged the PDFs', text: 'Task: the full agent loop runs. You asked for the merge, so the guard lets it through and the undo journal notes it.' },
+        { key: 'eager', label: 'Merge PDFs, too eagerly', kind: 'task', change: 'merged the PDFs', blocked: 'delete the originals', text: 'Task: the merge runs, but the model also tried to delete the originals. Nobody asked for that, so the guard blocks it.' },
+    ];
+    function mountAgent(root) {
+        let journal = [];
+        const keys = el('div', 'demo-keys');
+        const slip = el('p', 'demo-slip');
+        const result = status('Give the agent something to do.');
+        const draw = () => { slip.textContent = `Undo journal: ${journal.length ? journal.join(' · ') : 'empty'}`; };
+        REQUESTS.forEach(r => keys.appendChild(button(r.label, () => {
+            if (r.change) journal = [...journal, r.change].slice(-3);
+            result.textContent = r.text;
+            draw();
+            tell('agent-pengu', { action: 'ask', key: r.key, kind: r.kind, text: r.label, blocked: r.blocked || null, journal: journal.length });
+        }, `ask-${r.key}`)));
+        keys.appendChild(button('Undo', () => {
+            const undone = journal[journal.length - 1] || null;
+            journal = journal.slice(0, -1);
+            result.textContent = undone ? `Undone: ${undone}. The snapshot is back in place.` : 'Nothing to undo.';
+            draw();
+            tell('agent-pengu', { action: 'undo', undone, journal: journal.length });
+        }, 'undo'));
+        draw();
+        root.prepend(keys, slip, result);
+        return { state: () => ({ journal: journal.length }) };
+    }
+
+    /* ---------- GDC Attendance: acts out the two roles ---------- */
+    const MEMBERS = ['Pip', 'Mo', 'Flip', 'Gus', 'Noot'];
+    const CLUB_ROLES = [{ id: 'bearer', name: 'Office bearer' }, { id: 'president', name: 'President' }];
+    const mayDo = (role, what) => what === 'mark' || role === 'president';
+    function mountRoll(root) {
+        let role = 'bearer';
+        const here = new Set();
+        const keys = el('div', 'demo-keys');
+        keys.setAttribute('role', 'group');
+        keys.setAttribute('aria-label', 'Your role');
+        const list = el('div', 'demo-keys');
+        list.setAttribute('role', 'group');
+        list.setAttribute('aria-label', 'Members');
+        const extra = el('div', 'demo-keys');
+        const result = status('You are an office bearer. Take the roll.');
+        CLUB_ROLES.forEach(r => {
+            const b = button(r.name, () => {
+                role = r.id;
+                Array.from(keys.children).forEach(k => k.setAttribute('aria-pressed', String(k === b)));
+                result.textContent = role === 'president' ? 'You are the president. Records and mail settings are yours too.' : 'You are an office bearer. You can take the roll.';
+                tell('gdc-attendance', { action: 'role', role });
+            }, `role-${r.id}`);
+            b.setAttribute('aria-pressed', String(r.id === role));
+            keys.appendChild(b);
+        });
+        MEMBERS.forEach((name, i) => {
+            const b = button(name, () => {
+                const present = !here.has(i);
+                if (present) here.add(i); else here.delete(i);
+                b.setAttribute('aria-pressed', String(present));
+                result.textContent = `${name} is ${present ? 'present' : 'absent'}. ${here.size} of ${MEMBERS.length} here.`;
+                tell('gdc-attendance', { action: 'mark', member: i, name, present, count: here.size });
+            }, `mark-${i}`);
+            b.setAttribute('aria-pressed', 'false');
+            list.appendChild(b);
+        });
+        extra.appendChild(button('Change the mail settings', () => {
+            const allowed = mayDo(role, 'mail');
+            result.textContent = allowed ? 'Allowed. The president looks after the mail settings.' : 'Refused. An office bearer can take the roll, but not touch the mail settings.';
+            tell('gdc-attendance', { action: 'mail', allowed, role });
+        }, 'mail'));
+        root.prepend(keys, list, extra, result);
+        return { state: () => ({ role, here: [...here] }) };
+    }
+
+    /* ---------- MSME engine: the planned score, from the design. Nothing is built yet. ---------- */
+    const WEIGHTS = [['Revenue health', 25], ['Cash flow', 25], ['Payment discipline', 20], ['Business network', 15], ['Activity and compliance', 15]];
+    const healthScore = (values) => Math.round(values.reduce((sum, v, i) => sum + v * WEIGHTS[i][1], 0) / 100);
+    // The part that costs the most points, which is what "how to improve" would name first.
+    const weakest = (values) => values.reduce((worst, v, i) => ((100 - v) * WEIGHTS[i][1] > (100 - values[worst]) * WEIGHTS[worst][1] ? i : worst), 0);
+    const SHOPS = [
+        { key: 'steady', label: 'A steady fish shop', values: [78, 72, 85, 60, 70] },
+        { key: 'broke', label: 'Busy but always broke', values: [90, 20, 45, 70, 60] },
+        { key: 'new', label: 'Brand-new stall', values: [40, 55, 80, 25, 50] },
+    ];
+    function mountScore(root) {
+        let values = [...SHOPS[0].values];
+        const keys = el('div', 'demo-keys');
+        const dials = el('div', 'demo-dials');
+        const slip = el('p', 'demo-slip');
+        const result = status('');
+        const inputs = WEIGHTS.map(([name, weight], i) => {
+            const label = el('label', '', `${name}, ${weight}%`);
+            const input = el('input');
+            Object.assign(input, { type: 'range', min: 0, max: 100, step: 5 });
+            input.addEventListener('input', () => { values[i] = Number(input.value); draw(i); });
+            label.appendChild(input);
+            dials.appendChild(label);
+            return input;
+        });
+        function draw(changed = -1) {
+            const score = healthScore(values), low = weakest(values);
+            inputs.forEach((input, i) => { input.value = values[i]; input.style.setProperty('--v', `${values[i]}%`); });
+            slip.textContent = `Business Health Score: ${score} of 100`;
+            result.textContent = values[low] >= 100 ? 'Nothing left to improve.' : `Costs the most points: ${WEIGHTS[low][0].toLowerCase()}. That is the first thing to fix.`;
+            tell('msme-underwriting', { action: 'score', values: [...values], score, weakest: low, changed });
+        }
+        SHOPS.forEach(shop => keys.appendChild(button(shop.label, () => { values = [...shop.values]; draw(); }, `shop-${shop.key}`)));
+        root.prepend(keys, dials, slip, result);
+        draw();
+        return {
+            state: () => ({ values: [...values], score: healthScore(values), weakest: weakest(values) }),
+            set(i, v) { values[i] = Math.max(0, Math.min(100, Math.round(v / 5) * 5)); draw(i); },
+        };
+    }
+
+    const MOUNTS = {
+        yardlogic: mountGate, 'reconcile-ai': mountScale, 'placement-qa': mountChest, shellsense: mountShell, campity: mountCrates,
+        'ai-learning-platform': mountExam, 'agent-pengu': mountAgent, 'gdc-attendance': mountRoll, 'msme-underwriting': mountScore,
+    };
 
     if (typeof module !== 'undefined') {
-        module.exports = { SLOTS, allocate, checkInvoice, invoiceKey, INVOICES, SEEN, ROLES, QUESTIONS, ask, calculate, prioritize, WAITING, NEW_ERRANDS };
+        module.exports = { SLOTS, allocate, checkInvoice, invoiceKey, INVOICES, SEEN, ROLES, QUESTIONS, ask, calculate, prioritize, WAITING, NEW_ERRANDS, proctor, mayDo, healthScore, weakest, WEIGHTS, SHOPS };
     } else {
+        window.Portfolio.demos = {};
         document.querySelectorAll('[data-demo]').forEach(node => {
-            if (MOUNTS[node.dataset.demo]) MOUNTS[node.dataset.demo](node);
+            const id = node.dataset.demo;
+            if (MOUNTS[id]) window.Portfolio.demos[id] = MOUNTS[id](node);
         });
     }
 })();

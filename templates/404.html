@@ -7,11 +7,8 @@
 
 {% block content %}
 <section class="panic layer wrap" data-layer="0" data-path="/dev/null">
-    <p class="panic-code" aria-hidden="true" data-glitch="404">404</p>
-    <pre class="panic-log enter" style="--e: 1" aria-hidden="true">[ sonar ] ping /dev/null ......... no contact
-[ sonar ] ping /dev/null ......... no contact
-[ tux   ] this iceberg isn't on any map</pre>
-    <h1 class="enter" style="--e: 2">Tux drifted off the map.</h1>
+    <div class="panic-stage stage" data-stage="lost"><p class="panic-code" aria-hidden="true" data-glitch="404">404</p><p class="stage-hint" aria-hidden="true">Click the water to push the ice. It will not help.</p></div>
+    <h1 class="enter" style="--e: 2">Error 404: this penguin is lost too.</h1>
     <p class="enter" style="--e: 3">The page you asked for isn't in this ocean. The rest of the stack is fine.</p>
     <div class="hero-actions enter" style="--e: 4">
         <a class="btn btn-beak magnetic" href="{{ url_for('home') }}">{{ icon('arrow-left') }} Swim back to the surface</a>

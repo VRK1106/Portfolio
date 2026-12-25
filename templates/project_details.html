@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% from '_icons.html' import icon %}
+{% from '_demo.html' import demo_box, demos %}
 {% set page_title = project.name ~ ' · ' ~ project.type ~ ' — ' ~ data.name %}
 {% set page_description = project.mission ~ ' ' ~ project.description %}
 
@@ -26,13 +27,24 @@
     </header>
 
     <div class="wrap">
-        <div class="ice-block case-visual enter" style="--e: 4" data-cursor="wipe">
-            <canvas data-visual="{{ project.visual | default('network') }}" data-seed="{{ index }}" data-large aria-hidden="true"></canvas>
-            <canvas class="frost" aria-hidden="true"></canvas>
-            <span class="ice-shine" aria-hidden="true"></span>
-            <ul class="case-stack" aria-label="Tech stack">
-                {% for t in project.tech_stack %}<li style="--d: {{ loop.index0 }}">{{ t }}</li>{% endfor %}
-            </ul>
+        {# The project's room from the iceberg, beside the demo it acts out. #}
+        <div class="lab enter" style="--e: 4">
+            <div class="lab-stage stage" id="room-stage"{% if asset_exists('js/3d/rooms/' ~ project.id ~ '.js') %} data-stage="room:{{ project.id }}" data-steps='{{ (project.case.flow | map(attribute="label") | list if project.case else []) | tojson }}'{% endif %}>
+                <canvas data-visual="{{ project.visual | default('network') }}" data-seed="{{ index }}" data-large aria-hidden="true"></canvas>
+                <p class="stage-hint" aria-hidden="true">Poke the penguins. Drag to turn the room.</p>
+            </div>
+            <section class="lab-panel" aria-labelledby="h-demo">
+                {% if project.id in demos %}
+                <h2 id="h-demo">Try it</h2>
+                {{ demo_box(project) }}
+                {% else %}
+                <h2 id="h-demo">Built with</h2>
+                {% endif %}
+                {% if project.case %}<label class="xray" data-for="room-stage" hidden><span>X-ray <small>see the steps inside</small></span><input type="range" min="0" max="100" value="0"></label>{% endif %}
+                <ul class="tags" aria-label="Tech stack">
+                    {% for t in project.tech_stack %}<li>{{ t }}</li>{% endfor %}
+                </ul>
+            </section>
         </div>
 
         <div class="case-body">

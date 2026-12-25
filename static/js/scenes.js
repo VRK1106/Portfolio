@@ -1,5 +1,5 @@
 /* scenes.js — the canvases: the ocean behind the whole page (sky and ice at the top, getting
-   darker as you dive), the frost on each project's block of ice, a small live simulation for each
+   darker as you dive), a small live simulation for each
    project (drawn from what the project does), and the circuit-board seabed behind the contact
    section. Each one only animates while it is on screen. */
 
@@ -100,7 +100,8 @@
 
         const measure = () => {
             docH = Math.max(1, doc.scrollHeight);
-            if (floe) {
+            if (FX.waterAt) surfacePage = FX.waterAt(); // the iceberg sets its own water line
+            else if (floe) {
                 const r = floe.getBoundingClientRect();
                 surfacePage = r.top + scrollY + r.height * 0.625; // the floe's drawn water line
             }
@@ -308,6 +309,7 @@
 
         readTheme();
         build();
+        document.addEventListener('portfolio:sea', measure);
         window.addEventListener('resize', debounce(build, 150));
         window.addEventListener('load', measure);
         document.addEventListener('portfolio:layout', measure);
@@ -320,115 +322,12 @@
             window.addEventListener('scroll', () => requestAnimationFrame(() => draw(0)), { passive: true });
             return;
         }
-        onFrame(draw);
-    }
-
-    /* ---------- Frost on the blocks of ice: wipe it with the pointer, it slowly freezes back ---------- */
-    function initFrost() {
-        const coarse = !P.finePointer;
-        $$('.ice-block').forEach(block => {
-            const canvas = $('.frost', block);
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            const tex = document.createElement('canvas');
-            const mask = document.createElement('canvas');
-            const tctx = tex.getContext('2d');
-            const mctx = mask.getContext('2d');
-            let w = 0, h = 0, active = 0, off = null;
-
-            function paintTexture(rand) {
-                const g = tctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.15, w / 2, h / 2, Math.max(w, h) * 0.7);
-                g.addColorStop(0, 'rgba(225,245,255,0.10)');
-                g.addColorStop(0.6, 'rgba(230,248,255,0.28)');
-                g.addColorStop(1, 'rgba(240,252,255,0.62)');
-                tctx.fillStyle = g;
-                tctx.fillRect(0, 0, w, h);
-                // Frost crystals: short branching strokes, denser toward the edges.
-                tctx.lineCap = 'round';
-                for (let i = 0; i < 160; i++) {
-                    let x = rand() * w, y = rand() * h;
-                    const edge = Math.max(Math.abs(x / w - 0.5), Math.abs(y / h - 0.5)) * 2;
-                    if (rand() > edge + 0.2) continue;
-                    let a = rand() * TAU;
-                    tctx.strokeStyle = `rgba(255,255,255,${0.18 + rand() * 0.3})`;
-                    tctx.lineWidth = 0.6 + rand() * 0.9;
-                    for (let k = 0; k < 4; k++) {
-                        const len = 6 + rand() * 18;
-                        const nx = x + Math.cos(a) * len, ny = y + Math.sin(a) * len;
-                        tctx.beginPath(); tctx.moveTo(x, y); tctx.lineTo(nx, ny); tctx.stroke();
-                        // a little side branch
-                        const ba = a + (rand() < 0.5 ? 1 : -1) * 0.9;
-                        tctx.beginPath(); tctx.moveTo(nx, ny); tctx.lineTo(nx + Math.cos(ba) * len * 0.5, ny + Math.sin(ba) * len * 0.5); tctx.stroke();
-                        x = nx; y = ny; a += (rand() - 0.5) * 1.2;
-                    }
-                }
-                tctx.fillStyle = 'rgba(255,255,255,0.3)';
-                for (let i = 0; i < 400; i++) tctx.fillRect(rand() * w, rand() * h, 1, 1);
-            }
-
-            function render() {
-                ctx.clearRect(0, 0, w, h);
-                ctx.globalCompositeOperation = 'source-over';
-                ctx.drawImage(tex, 0, 0);
-                ctx.globalCompositeOperation = 'destination-out';
-                ctx.drawImage(mask, 0, 0);
-                ctx.globalCompositeOperation = 'source-over';
-            }
-
-            function build() {
-                w = canvas.clientWidth; h = canvas.clientHeight;
-                if (!w || !h) return;
-                [canvas, tex, mask].forEach(c => { c.width = w; c.height = h; });
-                paintTexture(rng(w + h));
-                render();
-            }
-
-            function wipe(x, y, r = 46) {
-                const g = mctx.createRadialGradient(x, y, 0, x, y, r);
-                g.addColorStop(0, 'rgba(0,0,0,1)');
-                g.addColorStop(0.6, 'rgba(0,0,0,.8)');
-                g.addColorStop(1, 'rgba(0,0,0,0)');
-                mctx.globalCompositeOperation = 'source-over';
-                mctx.fillStyle = g;
-                mctx.fillRect(x - r, y - r, r * 2, r * 2);
-                active = 260;
-                if (!off) off = onFrame(step);
-            }
-
-            function step() {
-                if (!reduce) {
-                    // Freeze back, a little each frame.
-                    mctx.globalCompositeOperation = 'destination-out';
-                    mctx.fillStyle = 'rgba(0,0,0,0.012)';
-                    mctx.fillRect(0, 0, w, h);
-                }
-                render();
-                if (--active <= 0) { off(); off = null; }
-            }
-
-            build();
-            window.addEventListener('resize', debounce(build, 200));
-
-            block.addEventListener('pointermove', e => {
-                const r = canvas.getBoundingClientRect();
-                // The block can be rotated a little; local coordinates from the bounding box are close enough.
-                wipe((e.clientX - r.left) * (w / r.width), (e.clientY - r.top) * (h / r.height));
-            });
-
-            // Touch screens can't hover: the first time a block comes into view, sweep it clear.
-            if (coarse && !reduce && 'IntersectionObserver' in window) {
-                const io = new IntersectionObserver(([entry]) => {
-                    if (!entry.isIntersecting) return;
-                    io.disconnect();
-                    const t0 = performance.now();
-                    const sweep = onFrame(now => {
-                        const t = Math.min(1, (now - t0) / 1400);
-                        wipe(t * w, h / 2 + Math.sin(t * 9) * h * 0.3, 60);
-                        if (t >= 1) sweep();
-                    });
-                }, { threshold: 0.6 });
-                io.observe(block);
-            }
+        // On a weak device the still sea is drawn every other frame; while scrolling, every frame.
+        let odd = false;
+        onFrame(now => {
+            odd = !odd;
+            if (odd && P.scene3d.level !== 'full' && scrollY === lastScroll) return;
+            draw(now);
         });
     }
 
@@ -996,7 +895,6 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         initOcean();
-        initFrost();
         initProjectScenes();
         initPCB();
         // Canvas text uses the web fonts; redraw static frames once they arrive.

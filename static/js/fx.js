@@ -1,6 +1,6 @@
 /* fx.js — motion and interaction: one animation loop drives the cursor, the bubbles and snow on
    every click, magnetic buttons, text effects, the hero name's letter physics, the pinned
-   shelf walk, the swinging crew badge and the message in a bottle.
+   walk through the iceberg's rooms, the swinging crew badge and the message in a bottle.
    Everything here is decoration; the page works without it. */
 
 (function () {
@@ -90,6 +90,7 @@
             x = reduce ? pointer.x : lerp(x, pointer.x, 0.22);
             y = reduce ? pointer.y : lerp(y, pointer.y, 0.22);
             ring.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+            el.classList.toggle('at-edge', x > innerWidth - 130);
         });
 
         document.addEventListener('pointerover', e => {
@@ -381,36 +382,85 @@
         els.forEach(el => { el.textContent = '0'; io.observe(el); });
     }
 
-    /* ---------- Work: the shelf walk. Wide screens pin it and vertical scroll walks along the stops;
+    /* ---------- Work: the iceberg. Wide screens pin it and vertical scroll moves from room to room;
        everywhere else (and on request) the same markup is a plain list. ---------- */
     function initWork() {
         const section = $('#work');
         const pin = $('#work-pin');
         const track = $('#work-track');
-        if (!pin || !track) return;
-        const indexEl = $('#work-index');
-        const bar = $('#work-bar');
+        const berg = $('#berg');
+        if (!pin || !track || !berg) return;
         const listBtn = $('#work-list');
         const dialog = $('#stop-dialog');
         const dialogBody = $('.stop-dialog-body', dialog);
         const stops = $$('.stop', track);
         const dots = $$('#shelf-map button');
-        let distance = 0, x = 0, enabled = false, asList = false, current = -1, opened = null, listPlace = -1, held = null;
+        let enabled = false, asList = false, failed = false, current = -1, opened = null, listPlace = -1, held = null;
 
-        const canPin = () => !reduce && !!dialog.showModal && innerWidth >= 900 && innerHeight >= 560;
-        // How far along the walk a stop sits in the middle of the screen.
-        const offsetOf = (stop) => clamp(stop.offsetLeft + stop.offsetWidth / 2 - track.parentElement.clientWidth / 2, 0, distance);
-        const goStop = (i) => {
-            const stop = stops[clamp(i, 0, stops.length - 1)];
-            window.scrollTo(0, pin.getBoundingClientRect().top + scrollY + offsetOf(stop));
+        const canPin = () => !failed && !P.scene3d.flat && !!dialog.showModal && innerWidth >= 900 && innerHeight >= 560;
+        const step = () => innerHeight * 0.8; // scroll distance from one room to the next
+        const pinTop = () => pin.getBoundingClientRect().top + scrollY;
+        const goStop = (i) => window.scrollTo(0, pinTop() + clamp(i, 0, stops.length - 1) * step());
+
+        // What 3d/iceberg.js needs to know about the page.
+        const canvas = $('#berg-canvas');
+        const floe = $('#floe');
+        const heroCopy = $('.hero-copy');
+        const waterline = () => innerHeight * 0.62;
+        const stand = { x: 0, y: 0 };
+        let settle = 0;
+        const placeFloe = () => {
+            floe.style.left = `${stand.x.toFixed(1)}px`;
+            floe.style.top = `${stand.y.toFixed(1)}px`;
         };
-        // Standing at every big stop, on the walk or down the list, unlocks a secret.
-        const bigStops = stops.filter(s => s.classList.contains('stop-big'));
+        const walk = {
+            stops, dive: 0, at: 0, current: 0, leave: 0,
+            enabled: () => enabled,
+            go: goStop,
+            left: () => track.getBoundingClientRect().right,
+            heroLeft: () => heroCopy.getBoundingClientRect().right,
+            waterline: () => waterline() - scrollY,
+            // Tux stands on the ice: tux.js follows the floe, so the floe follows the ledge.
+            // Until the scene is drawn he waits on the floe itself, then slides over to the ledge.
+            ledge: ({ x, y }) => {
+                root.classList.add('berg-ready');
+                settle = Math.min(1, settle + 0.02);
+                stand.x = lerp(stand.x, x - 156, settle);
+                stand.y = lerp(stand.y, y - 28 + scrollY, settle);
+                placeFloe();
+            },
+            // To the list, at the project the visitor was looking at.
+            fail: () => {
+                if (failed) return;
+                held = stopInView();
+                failed = true;
+                layout();
+            },
+        };
+        let dive = '';
+        function track3d() {
+            walk.dive = clamp(scrollY / Math.max(1, pinTop()), 0, 1);
+            // Clamped, not skipped, past the landing: a jump down the page must still fade the hero's hint out.
+            const shown = Math.min(walk.dive, 0.4).toFixed(3);
+            if (shown !== dive) berg.style.setProperty('--dive', dive = shown);
+            walk.at = clamp((scrollY - pinTop()) / step(), 0, stops.length - 1);
+            walk.current = Math.round(walk.at);
+            walk.leave = clamp((scrollY - pinTop() - (stops.length - 1) * step()) / innerHeight, 0, 1.2);
+        }
+        let sceneAsked = false;
+        function loadScene() {
+            if (sceneAsked) return;
+            sceneAsked = true;
+            import('3d/iceberg')
+                .then(scene => scene.start({ canvas, labels: $('#berg-labels'), walk }))
+                .then(iceberg => { P.iceberg = iceberg; })
+                .catch(err => { console.error(err); walk.fail(); });
+        }
+        // Standing at every stop, in the iceberg or down the list, unlocks a secret.
         const visited = new Set();
         function visit(stop) {
-            if (!bigStops.includes(stop) || visited.has(stop)) return;
             visited.add(stop);
-            if (visited.size === bigStops.length) P.unlock('shelf');
+            if (visited.size === stops.length) P.unlock('shelf');
         }
         function setCurrent(i) {
             if (i === current) return;
@@ -418,7 +468,6 @@
             visit(stops[i]);
             stops.forEach((s, n) => s.classList.toggle('is-near', n === i));
             dots.forEach((d, n) => d.toggleAttribute('aria-current', n === i));
-            if (indexEl) indexEl.textContent = String(i + 1).padStart(2, '0');
         }
 
         // The stop under the middle of the screen, or -1 if the visitor is elsewhere.
@@ -435,30 +484,34 @@
             const keep = held;
             held = null;
             const want = canPin() && !asList;
-            if (!want && dialog.open) dialog.close();
+            if (dialog.open && want !== enabled) dialog.close();
+            $$('.xray', track).forEach(x => { if (want) x.hidden = false; else if (!x.dataset.wired) x.hidden = true; });
+            root.classList.toggle('berg-on', want);
             pin.classList.toggle('is-pinned', want);
             enabled = want;
+            fx.waterAt = want ? waterline : null;
             listBtn.hidden = !canPin();
             $$('.stop-open', track).forEach(b => { b.hidden = !want; });
             if (!want) {
                 pin.style.height = '';
-                track.style.transform = '';
+                floe.style.left = floe.style.top = '';
                 current = -1;
                 stops.forEach(s => s.classList.remove('is-near'));
             } else {
-                // The walk starts and ends with a stop in the middle of the screen.
-                const viewport = track.parentElement;
-                track.style.paddingInline = `${Math.max(0, (viewport.clientWidth - stops[0].offsetWidth) / 2)}px ${Math.max(0, (viewport.clientWidth - stops[stops.length - 1].offsetWidth) / 2)}px`;
-                distance = Math.max(0, track.scrollWidth - viewport.clientWidth);
-                pin.style.height = `${innerHeight + distance}px`;
+                pin.style.height = `${innerHeight * 1.15 + (stops.length - 1) * step()}px`;
+                if (!root.classList.contains('berg-ready')) {
+                    stand.x = innerWidth * 0.66;
+                    stand.y = waterline() - 40;
+                }
+                placeFloe();
+                loadScene();
+                track3d();
+                setCurrent(walk.current);
             }
-            if (!want) track.style.paddingInline = '';
-            // A resize changes how long the walk is, so put the visitor back at the same stop.
+            // A resize changes how long the page is, so put the visitor back at the same stop.
             if (stops[keep]) {
                 if (want) {
-                    x = -offsetOf(stops[keep]);
-                    track.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
-                    window.scrollTo({ top: pin.getBoundingClientRect().top + scrollY - x, behavior: 'instant' });
+                    window.scrollTo({ top: pinTop() + keep * step(), behavior: 'instant' });
                     setCurrent(keep);
                 } else {
                     stops[keep].scrollIntoView({ behavior: 'instant' });
@@ -467,6 +520,7 @@
             document.dispatchEvent(new Event('portfolio:layout'));
         }
 
+        document.addEventListener('portfolio:scene', () => { if (P.scene3d.flat) walk.fail(); });
         layout();
         const relayout = debounce(layout, 150);
         window.addEventListener('resize', () => {
@@ -479,24 +533,15 @@
         listBtn.addEventListener('click', () => {
             asList = !asList;
             listBtn.setAttribute('aria-pressed', String(asList));
-            listBtn.textContent = asList ? 'Walk the shelf' : 'See all as a list';
+            listBtn.textContent = asList ? 'Back to the iceberg' : 'See all as a list';
             layout();
             section.scrollIntoView();
         });
 
-        whileVisible(pin, () => {
+        whileVisible(berg, () => {
             if (!enabled) return;
-            const p = distance ? clamp(-pin.getBoundingClientRect().top / distance, 0, 1) : 0;
-            x = lerp(x, -p * distance, 0.18);
-            track.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
-            pin.style.setProperty('--walk', `${x.toFixed(1)}px`);
-            if (bar) bar.style.setProperty('--p', p.toFixed(3));
-            let near = 0, best = Infinity;
-            stops.forEach((s, i) => {
-                const d = Math.abs(offsetOf(s) - p * distance);
-                if (d < best) { best = d; near = i; }
-            });
-            setCurrent(near);
+            track3d();
+            setCurrent(walk.current);
         });
 
         dots.forEach((d, i) => d.addEventListener('click', () => goStop(i)));
@@ -506,23 +551,16 @@
             const middle = new IntersectionObserver(entries => {
                 if (!enabled) entries.forEach(e => { if (e.isIntersecting) visit(e.target); });
             }, { rootMargin: '-49% 0px -49% 0px' });
-            bigStops.forEach(s => middle.observe(s));
+            stops.forEach(s => middle.observe(s));
         }
 
         // Left and right walk between stops, only while focus is inside the section.
         section.addEventListener('keydown', e => {
             if (!enabled || dialog.open || e.altKey || e.ctrlKey || e.metaKey) return;
-            const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-            if (!step || e.target.closest('input, textarea, select')) return;
+            const move = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+            if (!move || e.target.closest('input, textarea, select')) return;
             e.preventDefault();
-            goStop(current + step);
-        });
-
-        // Keyboard users tabbing into an off-screen stop get walked to it.
-        track.addEventListener('focusin', e => {
-            if (!enabled || !e.target.matches(':focus-visible')) return;
-            const i = stops.indexOf(e.target.closest('.stop'));
-            if (i >= 0 && i !== current) goStop(i);
+            goStop(current + move);
         });
 
         // Opening a stop moves its panel into one modal dialog; closing puts it back.
@@ -531,14 +569,13 @@
             if (!btn) return;
             const panel = btn.nextElementSibling;
             opened = { panel, home: panel.parentElement, btn };
-            const name = btn.getAttribute('aria-label').replace(/^Open /, '');
+            const name = btn.dataset.name;
             dialog.setAttribute('aria-label', name);
             const title = document.createElement('h3');
             title.textContent = name;
             dialogBody.replaceChildren(title, panel);
             // A lazy image in a panel that was hidden until now may never start loading.
             $$('img[loading="lazy"]', panel).forEach(img => { img.loading = 'eager'; });
-            loadDemos();
             dialog.showModal();
         });
         $('.stop-close', dialog).addEventListener('click', () => dialog.close());
@@ -549,24 +586,6 @@
             opened.btn.focus({ preventScroll: true });
             opened = null;
         });
-
-        // The demos load only when the section is near.
-        let loading = false;
-        function loadDemos() {
-            if (loading) return;
-            loading = true;
-            const script = document.createElement('script');
-            script.src = section.dataset.demos;
-            document.head.appendChild(script);
-        }
-        if ('IntersectionObserver' in window) {
-            const io = new IntersectionObserver(([entry]) => {
-                if (entry.isIntersecting) { io.disconnect(); loadDemos(); }
-            }, { rootMargin: '600px' });
-            io.observe(section);
-        } else {
-            loadDemos();
-        }
     }
 
     /* ---------- About: the crew badge hangs on a lanyard; grab it, swing it, throw it ---------- */
@@ -644,46 +663,55 @@
         });
     }
 
-    /* ---------- Contact: the message in a bottle floats up to the surface, then opens mail ---------- */
-    function initBottle() {
+    /* ---------- Contact: the penguin post office (3d/post.js) fires the message, then the mail app opens ---------- */
+    function initPost() {
         const btn = $('#bottle');
         if (!btn) return;
-        const email = btn.dataset.email;
+        const topics = $$('.post-topics input');
+        const topic = () => (topics.find(t => t.checked) || topics[0]).value;
+        const tell = (name) => document.dispatchEvent(new CustomEvent(name, { detail: { topic: topic() } }));
         let sending = false;
-
+        topics.forEach(t => t.addEventListener('change', () => tell('post:topic')));
         btn.addEventListener('click', () => {
-            P.openMail(email, 'Hello from the bottom of your stack');
-            if (reduce || sending) return;
+            if (sending) return;
+            const live = !!$('.post-stage.is-live');
+            tell('post:send');
             sending = true;
-            const art = $('.bottle-art', btn);
-            const r = art.getBoundingClientRect();
-            const ghost = art.cloneNode(true);
-            ghost.classList.add('bottle-flight');
-            Object.assign(ghost.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, animation: 'none' });
-            document.body.appendChild(ghost);
-            btn.classList.add('sent');
-            P.tuxSay('Got it! Sending it up to the surface…', 3000);
-
-            const t0 = performance.now();
-            const rise = r.top + r.height + 40;
-            let lastBubble = 0;
-            const off = onFrame(now => {
-                const t = Math.min(1, (now - t0) / 1700);
-                const e = t * t * (3 - 2 * t);
-                const y = -rise * e;
-                const x = Math.sin(t * 9) * 18 * (1 - t);
-                ghost.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${(Math.sin(t * 7) * 18).toFixed(1)}deg) scale(${(1 - t * 0.35).toFixed(3)})`;
-                if (now - lastBubble > 60) {
-                    lastBubble = now;
-                    burst(r.left + r.width / 2 + x, r.top + r.height + y, 'bubble', 3, 0.6);
-                }
-                if (t >= 1) {
-                    off();
-                    ghost.remove();
-                    setTimeout(() => { btn.classList.remove('sent'); sending = false; }, 800);
-                }
-            });
+            // Wait for the bang, so the bottle is on its way when the mail window appears.
+            setTimeout(() => {
+                sending = false;
+                P.openMail(btn.dataset.email, topic());
+            }, live ? 1500 : 0);
         });
+        document.addEventListener('post:fire', () => btn.click());
+    }
+
+    /* ---------- Stages and the text beside them point at each other ---------- */
+    function initPairs() {
+        const send = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
+        const mark = (items, el) => items.forEach(i => i.classList.toggle('is-picked', i === el));
+
+        const tags = $$('[data-skill]');
+        tags.forEach(t => t.addEventListener('pointerenter', () => send('stack:show', { skill: t.dataset.skill })));
+        document.addEventListener('stack:pick', e => mark(tags, tags.find(t => t.dataset.skill === e.detail.skill)));
+
+        const steps = $$('[data-step]');
+        steps.forEach(li => li.addEventListener('pointerenter', () => send('climb:step', { i: Number(li.dataset.step) })));
+        document.addEventListener('climb:step', e => { if (e.detail.from === 'scene') mark(steps, steps[e.detail.i]); });
+
+        const medals = $$('[data-medal]');
+        document.addEventListener('trophies:pick', e => mark(medals, medals[e.detail.i]));
+
+        const certs = $$('[data-cert]');
+        document.addEventListener('fishing:catch', e => mark(certs, certs.find(c => c.dataset.cert === e.detail.title)));
+
+        const looks = $$('[data-look]');
+        const wear = (b) => {
+            looks.forEach(l => l.setAttribute('aria-pressed', String(l === b)));
+            send('specimen:wear', { look: b.dataset.look });
+        };
+        looks.forEach(b => b.addEventListener('click', () => wear(b)));
+        document.addEventListener('specimen:next', () => wear(looks[(looks.findIndex(l => l.getAttribute('aria-pressed') === 'true') + 1) % looks.length]));
     }
 
     /* ---------- Experience: the depth line fills down to the middle of the screen ---------- */
@@ -704,6 +732,19 @@
         update();
     }
 
+    /* ---------- The band: muffled the deeper you are, and started by any [data-sound] button ---------- */
+    function initSoundtrack() {
+        if (!P.sound) return;
+        const buttons = $$('[data-sound]');
+        const label = () => buttons.forEach(b => { $('span', b).textContent = P.sound.on ? 'Hush the band' : 'Wake the band'; });
+        buttons.forEach(b => b.addEventListener('click', () => P.sound.toggle()));
+        document.addEventListener('portfolio:sound', label);
+        label();
+        const deep = () => P.sound.depth(clamp(scrollY / Math.max(1, root.scrollHeight - innerHeight), 0, 1));
+        window.addEventListener('scroll', debounce(deep, 120), { passive: true });
+        document.addEventListener('portfolio:sound', deep);
+    }
+
     // Splitting happens now, before core.js observes the headings.
     $$('[data-split]').forEach(splitWords);
     initScrub();
@@ -716,7 +757,9 @@
         initCounters();
         initWork();
         initBadge();
-        initBottle();
+        initPost();
+        initPairs();
+        initSoundtrack();
         initDiveLog();
     });
 })();

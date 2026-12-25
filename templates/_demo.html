@@ -1,0 +1,28 @@
+{# One project's demo: where its rules come from, then the controls that shelf-demos.js adds.
+   Demos of public code copy a rule and link to it at a pinned commit; the others say what they are. #}
+{% set demos = {
+    'yardlogic': {'commit': '86a3285', 'files': ['AIML_Assignment/app/agents/allocation.py']},
+    'reconcile-ai': {'commit': '8b1a63a', 'files': ['src/guardrails.py'], 'note': 'This is the guardrail layer only.'},
+    'placement-qa': {'commit': 'b39ecc4', 'files': ['src/scopes.py', 'src/structured_query.py'], 'note': 'Preset questions only; the refusal rules are not re-implemented.'},
+    'shellsense': {'commit': '5919a08', 'files': ['src/shellsense/services/math_parser.py'], 'note': 'A subset: the real parser also handles functions and words.'},
+    'campity': {'commit': '50f39d7', 'files': ['app.py'], 'note': 'This is the earlier version; today’s code lists the newest errand first.'},
+    'ai-learning-platform': {'commit': '8f1e1da', 'files': ['templates/exams.html'], 'note': 'You play the camera; the real one uses face-api.js.'},
+    'agent-pengu': {'label': 'Acts out the design: how it routes a message, guards a risky action and undoes one. The source is private, and no model runs here.'},
+    'gdc-attendance': {'label': 'Acts out the two roles. The source is private, and the members are made up.'},
+    'msme-underwriting': {'label': 'Not built yet: this is only the planned weighting, with made-up shops.'},
+} %}
+{% macro demo_box(project) -%}
+{% set demo = demos.get(project.id) %}
+{% if demo %}
+<div class="demo" data-demo="{{ project.id }}">
+    <noscript><p>This demo needs JavaScript. The case study explains the rule.</p></noscript>
+    <p class="demo-label">
+        {%- if demo.files -%}
+        Copies the rules in {% for path in demo.files %}<a href="{{ project.repo }}/blob/{{ demo.commit }}/{{ path }}" target="_blank" rel="noopener"><code>{{ path.split('/') | last }}</code></a>{{ ' and ' if not loop.last }}{% endfor %}. Sample data, runs in your browser.{% if demo.note %} {{ demo.note }}{% endif %}
+        {%- else -%}
+        {{ demo.label }}
+        {%- endif -%}
+    </p>
+</div>
+{% endif %}
+{%- endmacro %}
