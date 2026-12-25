@@ -105,7 +105,7 @@ function build(ctx) {
     const upper = string(), lower = string();
     const float = bake([[G.ball(0.1, 12), C.red, [0, 0, 0]], [G.ball(0.098, 12), 0xffffff, [0, -0.025, 0], [0, 0, 0], [1.03, 0.75, 1.03]], [G.rod(0.012, 0.16, 6), C.red, [0, 0.14, 0]]], BAKED_GLOSS);
     ctx.add(rod, upper, lower, float);
-    const tip = new Vector3(), bob = new Vector3(), hook = new Vector3(), up = new Vector3(0, 1, 0), way = new Vector3(), turn = new Quaternion();
+    const tip = new Vector3(), bob = new Vector3(), hook = new Vector3(), hit = new Vector3(), up = new Vector3(0, 1, 0), way = new Vector3(), turn = new Quaternion();
     function stretch(line, a, b) { way.copy(b).sub(a); const l = Math.max(0.001, way.length()); line.position.copy(a); line.scale.y = l; line.quaternion.copy(turn.setFromUnitVectors(up, way.divideScalar(l))); }
 
     /* What else bites. Each junk thing has a home in the sea and is either there, on the hook or flying back. */
