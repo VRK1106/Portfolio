@@ -1,5 +1,6 @@
 /* ShellSense: one giant keyboard, two penguins for hands. Whatever is typed on the page shows up on the
-   big bar; the demo decides whether it runs, and a guard with a mallet handles the rest. */
+   big bar; the demo sorts it. A phrase rule sends it straight to the cannon, the classifier has to think,
+   and a guard with a mallet handles the rest. */
 
 import {
     BAKED_GLOSS, BufferAttribute, BufferGeometry, C, CircleGeometry, Color, G, InstancedMesh, MeshBasicMaterial, Object3D, PlaneGeometry,
@@ -23,10 +24,11 @@ const keyFor = (ch) => Math.max(0, KEYS.findIndex(k => k.ch === ch.toLowerCase()
 const ENTER = KEYS.length - 1, BACKSPACE = 10;
 
 const LINES = {
-    ok: ['Answer, fired!', 'Maths, by cannon.', 'Boom. Correct.', 'I love my job.'],
+    ok: ['Done, by cannon!', 'Next request, please.', 'Boom. Sorted.', 'I love my job.'],
+    asks: ['Hold it. I need a yes first.', 'Are you sure? I always ask.', 'Not without your yes.'],
     no: ['Nope. Bonk.', 'Not on my keyboard.', 'I waited all day for that.', 'Mallet says no.'],
     zero: ['Nobody divides by zero here!', 'Zero on the loose! Stand back!'],
-    empty: ['It is blank. Like my mind.', 'You have to type something.'],
+    empty: ['It is blank. Like my mind.', 'You have to ask for something.'],
 };
 
 function build(ctx) {
@@ -105,7 +107,7 @@ function build(ctx) {
         g.textBaseline = 'middle'; g.textAlign = 'left';
         g.font = '700 82px "JetBrains Mono", monospace';
         g.fillStyle = '#6dffb0'; g.fillText('>', 34, 80);
-        g.fillStyle = text ? '#e8f4ff' : '#5d7c92'; g.fillText(fit(text, 18) || (note ? '' : 'type a sum'), 104, 80);
+        g.fillStyle = text ? '#e8f4ff' : '#5d7c92'; g.fillText(fit(text, 18) || (note ? '' : 'type a request'), 104, 80);
         caret.position.x = -BAR.w / 2 + ((104 + g.measureText(fit(text, 18)).width + 14) / 1024) * BAR.w;
         g.font = `700 ${note.length > 16 ? 68 : 88}px "JetBrains Mono", monospace`;
         g.fillStyle = ink || '#6dffb0'; g.fillText(fit(note, 22), 34, 190);
@@ -114,19 +116,22 @@ function build(ctx) {
 
     /* ---------- The pipeline above it: parsers, classifier, confidence dial ---------- */
     const LINE_Y = 1.98, wallZ = back + 0.1;
-    const PARSERS = ['MATH', 'UNITS', 'TIME', 'FILES'];
+    // In the order the app tries them. A kind that is not here has no rule, so it goes on to the classifier.
+    const PARSERS = ['FILES', 'CLEAN', 'TIMER', 'CONVERT', 'MATHS'];
+    const RULE = { files: 0, cleanup: 1, timers: 2, zones: 3, units: 3, maths: 4 };
+    const parserX = (i) => -1.66 + i * 0.4;
     const BRAIN = { x: 0.68 }, DIAL = { x: 1.32, y: 1.9 };
     ctx.add(bake([
         [G.rod(0.035, 3.1, 10), 0xe9f3f2, [-0.13, LINE_Y, wallZ - 0.04], [0, 0, HALF]], [G.rod(0.035, 1.4, 10), 0xe9f3f2, [1.68, 1.28, wallZ - 0.04]],
-        ...PARSERS.map((_, i) => [G.slab(0.37, 0.4, 0.12, 0.05), [C.beak, 0x5b93e8, C.violet, C.coral][i], [-1.62 + i * 0.42, LINE_Y, wallZ]]),
+        ...PARSERS.map((_, i) => [G.slab(0.36, 0.4, 0.12, 0.05), [C.coral, C.green, C.violet, 0x5b93e8, C.beak][i], [parserX(i), LINE_Y, wallZ]]),
         [G.rod(0.2, 0.07, 20), 0xe9f3f2, [BRAIN.x, LINE_Y - 0.22, wallZ + 0.04]],
         [new CircleGeometry(0.36, 26, -0.12, Math.PI + 0.24), 0xe9f3f2, [DIAL.x, DIAL.y, wallZ + 0.01]],
         ...[C.green, C.beak, C.red].map((c, i) => [new CircleGeometry(0.31, 10, i * Math.PI / 3 + 0.02, Math.PI / 3 - 0.04), c, [DIAL.x, DIAL.y, wallZ + 0.02]]),
     ]));
     const parsers = PARSERS.map((name, i) => {
         const tag = sign(0.33, 0.13, { bg: '#0b1a2c', color: '#eaf8ff', size: 0.62, font: 'Bricolage Grotesque' }).write(name);
-        tag.position.set(-1.62 + i * 0.42, LINE_Y - 0.08, wallZ + 0.066);
-        const lamp = lampBall(0.05, 0x3d5a63, -1.62 + i * 0.42, LINE_Y + 0.08, wallZ + 0.08);
+        tag.position.set(parserX(i), LINE_Y - 0.08, wallZ + 0.066);
+        const lamp = lampBall(0.05, 0x3d5a63, parserX(i), LINE_Y + 0.08, wallZ + 0.08);
         ctx.add(tag, lamp);
         return lamp;
     });
@@ -158,8 +163,12 @@ function build(ctx) {
         [G.slab(0.42, 0.1, 0.24, 0.03), C.plank, [1.64, 0.22, -2.38]],
     ]));
 
-    // Ready-made sums, in front of the keyboard.
-    [['15%', C.green], ['(12+8)', C.sky], ['1 / 0', C.beak], ['IMPORT', C.red]].forEach(([label, color], i) => pushButton(ctx, { x: -1.05 + i * 0.7, z: -0.24, action: `sum-${i}`, label, color, height: 0.24, size: 0.92 }));
+    // One button per kind of task, in front of the keyboard. Each press asks for the next example.
+    [
+        { action: 'files', label: 'FILES', color: C.coral }, { action: 'zones', label: 'TIME', color: 0x5b93e8 },
+        { action: 'timers', label: 'TIMER', color: C.violet }, { action: 'cleanup', label: 'CLEAN', color: C.green },
+        { action: 'windows', label: 'PC', color: C.red }, { action: 'units', label: 'UNITS', color: C.sky }, { action: 'maths', label: 'MATHS', color: C.beak },
+    ].forEach((b, i) => pushButton(ctx, { ...b, x: (i - 3) * 0.44, z: -0.24, height: 0.24, size: 0.92 }));
 
     /* ---------- The hands, the guard and the gunner ---------- */
     const hand = (x, z, wear, lines) => {
@@ -175,7 +184,7 @@ function build(ctx) {
     ];
     const guard = ctx.penguin({
         ...GUARD, size: 0.68, wear: ['police'],
-        onPoke(bird, n) { if (!busy) swing(0.9); ctx.sound('whoosh'); ctx.say(bird, ['I read everything. With this.', 'Numbers in, nonsense out.', 'Want to see my mallet trick?'][n % 3]); },
+        onPoke(bird, n) { if (!busy) swing(0.9); ctx.sound('whoosh'); ctx.say(bird, ['I read everything. With this.', 'Requests in, nonsense out.', 'Want to see my mallet trick?'][n % 3]); },
     });
     const mallet = pivot(0.1, 0, 0.02, bake([[G.rod(0.035, 0.66, 10), C.wood, [0, 0.3, 0]], [G.rod(0.17, 0.4, 18), C.red, [0, 0.66, 0], [HALF, 0, 0]], [G.rod(0.18, 0.06, 18), C.gold, [0, 0.66, 0.15], [HALF, 0, 0]], [G.rod(0.18, 0.06, 18), C.gold, [0, 0.66, -0.15], [HALF, 0, 0]]], BAKED_GLOSS));
     const extinguisher = pivot(0.05, -0.1, 0.06, bake([[G.pill(0.13, 0.26), C.red, [0, 0.1, 0]], [G.rod(0.05, 0.1, 10), 0x25384a, [0, 0.36, 0]], [G.box(0.05, 0.04, 0.2), 0x25384a, [0, 0.41, 0.03]], [G.cone(0.06, 0.18, 10), 0x25384a, [0, 0.33, 0.2], [-HALF, 0, 0]]], BAKED_GLOSS));
@@ -198,7 +207,7 @@ function build(ctx) {
 
     /* ---------- State ---------- */
     const start = ctx.state();
-    const model = { text: start ? start.text : '', note: '', ink: '' };
+    const model = { text: start ? start.typed : '', note: '', ink: '' };
     let run = 0, busy = false, turn = 0, sureGoal = 0.5, sureAt = 0.5, thinking = 0, stirred = 0, wander = 1500, clock = 0, idleAt = 6000, idle = 0;
 
     function settle() {
@@ -246,50 +255,77 @@ function build(ctx) {
         const n = turn++, line = (list) => list[n % list.length];
         busy = true;
         // Type it out, unless the visitor already did.
-        if (e.text !== before && e.text) {
+        const typed = e.typed;
+        if (typed !== before && typed) {
             let done = 0;
-            await tween(clamp(e.text.length * 95, 300, 1500), k => {
-                const upTo = Math.min(e.text.length, Math.ceil(k * e.text.length));
-                if (upTo > done) { tap(keyFor(e.text[upTo - 1])); done = upTo; show(e.text.slice(0, done), ''); }
+            await tween(clamp(typed.length * 95, 300, 1500), k => {
+                const upTo = Math.min(typed.length, Math.ceil(k * typed.length));
+                if (upTo > done) { tap(keyFor(typed[upTo - 1])); done = upTo; show(typed.slice(0, done), ''); }
             });
         }
-        show(e.text, '');
+        show(typed, '');
         // Both hands on Enter.
         hands.forEach((h, i) => { h.x = KEYS[ENTER].x + (i ? 0.24 : -0.24); h.z = KEYS[ENTER].z; h.hop = 1.6; });
         await wait(230);
         KEYS[ENTER].down = 1.3;
         ctx.sound('clack', { pitch: 0.7 });
         ctx.sound('thud', { vol: 0.5 });
-        if (!e.text.trim()) {
+        if (!typed.trim()) {
             ctx.sound('no');
-            show(e.text, model.note, model.ink);
+            show(typed, model.note, model.ink);
             guard.act('shake');
             ctx.say(guard, line(LINES.empty), 2000);
             await wait(1500);
             settle();
             return;
         }
-        // Up the pipe: parsers, classifier, dial.
+        // Up the pipe, past the parsers, as far as the one whose rule fits. No rule: on to the classifier and its dial.
+        const stop = RULE[e.kind] ?? PARSERS.length, ruled = stop < PARSERS.length;
+        const goal = ruled ? parserX(stop) : BRAIN.x;
         packet.visible = true;
         packet.material.color.set(C.aurora);
         let lit = -1;
-        await tween(760, k => {
-            packet.position.x = lerp(-1.75, BRAIN.x, k);
-            const i = Math.min(3, Math.floor((packet.position.x + 1.83) / 0.42));
-            if (i > lit) { lit = i; parsers[i].material.color.set(0xffd36b); ctx.sound('tick', { pitch: 0.8 + i * 0.15 }); if (i) parsers[i - 1].material.color.set(i === 1 && e.ok ? C.aurora : 0x3d5a63); }
+        await tween(180 + (goal + 1.9) * 240, k => {
+            packet.position.x = lerp(-1.9, goal, k);
+            const i = Math.min(stop, PARSERS.length - 1, Math.floor((packet.position.x - parserX(0) + 0.2) / 0.4));
+            if (i <= lit) return;
+            if (lit >= 0) parsers[lit].material.color.set(0x3d5a63);
+            lit = i;
+            parsers[i].material.color.set(0xffd36b);
+            ctx.sound('tick', { pitch: 0.8 + i * 0.15 });
         });
-        parsers[3].material.color.set(0x3d5a63);
-        thinking = 1;
-        ctx.sound('bubble');
-        await wait(420);
-        thinking = 0;
-        sureGoal = e.ok ? 0.93 : 0.06;
-        await tween(300, k => { packet.position.x = lerp(BRAIN.x, DIAL.x, k); });
+        if (ruled) {
+            parsers[stop].material.color.set(C.aurora);
+            ctx.sound('ding', { vol: 0.5 });
+            await wait(260);
+        } else {
+            parsers[lit].material.color.set(0x3d5a63);
+            thinking = 1;
+            ctx.sound('bubble');
+            await wait(420);
+            thinking = 0;
+            sureGoal = e.sure === null ? 0.06 : e.sure / 100;
+            await tween(300, k => { packet.position.x = lerp(BRAIN.x, DIAL.x, k); });
+            await wait(250);
+        }
         packet.visible = false;
-        if (e.ok) await deliver(tween, wait, line);
-        else if (/\/\s*0(?![.\d])/.test(e.text)) await foam(tween, wait, line);
-        else await whack(tween, wait, line, e.text);
+        if (e.asks) await askFirst(wait, line);
+        else if (e.ok) await deliver(tween, wait, line);
+        else if (e.zero) await foam(tween, wait, line);
+        else await whack(tween, wait, line, typed);
         settle();
+    }
+
+    // Anything that cannot be taken back waits for a yes: no cannon, and the guard stands in the way.
+    async function askFirst(wait, line) {
+        ctx.sound('alarm', { vol: 0.4 });
+        show(model.text, model.note, model.ink);
+        guard.mood('angry');
+        guard.act('nod');
+        gunner.mood('shock');
+        gunner.act('shake');
+        ctx.say(guard, line(LINES.asks), 2300);
+        await wait(2400);
     }
 
     async function deliver(tween, wait, line) {
@@ -386,19 +422,18 @@ function build(ctx) {
     ctx.on(e => {
         const before = model.text;
         settle();
-        model.text = e.text;
+        model.text = e.typed;
         if (e.action === 'type') {
             // The page is being typed on: the bar follows at once, the hands do their best.
             model.note = model.ink = '';
             show(model.text, '');
-            tap(e.text.length < before.length ? BACKSPACE : keyFor(e.text.slice(-1) || ' '));
+            tap(e.typed.length < before.length ? BACKSPACE : keyFor(e.typed.slice(-1) || ' '));
             busy = false;
             idleAt = clock + 5000;
             return;
         }
-        const zero = /\/\s*0(?![.\d])/.test(e.text);
-        model.note = e.ok ? `= ${e.value}` : !e.text.trim() ? 'TYPE A SUM FIRST' : zero ? 'DIVIDE BY ZERO? NO.' : 'NOT RUNNING THAT';
-        model.ink = e.ok ? '#6dffb0' : !e.text.trim() ? '#ffd36b' : '#ff8a96';
+        model.note = e.note;
+        model.ink = e.asks || !e.typed.trim() ? '#ffd36b' : e.ok ? '#6dffb0' : '#ff8a96';
         play(e, before);
     });
     settle();

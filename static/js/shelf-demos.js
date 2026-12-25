@@ -203,8 +203,8 @@
         return { state: () => ({ role: role.id }) };
     }
 
-    /* ---------- ShellSense: a subset of src/shellsense/services/math_parser.py at 5919a08 ----------
-       Numbers, + - * / ( ) and "x% of y". Parsed by hand: nothing typed is ever run as code. */
+    /* ---------- ShellSense: a subset of src/shellsense/services at 5919a08 ----------
+       math_parser.py: numbers, + - * / ( ) and "x% of y". Parsed by hand: nothing typed is ever run as code. */
     const MAX_TYPED = 40;
     const MAX_OPERATORS = 30;
     const HINT = 'Try 15% of 80, or (12 + 8) * 3.';
@@ -270,33 +270,192 @@
         }
     }
 
+    // conversion_parser.py: a few of its units, and zones with a fixed offset from UTC in hours.
+    const UNITS = [
+        { m: 1, km: 1000, cm: 0.01, mile: 1609.344, foot: 0.3048, inch: 0.0254 },
+        { g: 1, kg: 1000, lb: 453.59237 },
+        { byte: 1, kb: 1024, mb: 1024 ** 2, gb: 1024 ** 3, tb: 1024 ** 4 },
+    ];
+    const SPELLED = { miles: 'mile', feet: 'foot', ft: 'foot', inches: 'inch', kilos: 'kg', lbs: 'lb', pounds: 'lb', bytes: 'byte', celsius: 'c', fahrenheit: 'f' };
+    const PLURAL = { mile: 'miles', foot: 'feet', inch: 'inches', byte: 'bytes' };
+    const ZONES = { utc: 0, gmt: 0, est: -5, edt: -4, pst: -8, pdt: -7, ist: 5.5, jst: 9 };
+
+    function convert(text) {
+        const m = /^(-?\d+(?:\.\d+)?) ?([a-z]+) (?:to|in) ([a-z]+)$/.exec(text);
+        if (!m) return null;
+        const n = Number(m[1]), [from, to] = [m[2], m[3]].map(u => SPELLED[u] || u);
+        if (from === 'f' && to === 'c') return `${((n - 32) * 5 / 9).toFixed(2)} °C`;
+        if (from === 'c' && to === 'f') return `${(n * 9 / 5 + 32).toFixed(2)} °F`;
+        const table = UNITS.find(t => from in t && to in t);
+        if (!table || n < 0) return null;
+        const out = n * table[from] / table[to];
+        const digits = out !== 0 && (out < 0.0001 || out >= 1e6) && !Number.isInteger(out) ? Number(out.toPrecision(6)) : Number(out.toFixed(4));
+        return `${digits} ${out === 1 ? to : PLURAL[to] || to}`;
+    }
+
+    // "10:30 am est to ist". Null when it is not about a time, '' when the clock has no such time.
+    function shiftTime(text) {
+        const m = /^(\d{1,2})(?::(\d{2}))? ?(am|pm) ([a-z]{3}) (?:to|in) ([a-z]{3})$/.exec(text);
+        if (!m || !(m[4] in ZONES) || !(m[5] in ZONES)) return null;
+        const hour = Number(m[1]), minute = Number(m[2] || 0);
+        if (hour < 1 || hour > 12 || minute > 59) return '';
+        const day = 24 * 60, start = (hour % 12 + (m[3] === 'pm' ? 12 : 0)) * 60 + minute;
+        const there = (start + (ZONES[m[5]] - ZONES[m[4]]) * 60 + 2 * day) % day, h = Math.floor(there / 60);
+        const two = (v) => String(v).padStart(2, '0');
+        return `${two(h % 12 || 12)}:${two(there % 60)} ${h < 12 ? 'AM' : 'PM'} ${m[5].toUpperCase()}`;
+    }
+
+    // timer_service.py: how long, and what for.
+    const LENGTH = '(-?\\d+(?:\\.\\d+)?) ?(s|m|h|(?:sec|second|min|minute|hr|hour)s?)';
+    const TIMERS = [
+        [new RegExp(`^(?:set (?:a |an |the )?)?timer (?:for )?${LENGTH}(?: (?:to )?([a-z].*))?$`), 1, 2, 3],
+        [new RegExp(`^set (?:a |an |the )?${LENGTH} timer$`), 1, 2],
+        [new RegExp(`^(?:remind me to|(?:set (?:a |an |the )?)?timer to) (.+?) (?:in|after) ${LENGTH}$`), 2, 3, 1],
+    ];
+    function readTimer(text) {
+        for (const [shape, amount, unit, job] of TIMERS) {
+            const m = shape.exec(text);
+            if (!m) continue;
+            const n = Number(m[amount]), one = { s: 'second', m: 'minute', h: 'hour' }[m[unit][0]];
+            const name = (job && m[job]) || 'timer';
+            return { over: n * { second: 1, minute: 60, hour: 3600 }[one] > 86400, n, length: `${n} ${one}${n === 1 ? '' : 's'}`, name: name[0].toUpperCase() + name.slice(1) };
+        }
+        return null;
+    }
+
+    /* The trained classifier (TF-IDF and a small neural network) cannot run on this page. These are its
+       own answers, recorded from shellsense_v3.pkl, with its confidence in whole percent. */
+    const RECORDED = {
+        'lock my computer': { sure: 96, note: 'LOCKS THE SCREEN', text: 'Locks the screen.' },
+        'turn off the pc': { sure: 93, asks: true, note: 'SHUT DOWN? SAY YES.', text: 'Would shut the PC down, so it asks you first.' },
+        'kill process 4120': { sure: 86, asks: true, note: 'END 4120? SAY YES.', text: 'Would end process 4120, so it asks you first.' },
+        'restart my pc': { sure: 54, asks: true, note: 'RESTART? SAY YES.', text: 'Would restart the PC, so it asks you first.' },
+        'order me a pizza': { sure: 68, no: true, note: 'NOT A TASK I KNOW', text: 'Recognised as something it has no command for, so nothing runs.' },
+    };
+
+    // What the bar is for: each kind of request, what it replaces, and three to try.
+    const TASKS = [
+        { key: 'files', label: 'Files', instead: 'Instead of digging through the Downloads folder.', tries: ['open last download', 'copy last download', 'copy my latest download'] },
+        { key: 'zones', label: 'Time zones', instead: 'Instead of working out a meeting invite by hand.', tries: ['10:30 am est to ist', '6 pm ist to est', '9 am pst to ist'] },
+        { key: 'timers', label: 'Timers', instead: 'Instead of picking up your phone and losing your focus.', tries: ['timer 25 min to stretch', 'remind me to call mom in 20 minutes', 'timer -5 min'] },
+        { key: 'cleanup', label: 'Clean-up', instead: 'Instead of hunting through Settings when the PC is slow.', tries: ['my pc is laggy', 'clean temp files', 'disable spotify from startup'] },
+        { key: 'windows', label: 'Windows', instead: 'Instead of clicking through menus. No fixed phrase here, so a trained model reads it.', tries: ['lock my computer', 'restart my pc', 'order me a pizza'] },
+        { key: 'units', label: 'Units', instead: 'Instead of a web search in the middle of your work.', tries: ['10 miles to km', '72 f to c', '2 gb to mb'] },
+        { key: 'maths', label: 'Maths', instead: 'Instead of opening a calculator.', tries: ['15% of 80', '(12 + 8) * 3', '1 / 0'] },
+    ];
+    const MAX_REQUEST = 60;
+
+    /* Sorts a request in the app's own order: files, clean-up, timers, conversions, maths, then the model.
+       `by` is who decided ('rule' or 'model'), `sure` the model's score, `asks` that it needs a yes first,
+       `note` the few words that fit on a small screen. */
+    function sortRequest(typed) {
+        const text = typed.toLowerCase().trim().replace(/\s+/g, ' ').replace(/[?=.\s]+$/, '');
+        const done = (kind, more) => ({ kind, by: 'rule', ok: true, asks: false, sure: null, value: null, ...more });
+        const lost = (note, why) => done(null, { by: null, ok: false, note, text: why });
+        if (!text) return lost('ASK FOR SOMETHING', 'Nothing typed yet. Pick a task above, or type one.');
+        if (text.length > MAX_REQUEST) return lost('TOO LONG', `Keep it under ${MAX_REQUEST} characters.`);
+
+        const file = /^(open|copy) (?:my |the )?(?:last|latest|most recent) download(?:ed)?(?: file)?$/.exec(text);
+        if (file) {
+            return file[1] === 'open'
+                ? done('files', { note: 'OPENS THE FILE', text: 'Opens your newest download. A program is only previewed, never launched.' })
+                : done('files', { note: 'COPIES THE FILE', text: 'Copies your newest download, ready to paste into a mail or a folder.' });
+        }
+
+        if (/^(?:clean|clear|delete|remove) (?:my |the )?temp(?: files)?$/.test(text) || /^(?:my |the )?(?:pc|computer|system) (?:is )?(?:slow|laggy|lags)$/.test(text)) {
+            return done('cleanup', { asks: true, note: 'CLEAN UP? SAY YES.', text: 'Would clear the temporary files, so it asks you first.' });
+        }
+        const startup = /^(?:disable|remove) (.+) from startup$/.exec(text);
+        if (startup) return done('cleanup', { asks: true, note: 'DISABLE? SAY YES.', text: `Would stop ${startup[1]} from opening with Windows, so it asks you first.` });
+
+        const timer = readTimer(text);
+        if (timer) {
+            if (timer.n <= 0) return done('timers', { ok: false, note: 'LONGER THAN ZERO', text: 'Refused: a timer has to be longer than zero.' });
+            const length = timer.over ? '24 hours' : timer.length;
+            return done('timers', { value: length, note: `SET: ${length}`.slice(0, 22), text: `${timer.name}: set for ${length}. Windows alerts you when it is up.` });
+        }
+
+        const time = shiftTime(text);
+        if (time === '') return done('zones', { ok: false, note: 'NO SUCH TIME', text: 'Refused: the clock has no such time.' });
+        if (time) return done('zones', { value: time, note: time, text: time });
+        const amount = convert(text);
+        if (amount) return done('units', { value: amount, note: amount.slice(0, 22), text: amount });
+
+        // Only digits and signs, or "x% of y": a sum, even a broken one.
+        if (/^[\d\s+\-*/().%]+$/.test(text.replace(/% of /g, '% '))) {
+            const out = calculate(text);
+            const zero = /zero/.test(out.text);
+            return out.ok ? done('maths', { value: out.value, note: `= ${out.value}`, text: `= ${out.value}` })
+                : done('maths', { ok: false, zero, note: zero ? 'DIVIDE BY ZERO? NO.' : 'NOT RUNNING THAT', text: out.text });
+        }
+
+        if (Object.hasOwn(RECORDED, text)) {
+            const { no, ...said } = RECORDED[text];
+            return done('windows', { by: 'model', ok: !no, ...said });
+        }
+        return lost('NOT IN THIS DEMO', 'No phrase rule matches. The real app would ask its trained model now, which does not run on this page.');
+    }
+
     function mountShell(root) {
         const form = el('form', 'demo-bar');
         const input = el('input');
         input.type = 'text';
-        input.placeholder = '15% of 80';
+        input.placeholder = 'my pc is laggy';
         input.autocomplete = 'off';
         input.spellcheck = false;
-        input.setAttribute('aria-label', 'Type a sum');
+        input.maxLength = MAX_REQUEST;
+        input.setAttribute('aria-label', 'Type a request');
         const run = button('Run');
         run.type = 'submit';
         form.append(input, run);
-        const result = status(HINT);
+
+        const kinds = el('div', 'demo-keys demo-kinds');
+        kinds.setAttribute('role', 'group');
+        kinds.setAttribute('aria-label', 'Kinds of task');
+        const instead = el('p', 'demo-instead');
+        const sorted = el('p', 'demo-slip', 'Pick a kind of task to see how it is sorted.');
+        const result = status('Nothing here touches your computer.');
+        const groups = TASKS.map(task => {
+            const group = el('div', 'demo-keys demo-tries');
+            group.setAttribute('role', 'group');
+            group.setAttribute('aria-label', `${task.label}: examples`);
+            task.tries.forEach(text => group.appendChild(button(text, () => ask(text))));
+            return group;
+        });
+        const turns = TASKS.map(() => 0);
+        function open(key) {
+            TASKS.forEach((task, i) => {
+                const on = task.key === key;
+                kinds.children[i].setAttribute('aria-pressed', String(on));
+                groups[i].hidden = !on;
+                if (on) instead.textContent = task.instead;
+            });
+        }
+        function ask(text) {
+            input.value = text;
+            form.requestSubmit();
+        }
+        // Picking a kind runs its first example; picking it again runs the next.
+        TASKS.forEach((task, i) => kinds.appendChild(button(task.label, () => {
+            open(task.key);
+            ask(task.tries[turns[i]++ % task.tries.length]);
+        }, task.key)));
+        open(TASKS[0].key);
+
         form.addEventListener('submit', e => {
             e.preventDefault();
-            const out = calculate(input.value);
-            result.textContent = out.ok ? `= ${out.value}` : out.text;
-            tell('shellsense', { action: 'run', text: input.value, ok: out.ok, value: out.ok ? out.value : null });
+            const out = sortRequest(input.value);
+            const task = TASKS.find(t => t.key === out.kind);
+            if (task) open(task.key);
+            sorted.textContent = !task ? 'Not sorted.'
+                : out.by === 'model' ? `${task.label}: read by the trained model, ${out.sure}% sure (recorded).`
+                    : `${task.label}: matched by a phrase rule.`;
+            result.textContent = out.text;
+            tell('shellsense', { action: 'run', typed: input.value, ...out });
         });
-        input.addEventListener('input', () => tell('shellsense', { action: 'type', text: input.value }));
-        // Ready-made sums, one of them hostile.
-        const tries = el('div', 'demo-keys');
-        ['15% of 80', '(12 + 8) * 3', '1 / 0', 'import os'].forEach((sum, i) => tries.appendChild(button(sum, () => {
-            input.value = sum;
-            form.requestSubmit();
-        }, `sum-${i}`)));
-        root.prepend(form, tries, result);
-        return { state: () => ({ text: input.value }) };
+        input.addEventListener('input', () => tell('shellsense', { action: 'type', typed: input.value }));
+        root.prepend(kinds, instead, ...groups, form, sorted, result);
+        return { state: () => ({ typed: input.value }) };
     }
 
     /* ---------- Campity: prioritize_tasks in app.py at 50f39d7, the first version ----------
@@ -515,7 +674,7 @@
     };
 
     if (typeof module !== 'undefined') {
-        module.exports = { SLOTS, allocate, checkInvoice, invoiceKey, INVOICES, SEEN, ROLES, QUESTIONS, ask, calculate, prioritize, WAITING, NEW_ERRANDS, proctor, mayDo, healthScore, weakest, WEIGHTS, SHOPS };
+        module.exports = { SLOTS, allocate, checkInvoice, invoiceKey, INVOICES, SEEN, ROLES, QUESTIONS, ask, TASKS, sortRequest, calculate, prioritize, WAITING, NEW_ERRANDS, proctor, mayDo, healthScore, weakest, WEIGHTS, SHOPS };
     } else {
         window.Portfolio.demos = {};
         document.querySelectorAll('[data-demo]').forEach(node => {

@@ -4,7 +4,7 @@
     'yardlogic': {'commit': '86a3285', 'files': ['AIML_Assignment/app/agents/allocation.py']},
     'reconcile-ai': {'commit': '8b1a63a', 'files': ['src/guardrails.py'], 'note': 'This is the guardrail layer only.'},
     'placement-qa': {'commit': 'b39ecc4', 'files': ['src/scopes.py', 'src/structured_query.py'], 'note': 'Preset questions only; the refusal rules are not re-implemented.'},
-    'shellsense': {'commit': '5919a08', 'files': ['src/shellsense/services/math_parser.py'], 'note': 'A subset: the real parser also handles functions and words.'},
+    'shellsense': {'commit': '5919a08', 'files': ['src/shellsense/services/math_parser.py', 'src/shellsense/services/conversion_parser.py', 'src/shellsense/services/timer_service.py'], 'note': 'File, clean-up and Windows tasks are only described; model scores were recorded.'},
     'campity': {'commit': '50f39d7', 'files': ['app.py'], 'note': 'This is the earlier version; today’s code lists the newest errand first.'},
     'ai-learning-platform': {'commit': '8f1e1da', 'files': ['templates/exams.html'], 'note': 'You play the camera; the real one uses face-api.js.'},
     'agent-pengu': {'label': 'Acts out the design: how it routes a message, guards a risky action and undoes one. The source is private, and no model runs here.'},
@@ -18,7 +18,7 @@
     <noscript><p>This demo needs JavaScript. The case study explains the rule.</p></noscript>
     <p class="demo-label">
         {%- if demo.files -%}
-        Copies the rules in {% for path in demo.files %}<a href="{{ project.repo }}/blob/{{ demo.commit }}/{{ path }}" target="_blank" rel="noopener"><code>{{ path.split('/') | last }}</code></a>{{ ' and ' if not loop.last }}{% endfor %}. Sample data, runs in your browser.{% if demo.note %} {{ demo.note }}{% endif %}
+        Copies the rules in {% for path in demo.files %}<a href="{{ project.repo }}/blob/{{ demo.commit }}/{{ path }}" target="_blank" rel="noopener"><code>{{ path.split('/') | last }}</code></a>{{ '' if loop.last else ' and ' if loop.revindex == 2 else ', ' }}{% endfor %}. Sample data, runs in your browser.{% if demo.note %} {{ demo.note }}{% endif %}
         {%- else -%}
         {{ demo.label }}
         {%- endif -%}

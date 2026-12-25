@@ -1504,6 +1504,12 @@ html:not(.js) .shore { display: none; }
 .demo-keys { display: flex; flex-wrap: wrap; gap: .5rem; }
 .demo-keys .btn { max-width: 100%; text-align: left; white-space: normal; }
 .demo-keys [aria-pressed="true"] { border-color: var(--aurora); box-shadow: 0 0 0 1px var(--aurora); }
+.demo-keys[hidden] { display: none; }
+/* What is picked, then what can be asked: the second row is quieter. */
+.demo-instead { font-size: .92rem; }
+.demo-kinds, .demo-tries { gap: .4rem; }
+.demo-kinds .btn, .demo-tries .btn { padding: .45rem .85rem; font-size: .88rem; }
+.demo-tries .btn { border-style: dashed; font-weight: 500; }
 .demo-slip { font-family: var(--mono); font-size: .76rem; color: var(--dim); overflow-wrap: anywhere; }
 .demo-dials { display: grid; gap: .45rem; }
 .demo-dials label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 1fr); align-items: center; gap: .8rem; font-size: .84rem; }
@@ -1667,6 +1673,8 @@ html:not(.js) .shore { display: none; }
     .is-pinned .demo { gap: .5rem; }
     .is-pinned .demo-keys .btn { padding: .38rem .7rem; font-size: .82rem; }
     .is-pinned .demo-label { font-size: .72rem; }
+    .is-pinned .demo-instead { font-size: .82rem; line-height: 1.35; }
+    .is-pinned .demo-kinds .btn, .is-pinned .demo-tries .btn { padding: .26rem .62rem; font-size: .78rem; }
 }
 
 .o-frame { fill: none; stroke: var(--ice); stroke-width: 3; stroke-dasharray: 7 6; stroke-linecap: round; }
@@ -2468,6 +2476,16 @@ html:not(.js) .stage[data-stage]:not(:has(svg, canvas, .panic-code)),
     color: var(--dim);
 }
 
+/* The hook sets the scene; the mission below answers it. */
+.case-hook {
+    max-width: 34ch;
+    margin-top: 1.8rem;
+    font-size: clamp(1.2rem, 2vw, 1.55rem);
+    font-weight: 600;
+    line-height: 1.35;
+    text-wrap: balance;
+}
+
 .case-mission {
     max-width: 30ch;
     margin-top: 1.1rem;
@@ -2587,6 +2605,37 @@ html:not(.js) .stage[data-stage]:not(:has(svg, canvas, .panic-code)),
     line-height: 1.45;
     letter-spacing: -.01em;
 }
+
+/* Situations: what happens without the project, then with it. */
+.moments { margin-top: 2.2rem; }
+
+.moment {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 1rem clamp(1.4rem, 3.5vw, 3rem);
+    padding-block: 1.6rem;
+    border-top: 1px solid var(--line-2);
+}
+
+.moment:last-child { border-bottom: 1px solid var(--line-2); }
+
+.moment h3 {
+    font-family: var(--display);
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -.02em;
+    text-wrap: balance;
+}
+
+.moment dl { display: grid; gap: 1rem; }
+.moment dl > div { padding-left: 1rem; border-left: 3px solid var(--aurora); }
+.moment dl > .moment-before { border-left: 3px dashed var(--coral); color: var(--dim); }
+.moment dt { font-size: .85rem; font-weight: 700; color: var(--aurora); }
+.moment-before dt { color: var(--coral); }
+.moment dd { font-size: 1.05rem; line-height: 1.45; }
+
+@media (max-width: 640px) { .moment { grid-template-columns: minmax(0, 1fr); } }
 
 /* Tech-stack pipeline: a packet hops from node to node. */
 .pipe {

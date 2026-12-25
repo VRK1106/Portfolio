@@ -133,6 +133,27 @@
         "type": "Smart City Infrastructure / IoT",
         "status": "[IN DEVELOPMENT]",
         "repo": "https://github.com/VRK1106/YardLogic",
+        "pitch": {
+          "hook": "You can see free slots from the road. Inside, you still circle for ten minutes.",
+          "need": "For campuses, offices and yards that already have a gate, and want to guide every driver from that one point.",
+          "uses": [
+            {
+              "when": "A visitor arrives who has never been there before",
+              "before": "They ask a guard, then search row by row.",
+              "after": "The gate camera reads the vehicle, and a QR code gives step-by-step directions to one slot."
+            },
+            {
+              "when": "A small car is about to take a large slot",
+              "before": "The next truck finds nothing it fits, although small slots are free.",
+              "after": "The allocator looks for the exact size first, and uses a larger slot only when it has to."
+            },
+            {
+              "when": "The slot is somewhere GPS does not reach",
+              "before": "The map app gives up at the ramp.",
+              "after": "The directions come with the QR code, so no GPS is needed."
+            }
+          ]
+        },
         "mission": "A camera at the gate instead of a sensor in every slot.",
         "tech_stack": [
           "Python",
@@ -248,6 +269,27 @@
           "broke": "After a cold boot or server restart, the dashboard counters and /metrics read zero, although SQLite still held the processed invoices.",
           "fix": "The counters are rebuilt from the invoice and tool-call tables at startup, and again when a metrics read finds them empty."
         },
+        "pitch": {
+          "hook": "The money is in the bank. Which invoice was it for?",
+          "need": "For finance teams that still close the books by comparing two lists by eye. The clear matches should clear themselves, so that people spend their time on the odd ones.",
+          "uses": [
+            {
+              "when": "A supplier sends the same invoice twice",
+              "before": "It is paid twice, and somebody finds out much later.",
+              "after": "The duplicate check stops it before matching begins."
+            },
+            {
+              "when": "The tax on a bill does not add up",
+              "before": "The mistake is copied into the books.",
+              "after": "Fixed rules check the GSTIN and the tax arithmetic, and hold the invoice for a person."
+            },
+            {
+              "when": "An amount is close, but not the same",
+              "before": "A tool that guesses closes the wrong invoice.",
+              "after": "It does not guess. The case goes to a review queue."
+            }
+          ]
+        },
         "mission": "Match GST invoices to bank entries, and ask a human only when it is unsure.",
         "tech_stack": [
           "Python",
@@ -276,6 +318,27 @@
         "type": "Local RAG Retrieval System",
         "status": "[IN DEVELOPMENT]",
         "repo": "https://github.com/VRK1106/Local_Database_QA",
+        "pitch": {
+          "hook": "The drive is tomorrow. Are you even eligible?",
+          "need": "For placement cells that answer the same questions every season, from files they cannot paste into a public chatbot.",
+          "uses": [
+            {
+              "when": "A student wants the criteria late at night",
+              "before": "They wait for office hours, or trust a rumour in a group chat.",
+              "after": "They ask in plain words, and the answer comes from the placement documents."
+            },
+            {
+              "when": "An officer needs everyone above a cut-off",
+              "before": "They filter the spreadsheet again for every company.",
+              "after": "The question goes to SQL and covers all the records, because the officer's role allows it."
+            },
+            {
+              "when": "Somebody asks for a classmate's marks",
+              "before": "A shared sheet shows them to anyone with the link.",
+              "after": "The role check refuses. A student reaches only their own record."
+            }
+          ]
+        },
         "mission": "Answer placement questions from private records with a model that runs on your own machine.",
         "tech_stack": [
           "Python",
@@ -348,6 +411,27 @@
         "type": "Keyboard Command Palette for Windows",
         "status": "[LIVE]",
         "repo": "https://github.com/VRK1106/ShellSense",
+        "pitch": {
+          "hook": "You only wanted to convert 72 °F. Now you have eleven tabs open.",
+          "need": "For anyone who works with both hands on the keyboard. A small errand takes seconds, but it also takes you out of what you were doing.",
+          "uses": [
+            {
+              "when": "A call is set for 10:30 am EST, and you are in India",
+              "before": "You search for a converter and count the hours twice.",
+              "after": "Type “10:30 am est to ist”. The bar answers 09:00 PM IST."
+            },
+            {
+              "when": "You have to send the file you just downloaded",
+              "before": "You open Explorer, then Downloads, then sort by date.",
+              "after": "Type “copy last download”, then paste it into the mail."
+            },
+            {
+              "when": "The PC crawls just before a demo",
+              "before": "You look through Settings for something to clean.",
+              "after": "Type “my pc is laggy”. It offers to clear the temporary files, and waits for your yes."
+            }
+          ]
+        },
         "mission": "Turn plain-language requests into system actions from one keyboard bar.",
         "tech_stack": [
           "Python",
@@ -419,6 +503,27 @@
         "type": "Local AI Agent / Windows Automation",
         "status": "[IN DEVELOPMENT]",
         "repo": null,
+        "pitch": {
+          "hook": "Your files never leave your laptop. Why should your assistant?",
+          "need": "For people who want an agent to do real work on their machine, but cannot send their documents and meetings to a cloud service.",
+          "uses": [
+            {
+              "when": "Several PDFs have to become one",
+              "before": "You upload private files to a website you do not know.",
+              "after": "It merges them on the laptop, and one step undoes it."
+            },
+            {
+              "when": "You have to attend a meeting, but not speak",
+              "before": "You listen to all of it for a few lines of notes.",
+              "after": "It joins muted, transcribes the call and writes the notes."
+            },
+            {
+              "when": "The model tries to delete something you never mentioned",
+              "before": "The files are gone before you notice.",
+              "after": "The intent guard blocks it, and every file change has a snapshot to go back to."
+            }
+          ]
+        },
         "mission": "An AI agent that lives on your laptop, not in the cloud.",
         "tech_stack": [
           "Python",
@@ -455,6 +560,27 @@
         "repo": null,
         "demo": null,
         "featured": false,
+        "pitch": {
+          "hook": "The session has started. Who has the attendance sheet?",
+          "need": "For a student club where many people take attendance, but the records and the mail settings stay with the president.",
+          "uses": [
+            {
+              "when": "Every team arrives at once",
+              "before": "One person calls out every name.",
+              "after": "Office bearers mark attendance team by team."
+            },
+            {
+              "when": "A member keeps missing sessions",
+              "before": "Nobody notices until the end of the term.",
+              "after": "The record shows it, and the club can send a warning email from the app."
+            },
+            {
+              "when": "Somebody opens the wrong settings page",
+              "before": "The mail stops, and nobody knows who changed it.",
+              "after": "An office bearer's role does not reach it, and an audit log keeps track."
+            }
+          ]
+        },
         "mission": "Attendance, warnings and engagement for the Game Development Cell.",
         "tech_stack": [
           "TypeScript",
@@ -483,6 +609,27 @@
         "type": "Talent Management / EdTech",
         "status": "[IN DEVELOPMENT]",
         "repo": "https://github.com/VRK1106/Talent-Management-Platform-for-Employee-Performance-and-Career-Growth",
+        "pitch": {
+          "hook": "Everyone received the training PDF. Who understood it?",
+          "need": "For teams that train people from documents, and need to know what was learned, not only what was opened.",
+          "uses": [
+            {
+              "when": "A new employee gets a long manual",
+              "before": "They search it page by page, or interrupt a colleague.",
+              "after": "They ask the document a question, and the answer comes from its own text."
+            },
+            {
+              "when": "A manager needs a test for that manual",
+              "before": "They write every question by hand.",
+              "after": "The platform generates the exam from the same PDF."
+            },
+            {
+              "when": "The exam is taken away from the office",
+              "before": "Nobody can tell who had a phone in hand.",
+              "after": "A webcam check flags a phone, a second person or an empty chair. The second time closes the exam."
+            }
+          ]
+        },
         "mission": "Train, test and track employees with AI in one place.",
         "tech_stack": [
           "Python",
@@ -515,6 +662,27 @@
         "type": "Campus Errand Platform",
         "status": "[IN DEVELOPMENT]",
         "repo": "https://github.com/VRK1106/Campity",
+        "pitch": {
+          "hook": "Your record is due at nine. The print shop opens at nine.",
+          "need": "For students who are stuck in a lab or unwell in the hostel, while a fellow student is already walking past the shop.",
+          "uses": [
+            {
+              "when": "You need medicine and cannot leave your room",
+              "before": "You message one group after another and hope.",
+              "after": "You post the errand once, with a cash or favor reward, for other students to pick up."
+            },
+            {
+              "when": "A parcel arrives in the middle of your lab",
+              "before": "It waits at the gate until you are free.",
+              "after": "Another student collects it, and you follow the status live."
+            },
+            {
+              "when": "Somebody you have never met offers to help",
+              "before": "You cannot tell whether they will turn up.",
+              "after": "Ranks, badges and a tracked status show who finishes what they start."
+            }
+          ]
+        },
         "mission": "Urgent campus errands, handled by a fellow student.",
         "tech_stack": [
           "Python",
@@ -550,6 +718,27 @@
         "featured": false,
         "demo": null,
         "metric": "Design stage. Planned pilot: 50 MSMEs, one cluster, one lender, checked against repayments over 6–12 months",
+        "pitch": {
+          "hook": "The shop is full every evening. The bank still says no.",
+          "need": "For small businesses that run well but have never borrowed, and for lenders who want evidence before they say yes. It is a design today, not a product.",
+          "uses": [
+            {
+              "when": "An owner with no loan history asks for credit",
+              "before": "No past loans means no score, and no score means no loan.",
+              "after": "A Business Health Score would show how the business runs today, beside CIBIL."
+            },
+            {
+              "when": "The application is refused",
+              "before": "The owner hears no, without a reason.",
+              "after": "Every score would come with its reasons and a plan to improve it."
+            },
+            {
+              "when": "Somebody files circular invoices",
+              "before": "On paper, the sales look healthy.",
+              "after": "GST sales, bank inflows and e-way bills would have to agree before they count."
+            }
+          ]
+        },
         "mission": "Give small businesses with no credit history a way to show lenders how well they actually run.",
         "tech_stack": [
           "Python",

@@ -1,5 +1,7 @@
 import json
 import re
+import shutil
+import subprocess
 from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -166,7 +168,7 @@ SOURCES = {
     "yardlogic": ["blob/86a3285/AIML_Assignment/app/agents/allocation.py"],
     "reconcile-ai": ["blob/8b1a63a/src/guardrails.py"],
     "placement-qa": ["blob/b39ecc4/src/scopes.py", "blob/b39ecc4/src/structured_query.py"],
-    "shellsense": ["blob/5919a08/src/shellsense/services/math_parser.py"],
+    "shellsense": [f"blob/5919a08/src/shellsense/services/{f}.py" for f in ("math_parser", "conversion_parser", "timer_service")],
     "campity": ["blob/50f39d7/app.py"],
     "ai-learning-platform": ["blob/8f1e1da/templates/exams.html"],
 }
@@ -204,6 +206,15 @@ def test_panels_tell_roles_and_the_unbuilt_design(client):
     for role, can in projects["gdc-attendance"]["shelf"]["roles"]:
         assert role in page and can in page
     assert projects["msme-underwriting"]["details"]["architecture"] in page
+
+
+@pytest.mark.parametrize("project", portfolio_data["projects"], ids=PROJECT_IDS)
+def test_project_page_shows_the_hook_and_the_uses_in_numbered_order(client, project):
+    page = unescape(_visible(client.get(f"/project/{project['id']}/").get_data(as_text=True)))
+    pitch = project["pitch"]
+    for text in (pitch["hook"], pitch["need"], *(t for use in pitch["uses"] for t in use.values())):
+        assert text in page, text
+    assert re.findall(r'<h2><span class="mono dim">(\d\d)</span>', page) == ["01", "02", "03", "04", "05"]
 
 
 def test_campity_does_not_claim_a_queue_the_current_code_lacks(client):
@@ -282,3 +293,10 @@ def test_one_place_decides_how_much_3d_a_device_gets(client):
         assert "scene3d.flat" in script and "webgl2" not in script, name
     for name in ("3d/stage.js", "3d/iceberg.js"):
         assert "pace(now)" in Path("static/js", name).read_text(encoding="utf-8"), name
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
+@pytest.mark.parametrize("script", ["fishing.mjs", "shellsense.mjs", "shellsense_room.mjs"])
+def test_scripts_run_in_node(script):
+    run = subprocess.run(["node", f"tests/js/{script}"], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert run.returncode == 0, run.stderr

@@ -41,6 +41,16 @@ def test_shelf_fields():
         assert (shelf["tier"] == "unbuilt") == (p["status"] == "[IN PROGRESS]"), p["id"]
 
 
+def test_every_project_says_when_you_need_it():
+    for p in PROJECTS:
+        pitch = p["pitch"]
+        assert pitch["hook"] and pitch["need"] and len(pitch["uses"]) == 3, p["id"]
+        for use in pitch["uses"]:
+            assert set(use) == {"when", "before", "after"} and all(use.values()), p["id"]
+            # A design cannot claim to do anything yet.
+            assert p["status"] != "[IN PROGRESS]" or "would" in use["after"], p["id"]
+
+
 def test_every_project_has_a_metric_line():
     assert all(p.get("metric") for p in PROJECTS)
 

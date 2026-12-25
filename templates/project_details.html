@@ -23,6 +23,7 @@
         <h1 class="case-title" style="view-transition-name: title-{{ project.id }}">{{ project.name }}</h1>
         <p class="case-type enter" style="--e: 2">{{ project.type }}</p>
         {% if project.badge %}<p class="case-badge enter" style="--e: 2">★ {{ project.badge }}</p>{% endif %}
+        {% if project.pitch %}<p class="case-hook enter" style="--e: 3">{{ project.pitch.hook }}</p>{% endif %}
         <p class="case-mission enter" style="--e: 3">{{ project.mission }}</p>
     </header>
 
@@ -64,14 +65,32 @@
             </aside>
 
             <div class="case-sections">
+                {% set n = 1 if project.pitch else 0 %}
+                {% if project.pitch %}
+                <section class="case-sec reveal">
+                    <h2><span class="mono dim">01</span> When you need it</h2>
+                    <p class="case-lede">{{ project.pitch.need }}</p>
+                    <ul class="moments">
+                        {% for use in project.pitch.uses %}
+                        <li class="moment">
+                            <h3>{{ use.when }}</h3>
+                            <dl>
+                                <div class="moment-before"><dt>Without it</dt><dd>{{ use.before }}</dd></div>
+                                <div class="moment-after"><dt>{{ 'Once it is built' if project.status == '[IN PROGRESS]' else 'With ' ~ project.name }}</dt><dd>{{ use.after }}</dd></div>
+                            </dl>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+                {% endif %}
                 {% if project.case %}
                 <section class="case-sec reveal">
-                    <h2><span class="mono dim">01</span> Problem</h2>
+                    <h2><span class="mono dim">{{ '%02d' % (n + 1) }}</span> Problem</h2>
                     <p class="case-lede">{{ project.case.problem }}</p>
                 </section>
 
                 <section class="case-sec reveal">
-                    <h2><span class="mono dim">02</span> Design</h2>
+                    <h2><span class="mono dim">{{ '%02d' % (n + 2) }}</span> Design</h2>
                     <p>{{ project.details.architecture }}</p>
                     <ol class="flow" aria-label="Design diagram, step by step" style="--n: {{ project.case.flow | length }}">
                         {% for step in project.case.flow %}
@@ -81,7 +100,7 @@
                 </section>
 
                 <section class="case-sec reveal">
-                    <h2><span class="mono dim">03</span> Result</h2>
+                    <h2><span class="mono dim">{{ '%02d' % (n + 3) }}</span> Result</h2>
                     <ul class="results">
                         {% for r in project.case.result %}
                         <li class="result"><b>{{ r.value }}</b><span>{{ r.label }}</span></li>
@@ -90,7 +109,7 @@
                 </section>
 
                 <section class="case-sec reveal">
-                    <h2><span class="mono dim">04</span> What broke <span class="dim h2-note">and what I fixed</span></h2>
+                    <h2><span class="mono dim">{{ '%02d' % (n + 4) }}</span> What broke <span class="dim h2-note">and what I fixed</span></h2>
                     <div class="challenge">
                         <span class="challenge-tag">[ BROKE ]</span>
                         <p>{{ project.case.broke }}</p>
@@ -100,12 +119,12 @@
                 </section>
                 {% else %}
                 <section class="case-sec reveal">
-                    <h2><span class="mono dim">01</span> Overview</h2>
+                    <h2><span class="mono dim">{{ '%02d' % (n + 1) }}</span> Overview</h2>
                     <p class="case-lede">{{ project.description }}</p>
                 </section>
 
                 <section class="case-sec reveal">
-                    <h2><span class="mono dim">02</span> Anatomy</h2>
+                    <h2><span class="mono dim">{{ '%02d' % (n + 2) }}</span> Anatomy</h2>
                     <p>{{ project.details.architecture }}</p>
                     <div class="pipe" role="list" aria-label="Tech stack pipeline" style="--n: {{ project.tech_stack | length }}">
                         {% for t in project.tech_stack %}
@@ -115,7 +134,7 @@
                 </section>
 
                 <section class="case-sec reveal">
-                    <h2><span class="mono dim">03</span> What it does</h2>
+                    <h2><span class="mono dim">{{ '%02d' % (n + 3) }}</span> What it does</h2>
                     <ul class="features">
                         {% for feature in project.details.features %}
                         <li class="feature reveal" style="--d: {{ loop.index0 }}; --tilt: {{ [-1.2, 0.9, -0.6][loop.index0 % 3] }}deg"><span class="feature-n">{{ '%02d' % loop.index }}</span>{{ feature }}</li>
@@ -124,7 +143,7 @@
                 </section>
 
                 <section class="case-sec reveal">
-                    <h2><span class="mono dim">04</span> Known predators <span class="dim h2-note">(the hard part)</span></h2>
+                    <h2><span class="mono dim">{{ '%02d' % (n + 4) }}</span> Known predators <span class="dim h2-note">(the hard part)</span></h2>
                     <div class="challenge">
                         <span class="challenge-tag">[ WARN ]</span>
                         <p>{{ project.details.challenges }}</p>
